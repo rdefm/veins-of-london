@@ -41,6 +41,26 @@ func run() -> void:
 		stage.free()
 	)
 
+	run_case("a_ko_without_ko_art_falls_as_the_fighter_not_the_default_sprite", func():
+		var stage := CombatStage.new()
+		stage._build()
+		var default_ko: Dictionary = { "frames": stage._default_ko_keyposes, "fps": 3.0 }
+		var archie: Dictionary = stage._resolve_ko_keyposes("archie", default_ko)
+		var archie_hurt: Texture2D = stage._hit_keyposes_by_template["archie"]["frames"][0]
+		assert_eq(archie["frames"].size(), 2, "two fall poses")
+		assert_true(archie["frames"][0] == archie_hurt and archie["frames"][1] == archie_hurt, "Archie falls in his hurt pose")
+		var james: Dictionary = stage._resolve_ko_keyposes("james", default_ko)
+		var james_idle: Texture2D = stage._idle_frames_by_template["james"]["frames"][0]
+		assert_true(james["frames"][0] == james_idle and james["frames"][1] == james_idle, "James falls in his idle pose")
+		var nobody: Dictionary = stage._resolve_ko_keyposes("no_such_fighter", default_ko)
+		assert_true(nobody["frames"] == stage._default_ko_keyposes, "no art of their own: default sprite")
+		for key in stage._templates.keys():
+			if key != "default" and not stage._ko_keyposes_by_template[key]["frames"].is_empty():
+				var own: Dictionary = { "frames": stage._ko_keyposes_by_template[key]["frames"], "fps": 3.0 }
+				assert_true(stage._resolve_ko_keyposes(key, own)["frames"] == own["frames"], "%s keeps real KO art" % key)
+		stage.free()
+	)
+
 	run_case("rewind_effect_shows_only_when_set_and_clears_again", func():
 		var stage := CombatStage.new()
 		stage._build()

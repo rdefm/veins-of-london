@@ -428,6 +428,10 @@ forced by the tool — it is the technique the reference games already use.
 | Hit | 1 pose | transform recoil + white flash (shader, not art) |
 | KO | 2 poses | transform fall + fade |
 
+A fighter with art of their own but no KO sheet falls as themselves: their hurt
+pose, else their idle pose, sinks, tips and fades like a real KO. Only a
+fighter with no art at all falls as the default sprite.
+
 ≈8–9 frames per subject × 7 subjects ≈ **60 frames for the entire roster.**
 
 Budget saved on characters is spent on **effect sheets**, which is where the

@@ -2767,6 +2767,23 @@ func _select_action_keyposes(frames: Array[Texture2D], count: int) -> Array[Text
 		var idx: int = 0 if count == 1 else int(round(float(i) * float(frames.size() - 1) / float(count - 1)))
 		out.append(frames[idx])
 	return out
+# KO poses: the fighter's own KO art, else their own hurt pose, else their own
+# idle pose (held for both fall steps); only a fighter with no art of their own
+# falls as the default sprite. `resolved` is the plain resolve (own KO or default).
+func _resolve_ko_keyposes(template_key: String, resolved: Dictionary) -> Dictionary:
+	if not _ko_keyposes_by_template.get(template_key, {}).get("frames", _empty_idle_frames).is_empty():
+		return resolved
+	var pose: Texture2D = null
+	var own_hit: Array = _hit_keyposes_by_template.get(template_key, {}).get("frames", _empty_idle_frames)
+	var own_idle: Array = _idle_frames_by_template.get(template_key, {}).get("frames", _empty_idle_frames)
+	if not own_hit.is_empty():
+		pose = own_hit[0]
+	elif not own_idle.is_empty():
+		pose = own_idle[0]
+	if pose == null:
+		return resolved
+	var frames: Array[Texture2D] = [pose, pose]
+	return { "frames": frames, "fps": _default_ko_fps }
 func _resolve_action_keyposes(by_template: Dictionary, template_key: String, default_frames: Array[Texture2D], default_fps: float) -> Dictionary:
 	var entry: Dictionary = by_template.get(template_key, {})
 	var frames: Array[Texture2D] = entry.get("frames", _empty_idle_frames)
@@ -2965,6 +2982,8 @@ func _sync_band(pool: Dictionary, display_entries: Array, side: String) -> void:
 			[_throw_keyposes_by_template, _empty_idle_frames, 0.0, slot.set_throw_animation],
 		]:
 			var resolved: Dictionary = _resolve_action_keyposes(action[0], template_key, action[1], action[2])
+			if action[0] == _ko_keyposes_by_template:
+				resolved = _resolve_ko_keyposes(template_key, resolved)
 			var setter: Callable = action[3]
 			setter.call(resolved["frames"], resolved["fps"])
 		slot.set_attack_variants(_attack_keyposes_by_template.get(template_key, {}).get("variants", []))
