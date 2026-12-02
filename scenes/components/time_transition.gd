@@ -50,8 +50,20 @@ func _sync_session() -> void:
 	visible = false
 	current = {}
 	frame = {}
+	_apply_idle_power()
 	safe_elapsed = 0.0
 	set_process(false)
+
+
+# Low-processor mode paces frames by sleeping; it is off while the sky plays so
+# frame pacing stays even, and back to the project setting when idle.
+func _apply_idle_power() -> void:
+	OS.low_processor_usage_mode = not active and bool(ProjectSettings.get_setting("application/run/low_processor_mode", false))
+
+
+func _exit_tree() -> void:
+	active = false
+	_apply_idle_power()
 
 
 # open_modals: modal types that don't hold playback (the action's own menu,
@@ -66,7 +78,7 @@ static func outcome_finished(open_modals: Array = []) -> bool:
 
 # Runs only while a transition is active or queued.
 func _process(delta: float) -> void:
-	var step := minf(delta, 0.1)
+	var step := minf(delta, float(GameData.DAILY_CYCLE["maxFrameSeconds"]))
 	if active:
 		elapsed += step
 		_render_frame()
@@ -76,6 +88,7 @@ func _process(delta: float) -> void:
 			active = false
 			visible = false
 			safe_elapsed = 0.0
+			_apply_idle_power()
 			set_process(not pending.is_empty())
 			# A Monday meeting plays first; its on_complete opens the accounts.
 			if was_overnight and not BoardMeetings.maybe_start_meeting():
@@ -94,6 +107,7 @@ func _process(delta: float) -> void:
 	elapsed = 0.0
 	active = true
 	visible = true
+	_apply_idle_power()
 	var target: Dictionary = current["destination"]
 	destination.text = GameData.DAILY_CYCLE["destinationLabel"] % [Calendar.format_day(int(target["day"])),GameData.TIME_BLOCKS[int(target["phase"])]]
 	_render_frame()
@@ -167,7 +181,7 @@ func _draw() -> void:
 		draw_rect(Rect2(center.x - half_width, art_position.y + row, half_width * 2.0, 1.0), colour)
 	for body in ["sun", "moon"]:
 		if frame[body] != null:
-			_draw_body(body, art_position + (frame[body] as Vector2) * (diameter / float(config["diameter"])))
+			_draw_body(body, (art_position + (frame[body] as Vector2) * (diameter / float(config["diameter"]))).round())
 	draw_texture_rect(foreground, Rect2(art_position, Vector2(diameter, diameter)), false)
 
 
