@@ -52,6 +52,22 @@ func run() -> void:
 		assert_eq(CombatRounds.opening_beats(combat), [], "a pick ends the opening")
 	)
 
+	run_case("cold_open_intro_view_holds_archie_standing_before_the_opening_attack", func():
+		_reach_fight()
+		var combat: Dictionary = GameState.state["combat"]
+		var host := CombatScreen.new()
+		host._ready()
+		var screen: CombatRoundsScreen = host._round_screen
+		screen._ready()
+		var after: Dictionary = screen._roster_view(combat)
+		var before: Dictionary = screen._roster_view(combat["roundFrames"][0])
+		assert_true(str(before["allies"]).length() > str(after["allies"]).length() or before["allies"].size() > after["allies"].size(), "Archie on the stage before the attack, gone after")
+		screen._hold_view(combat["roundFrames"][0])
+		assert_true(screen._busy(), "held view locks the dock")
+		screen._release_view()
+		assert_true(screen._frozen_roster.is_empty() and not screen._transcript_held, "release clears the hold")
+	)
+
 	run_case("cold_open_rewind_plays_back_through_archies_ko_then_the_post_plan", func():
 		_reach_fight()
 		var combat: Dictionary = GameState.state["combat"]

@@ -111,8 +111,15 @@ func _ready() -> void:
 func _start_fight() -> void:
 	var played_intro := false
 	if is_inside_tree() and _cp()["active"]:
+		var opening := CombatRounds.opening_beats(_cp())
+		if not opening.is_empty():
+			# The intro shows the line-up as it stood before the opening attack.
+			_hold_view(_cp()["roundFrames"][0])
+			_refresh()
 		await _play_intro()
 		played_intro = not _intro_skipped
+		if not opening.is_empty():
+			_release_view()
 	await _play_opening()
 	if played_intro and is_inside_tree() and _cp()["active"]:
 		_strip.pulse_player_card()
@@ -1206,6 +1213,12 @@ func _hold_view(fight: Dictionary) -> void:
 	_frozen_roster = _roster_view(fight)
 	_held_marks = CombatRounds.stage_marks(fight)
 	_transcript_held = true
+
+
+func _release_view() -> void:
+	_frozen_roster = {}
+	_held_marks = []
+	_transcript_held = false
 
 
 # The stage roster `fight` (a fight dict) shows, as _frozen_roster holds it.
