@@ -68,7 +68,7 @@
           "type": "narration",
           "label": null,
           "speaker": null,
-          "text": "The buyer arrives, and gives Archie a nod. ",
+          "text": "The buyer arrives, and gives you and Archie a nod. ",
           "observe": "archie_sells_pearls_obs2"
         },
         {
@@ -91,7 +91,7 @@
           "type": "speaker",
           "label": null,
           "speaker": "Archie",
-          "text": "He holds two more pearls out at arm's length, eyes streaming. \"Take these, just in case. Keep 'em on you, so you've got them when you need them.\""
+          "text": "He holds two more pearls out at arm's length, eyes tearing up. \"Take these, just in case. Keep them on you, so you've got them when you need them.\""
         },
         {
           "key": "c4",
@@ -140,7 +140,7 @@
     "elseKeys": []
   },
   "_liveSource": "prologue_archie_sells_pearls.json",
-  "_liveHash": "a8444a84",
+  "_liveHash": "09d09e1c",
   "observations": {
     "archie_sells_pearls_obs_1": {
       "blocks": {

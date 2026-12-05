@@ -13,10 +13,10 @@
   ],
   "cards": [
     { "key": "c1", "type": "narration", "label": "Stratford — a car park", "speaker": null, "text": "Archie is there already, an easy smile on his lips. He gives you a nod, then his eyes go back to scanning the car park.", "observe": "archie_sells_pearls_obs_1" },
-    { "key": "c5", "type": "narration", "label": null, "speaker": null, "text": "The buyer arrives, and gives Archie a nod. ", "observe": "archie_sells_pearls_obs2" },
+    { "key": "c5", "type": "narration", "label": null, "speaker": null, "text": "The buyer arrives, and gives you and Archie a nod. ", "observe": "archie_sells_pearls_obs2" },
     { "key": "c6", "type": "narration", "label": null, "speaker": null, "text": "They turn the pearl over once, check something on their phone, and pay. A woman walks past with a plastic bag and doesn't look up." },
     { "key": "c2", "type": "speaker", "label": null, "speaker": "Archie", "text": "\"That's it. Job done, no biggie.\" He counts £120 into your hand. \"Most of them are that boring, luckily.\"", "observe": "archie_sells_pearls_obs3" },
-    { "key": "c3", "type": "speaker", "label": null, "speaker": "Archie", "text": "He holds two more pearls out at arm's length, eyes streaming. \"Take these, just in case. Keep 'em on you, so you've got them when you need them.\"" },
+    { "key": "c3", "type": "speaker", "label": null, "speaker": "Archie", "text": "He holds two more pearls out at arm's length, eyes tearing up. \"Take these, just in case. Keep them on you, so you've got them when you need them.\"" },
     { "key": "c4", "type": "narration", "label": null, "speaker": null, "text": "With that, Archie strolls off with a smile, humming to himself." }
   ],
   "observations": {

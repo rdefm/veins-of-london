@@ -21,7 +21,8 @@
       "events": [
         {
           "id": "biz_a1_proposition",
-          "title": "biz a1 proposition"
+          "title": "biz a1 proposition",
+          "seen": "live"
         }
       ],
       "statuses": {
@@ -68,7 +69,8 @@
       "events": [
         {
           "id": "biz_a1_owen",
-          "title": "biz a1 owen"
+          "title": "biz a1 owen",
+          "seen": "live"
         }
       ],
       "statuses": {
@@ -94,7 +96,8 @@
       "events": [
         {
           "id": "biz_owen_craft",
-          "title": "biz owen craft"
+          "title": "biz owen craft",
+          "seen": "live"
         }
       ],
       "statuses": {
@@ -120,7 +123,8 @@
       "events": [
         {
           "id": "biz_a1_partnership",
-          "title": "biz a1 partnership"
+          "title": "biz a1 partnership",
+          "seen": "live"
         }
       ],
       "statuses": {
@@ -146,7 +150,8 @@
       "events": [
         {
           "id": "biz_a1_production",
-          "title": "biz a1 production"
+          "title": "biz a1 production",
+          "seen": "live"
         }
       ],
       "statuses": {
@@ -193,7 +198,8 @@
       "events": [
         {
           "id": "biz_a1_closing",
-          "title": "biz a1 closing"
+          "title": "biz a1 closing",
+          "seen": "live"
         }
       ],
       "statuses": {
