@@ -58,10 +58,10 @@
         }
       ],
       "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
+        "Writing": "done",
+        "Choices": "done",
         "Observations": "todo",
-        "Art": "todo"
+        "Art": "review"
       },
       "mechanics": "hardcoded",
       "objective": "pro_pub"
@@ -113,9 +113,9 @@
       ],
       "statuses": {
         "Writing": "done",
-        "Choices": "todo",
+        "Choices": "done",
         "Observations": "done",
-        "Art": "review"
+        "Art": "doing"
       },
       "mechanics": "hardcoded",
       "objective": "pro_first_craft"
@@ -230,8 +230,8 @@
         }
       ],
       "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
+        "Writing": "review",
+        "Choices": "done",
         "Observations": "todo",
         "Art": "todo"
       },

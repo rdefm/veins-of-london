@@ -194,7 +194,7 @@
           "type": "speaker",
           "label": null,
           "speaker": "James",
-          "text": "\"That hourglass Archie broke in Mile End. That was one of mine.\" He says it to the jar. \"It did what it was made for. Now you.\"",
+          "text": "\"The hourglass Archie broke in Mile End; that was one of mine.\" He says it to the jar. \"It did what it was made for. Now you.\"",
           "observe": "james_obs_bench"
         },
         {
@@ -202,7 +202,7 @@
           "type": "speaker",
           "label": null,
           "speaker": "James",
-          "text": "\"I assume you've never made one.\" You haven't. \"Then I'll explain it once. A pearl that seals is worth a hundred and twenty pounds to someone frightened. A pearl that doesn't is my calc on the floor. Do try not to fuck it up.\""
+          "text": "\"I assume you've never made one.\" You haven't. \"Then I'll explain it once. A pearl that seals is worth a hundred and twenty pounds to the average buyer. A pearl that doesn't is my calc on the floor. Do try not to fuck it up.\""
         },
         {
           "key": "c18",
@@ -460,7 +460,7 @@
     }
   },
   "_liveSource": "prologue_james_meeting.json",
-  "_liveHash": "b56548ae",
+  "_liveHash": "39cbc556",
   "observations": {
     "james_meeting1": {
       "blocks": {
@@ -468,7 +468,7 @@
           "tiers": [
             {
               "base": 0.25,
-              "text": "Proper door, two locks, and a camera in the buzzer actually plugged in. Whoever's inside spends real money on not being robbed."
+              "text": "Proper door, two locks, and a decent-looking camera in the buzzer. Whoever's inside spends real money on not being robbed."
             },
             {
               "base": 0.55,
@@ -575,16 +575,16 @@
             },
             {
               "base": 0.55,
-              "text": "Two stools at the bench. He doesn't usually work alone."
+              "text": "There's a second stool behind the bench. He doesn't usually work alone."
             }
           ],
-          "miss": "One plant on the windowsill is doesn't look quite as lively as the others. It's the most normal thing in here."
+          "miss": "One plant on the windowsill doesn't look quite as lively as the others. It's the most normal thing in here."
         },
         "emotion": {
           "tiers": [
             {
               "base": 0.25,
-              "text": "Archie won't come past the door, and he's rubbing his eyes. He did the same in the launderette after Mile End. Whatever that hourglass did to him, it's happening again."
+              "text": "Archie won't come near the jars, and he's rubbing his eyes. He did the same in the pub after Mile End. Whatever that hourglass did to him, it's happening again."
             },
             {
               "base": 0.55,

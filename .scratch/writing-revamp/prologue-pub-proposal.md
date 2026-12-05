@@ -90,7 +90,7 @@
           "type": "speaker",
           "label": null,
           "speaker": "Archie",
-          "text": "\"Calc. Orichalchum, if you're being posh about it. That one was time-type. Slows everything round it for a few seconds. Last one I had, and all.\" He dabs his eyes with a napkin. \"I'm allergic to the time type, before you ask. Don't.\"",
+          "text": "\"Calc. Orichalchum, if you're being posh about it.  Can be turned into things, like the time pearl I used. Slows everything round it for a few seconds. Last one I had, and all.\" He dabs his eyes with a napkin. \"I'm allergic to the time type, before you ask. Don't.\"",
           "goto": {
             "branch": "main"
           }
@@ -260,6 +260,6 @@
     }
   },
   "_liveSource": "prologue_pub.json",
-  "_liveHash": "5f308d07"
+  "_liveHash": "3ce51b81"
 }
 ```
