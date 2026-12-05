@@ -812,8 +812,6 @@
     "wardLine": "%s. %s",
     "wardRevealToggle": "Use %s: see the ward clearly",
     "raidLabels": {
-      "security": "Security",
-      "value": "Value",
       "intel": "Intel",
       "disinformation": "Disinformation",
       "tip": "Network tip",

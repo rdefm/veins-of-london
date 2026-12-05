@@ -7,29 +7,13 @@ extends RefCounted
 # dispatcher into systems.
 
 
-# ── raid-factor constants ────────────────────────────────────────────────
-# raidResist is normalised against the 55.0 anchor (R§1.6).
-const RAID_RESIST_DIVISOR := 55.0
-const RAID_RESIST_WEIGHT := 0.35
-# basePrice * combined_magnitude tops out ~560-680 for a maxed level-1 vein; dividing by 562.5
-# keeps the tilt within roughly [-1.2, 0] before the weight scales it further (a leveled-up
-# vein's combined magnitude, R§3.4, can push past that ceiling).
-const RAID_VALUE_DIVISOR := 562.5
-const RAID_VALUE_WEIGHT := 0.15
-
-
-# Raid-factor mods for a vein raid's observation reads, as [{label, delta}]
-# (zero deltas dropped): security, value, intel on the owning faction (negative
-# under disinformation), Network tip, grudge, hired muscle.
+# Raid-factor mods for a vein raid's observation reads and raidFactors checks,
+# as [{label, delta}] (zero deltas dropped): intel on the owning faction
+# (negative under disinformation), Network tip, grudge, hired muscle (§3.9d).
 static func raid_factor_mods(vein: Dictionary) -> Array:
 	var labels: Dictionary = GameData.OBSERVATION["raidLabels"]
 	var site_id: String = vein.get("siteId", "")
 	var out: Array = []
-	var resist_tilt: float = -(float(Cultivating.vein_raid_resist(vein)) / RAID_RESIST_DIVISOR) * RAID_RESIST_WEIGHT
-	var value: float = GameData.ORE_TYPES[vein["oreType"]]["basePrice"] * Cultivating.combined_magnitude(vein)
-	var value_tilt: float = -(value / RAID_VALUE_DIVISOR) * RAID_VALUE_WEIGHT
-	_add_factor(out, labels["security"], resist_tilt)
-	_add_factor(out, labels["value"], value_tilt)
 	if vein.has("factionId"):
 		var faction_id: String = vein["factionId"]
 		var misled: bool = Intel.disinformation(Shares.PLAYER, faction_id) != ""
@@ -40,15 +24,12 @@ static func raid_factor_mods(vein: Dictionary) -> Array:
 	return out
 
 
-# Raid-factor mods for a stockpile raid's reads, as [{label, delta}]: the
-# guards' security, intel on the owning faction (negative under disinformation),
-# hired muscle.
+# Raid-factor mods for a stockpile raid's reads, as [{label, delta}]: intel on
+# the owning faction (negative under disinformation), hired muscle.
 static func stockpile_factor_mods(faction_id: String) -> Array:
 	var labels: Dictionary = GameData.OBSERVATION["raidLabels"]
 	var out: Array = []
-	var resist_tilt: float = -(float(stockpile_raid_resist(faction_id)) / RAID_RESIST_DIVISOR) * RAID_RESIST_WEIGHT
 	var misled: bool = Intel.disinformation(Shares.PLAYER, faction_id) != ""
-	_add_factor(out, labels["security"], resist_tilt)
 	_add_factor(out, labels["disinformation"] if misled else labels["intel"], Intel.raid_odds_shift(Shares.PLAYER, faction_id))
 	_add_factor(out, labels["muscle"], Perks.muscle_odds_bonus())
 	return out

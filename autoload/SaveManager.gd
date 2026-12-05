@@ -233,6 +233,7 @@ func _load_save_dict(raw: Dictionary) -> Dictionary:
 	_migrate_player_model(filled)
 	_migrate_weekly_cadence(filled)
 	_migrate_drop_delegation(filled)
+	_migrate_observation_rolls(filled)
 	_remap_retired_screen_id(filled)
 	_remap_retired_messages_list(filled)
 	_remap_retired_lab_screen(filled)
@@ -366,6 +367,31 @@ func _migrate_soho_unlock(save: Dictionary) -> void:
 	if flags.get("bizA1Complete", false):
 		flags["sohoUnlocked"] = true
 		save["flags"] = flags
+
+
+# R§3.9d: a stored observation read is d100 + bonus against fixed tier
+# thresholds. Reads without a `natural` roll are dropped (site memory and the
+# live event's, and inside each event snapshot), so those sites and events read
+# fresh.
+func _migrate_observation_rolls(save: Dictionary) -> void:
+	var by_site: Dictionary = save.get("siteObservations", {})
+	for site_id: String in by_site.keys():
+		var site_reads: Dictionary = by_site[site_id].get("observations", {})
+		if not site_reads.values().all(_read_current):
+			by_site.erase(site_id)
+	var event_state: Variant = save.get("event")
+	if event_state is Dictionary and event_state.has("observations"):
+		var observations: Dictionary = event_state["observations"]
+		for id: String in observations.keys():
+			if not _read_current(observations[id]):
+				observations.erase(id)
+	if event_state is Dictionary:
+		for snap: Dictionary in event_state.get("snapshots", []):
+			_migrate_observation_rolls(snap)
+
+
+func _read_current(read: Dictionary) -> bool:
+	return read.get("results", {}).values().all(func(result: Dictionary) -> bool: return result.has("natural"))
 
 
 # Strips undelivered biz_a1_put_to_work summons: that event has no data file.

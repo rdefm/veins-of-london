@@ -456,6 +456,7 @@ func run() -> void:
 		shop["location"] = "Old St, beside the bookies"
 		shop["siteId"] = "s_shop"
 		GameState.state["world"]["sites"] = [Fixtures.site_with_vein("s_arch", arch), Fixtures.site_with_vein("s_shop", shop)]
+		GameState.state["intel"][Shares.PLAYER]["firm"] = int(GameData.INTEL["max"])
 
 		Raiding.begin_raid(arch)
 		assert_eq(GameState.state["event"]["eventId"], "raid_test_a")
@@ -2104,12 +2105,12 @@ func run() -> void:
 		assert_eq(combat["situational"], { "firstStrike": true })
 	)
 
-	run_case("stockpile_raid_factor_mods_reflect_guard_security", func():
+	run_case("stockpile_raid_factor_mods_ignore_guard_security", func():
 		GameState.reset()
 		FactionSim.set_stockpile_guards("firm", 0)
 		var unguarded: float = Observation.mods_total(Raiding.stockpile_factor_mods("firm"))
 		FactionSim.set_stockpile_guards("firm", 3)
-		assert_true(Observation.mods_total(Raiding.stockpile_factor_mods("firm")) < unguarded, "guards sour the odds")
+		assert_eq(Observation.mods_total(Raiding.stockpile_factor_mods("firm")), unguarded, "guards never touch the read")
 	)
 
 	# ── Stockpile guard upkeep ──────────────────────────────────────────

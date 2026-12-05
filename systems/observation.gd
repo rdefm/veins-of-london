@@ -3,8 +3,8 @@ extends RefCounted
 
 # Observation (R§3.9d): an event's `observations` table, a card's `observe`
 # reference, and the read that rolls once per listed ore. Results live under
-# state.event.observations[obsId] = {rollCount, results: {ore: {roll, needed,
-# level, mods}}}; `level` is 0 for a miss, else the count of tiers reached
+# state.event.observations[obsId] = {rollCount, results: {ore: {roll, natural,
+# bonus, needed, level, mods}}}; `level` is 0 for a miss, else the count of tiers reached
 # (1 = the lowest hit, tiers.size() = the best). Never draws from the global Rng.
 
 
@@ -158,7 +158,7 @@ static func glimpse_block_reason(ore: String) -> String:
 
 
 # Spends the event's Glimpse re-rolling `ore` of the read in effect: the
-# Rewind re-roll's rules for that one ore (better level kept, Sense XP, tier
+# Rewind re-roll's rules for that one ore (better result kept, Sense XP, tier
 # effects only for tiers newly reached); other ores and an armed flag stay.
 # Returns { ok, rows } or { ok: false, reason }.
 static func glimpse(ore: String) -> Dictionary:
@@ -186,9 +186,10 @@ static func rearm_read() -> Array:
 	return rearmed
 
 
-# Display rows in ore order for a read observation: {ore, roll, needed, level,
-# tiers, text, hit, mods}. roll is the shown d100 (high is good), needed the
-# shown threshold for the landed tier (or the easiest tier on a miss).
+# Display rows in ore order for a read observation: {ore, roll, natural, bonus,
+# needed, level, tiers, text, hit, mods}. natural is the d100 (high is good),
+# bonus the Σmods in points, roll their total; needed is the landed tier's fixed
+# threshold (or the easiest tier's on a miss).
 static func rows(id: String) -> Array:
 	var def := _def(id)
 	var stored: Dictionary = _stored(id)
@@ -210,10 +211,9 @@ static func rows(id: String) -> Array:
 			"tiers": tiers.size(),
 			"text": tier_text(tiers[tiers.size() - level]) if level > 0 else String(block["miss"]),
 			"hit": level > 0,
+			"natural": int(result["natural"]),
+			"bonus": int(result["bonus"]),
 			"mods": result["mods"],
-			"rerolled": result.has("last"),
-			"last": int(result.get("last", result["roll"])),
-			"improved": bool(result.get("improved", false)),
 		})
 	return out
 
@@ -579,36 +579,30 @@ static func _roll_all(id: String, only_ore: String = "") -> void:
 		var tiers: Array = def["blocks"][ore]["tiers"]
 		var mods := _mods(def, ore)
 		var total := mods_total(mods)
-		var roll := _roll_value(id, ore, roll_count)
+		var natural := clampi(ceili(snappedf(100.0 - _roll_value(id, ore, roll_count) * 100.0, 0.000001)), 1, 100)
+		var bonus := roundi(total * 100.0)
+		var roll := natural + bonus
 		var level := 0
-		var needed_p := 0.0
 		for k in range(tiers.size()):
-			var p := _tier_chance(tiers[k], total)
-			if roll < p:
+			if _tier_lands(tiers[k], natural, bonus):
 				level = tiers.size() - k
-				needed_p = p
 				break
-		if level == 0:
-			needed_p = _tier_chance(tiers[tiers.size() - 1], total)
-		var shown := clampi(ceili(snappedf(100.0 - roll * 100.0, 0.000001)), 1, 100)
 		var old_level := int(kept[ore]["level"]) if kept.has(ore) else 0
 		# Effects run only for tiers newly reached (every reached tier on the first read).
 		for k in range(tiers.size() - level, tiers.size() - old_level):
 			tier_effects.append_array(tiers[k].get("effects", []))
-		if kept.has(ore) and level <= old_level:
-			results[ore] = kept[ore].duplicate()
-			results[ore]["last"] = shown
-			results[ore]["improved"] = false
-		else:
+		# A re-roll keeps the better result: higher level, then higher total.
+		if not kept.has(ore) or level > old_level or (level == old_level and roll > int(kept[ore]["roll"])):
 			results[ore] = {
-				"roll": shown,
-				"needed": floori(snappedf(100.0 - needed_p * 100.0, 0.000001)) + 1,
+				"roll": roll,
+				"natural": natural,
+				"bonus": bonus,
+				"needed": _tier_needed(tiers[tiers.size() - maxi(level, 1)]),
 				"level": level,
 				"mods": mods,
 			}
-			if kept.has(ore):
-				results[ore]["last"] = shown
-				results[ore]["improved"] = true
+		else:
+			results[ore] = kept[ore].duplicate()
 		xp += int(GameData.OBSERVATION["xpPerBlock"]) + int(GameData.OBSERVATION["xpPerTier"]) * level
 	ActiveEffects.spend_happy_observation()
 	event_state["observations"][id] = { "rollCount": roll_count + 1, "results": results }
@@ -620,7 +614,20 @@ static func _roll_all(id: String, only_ore: String = "") -> void:
 	Events.apply_effects(tier_effects)
 
 
-static func _tier_chance(tier: Dictionary, total: float) -> float:
+# A tier's fixed d100 threshold: a total (d100 + bonus) at or above it lands.
+static func _tier_needed(tier: Dictionary) -> int:
+	return 101 - roundi(float(tier["base"]) * 100.0)
+
+
+# Whether a tier lands for d100 `natural` plus `bonus` points. The tier's
+# min/max (defaults eventChecks.defaultMin/defaultMax) bound the chance on the
+# bare d100: a natural roll at or below 100 − max×100 always misses, one at or
+# above 101 − min×100 always lands.
+static func _tier_lands(tier: Dictionary, natural: int, bonus: int) -> bool:
 	var lo: float = float(tier.get("min", GameData.EVENT_CHECKS["defaultMin"]))
 	var hi: float = float(tier.get("max", GameData.EVENT_CHECKS["defaultMax"]))
-	return clampf(float(tier["base"]) + total, lo, hi)
+	if natural <= 100 - roundi(hi * 100.0):
+		return false
+	if natural >= 101 - roundi(lo * 100.0):
+		return true
+	return natural + bonus >= _tier_needed(tier)

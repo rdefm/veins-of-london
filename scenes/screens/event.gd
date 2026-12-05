@@ -37,7 +37,7 @@ var _obs_sheet: Control
 var _obs_revealing := false  # true while the sheet's row reveal plays
 var _obs_tween: Tween
 var _reveal_steps: Array = []  # rows still to reveal: {roll_line, text, final}
-var _revealed_rolls := {}  # "obsId|ore|roll" keys already animated this screen
+var _revealed_rolls := {}  # "obsId|ore|natural|bonus" keys already animated this screen
 var _fade_options: Array = []  # option indices a read just unlocked; held invisible until the sheet closes
 var _fade_nodes: Array = []  # the controls built for _fade_options on the current card
 var _context_modal: Control
@@ -458,13 +458,13 @@ func _style_pick_row(row_node: Control, ore: String, qualifies: bool) -> void:
 	_style_action_button(b)
 	row_node.add_child(b)
 
-# A row animates the first time its roll is shown; a re-roll animates only the
-# improved rows. Reopening a seen row is instant.
+# A row animates the first time its kept roll is shown, so a re-roll animates
+# only the rows it improved. Reopening a seen row is instant.
 func _row_is_new(obs_id: String, row: Dictionary) -> bool:
-	var key := "%s|%s|%d" % [obs_id, row["ore"], row["last"]]
+	var key := "%s|%s|%d|%d" % [obs_id, row["ore"], row["natural"], row["bonus"]]
 	var seen: bool = _revealed_rolls.has(key)
 	_revealed_rolls[key] = true
-	return not seen and (not row["rerolled"] or row["improved"])
+	return not seen
 
 # Sequenced reveal: d100 spin, roll line, pips, then the text fades in. Reduced
 # motion skips the spin and fades quickly.
@@ -514,18 +514,16 @@ static func tier_pips(level: int, tiers: int) -> String:
 
 static func roll_line_text(row: Dictionary) -> String:
 	var pips := tier_pips(row["level"], row["tiers"])
-	if not row["rerolled"]:
+	if row["bonus"] == 0:
 		return "Rolled %d · needed %d+   %s" % [row["roll"], row["needed"], pips]
-	if row["improved"]:
-		return "Rolled %d · improved · needed %d+   %s" % [row["last"], row["needed"], pips]
-	return "Rolled %d · kept %d   %s" % [row["last"], row["roll"], pips]
+	return "Rolled %d %s %d = %d · needed %d+   %s" % [row["natural"], "+" if row["bonus"] > 0 else "−", absi(row["bonus"]), row["roll"], row["needed"], pips]
 
-# The mods that lowered the number needed, one per line ("Sense  +3%").
+# The bonuses added to the roll, one per line ("Sense  +3").
 static func mods_breakdown_text(row: Dictionary) -> String:
 	if row["mods"].is_empty():
 		return GameData.EVENT_CHECKS["noModifiers"]
 	return "
-".join(row["mods"].map(func(m: Dictionary) -> String: return "%s  %+d%%" % [m["label"], roundi(float(m["delta"]) * 100.0)]))
+".join(row["mods"].map(func(m: Dictionary) -> String: return "%s  %+d" % [m["label"], roundi(float(m["delta"]) * 100.0)]))
 
 func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 	var ore: String = row["ore"]

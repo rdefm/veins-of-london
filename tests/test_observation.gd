@@ -34,6 +34,16 @@ func _rows_by_ore(rows: Array) -> Dictionary:
 	return out
 
 
+# A warded faction vein with two posted guards.
+func _defended_vein() -> Dictionary:
+	return { "id": "fv_t", "factionId": "guild", "oreType": "physics", "growth": 90, "security": "warded", "alarmUpgrades": [], "location": "x", "claimedOnDay": 0, "district": "shoreditch", "siteId": "s1", "hospitability": { "tier": "fair", "bonuses": [] }, "rampantDays": 0, "guards": [2, 0, 0] }
+
+
+# The raid events' two-tier shape: best base 0.25, lower base 0.55.
+func _raid_obs() -> Dictionary:
+	return { "blocks": { "physics": { "tiers": [{ "base": 0.25, "text": "best" }, { "base": 0.55, "text": "lower" }], "miss": "m" } } }
+
+
 func _cleanup() -> void:
 	GameData.EVENTS.erase("obs_test")
 	GameState.state["event"] = null
@@ -88,10 +98,9 @@ func run() -> void:
 		var sense: float = float(GameData.OBSERVATION["sensePerLevel"]) * 4
 		assert_eq(row["mods"].size(), 2, "Sense and the own mod are listed")
 		assert_almost_eq(float(row["mods"][0]["delta"]) + float(row["mods"][1]["delta"]), sense + 0.2, 0.0001, "mods sum")
-		var p_worse := 0.3 + sense + 0.2
-		var p_best := minf(0.1 + sense + 0.2, 0.5)
-		var expected_p := p_best if row["level"] == 2 else p_worse
-		assert_eq(row["needed"], floori(snappedf(100.0 - expected_p * 100.0, 0.000001)) + 1, "needed shows the landed or easiest tier")
+		assert_eq(row["bonus"], roundi((sense + 0.2) * 100.0), "bonus is the mods in points")
+		assert_eq(row["roll"], row["natural"] + row["bonus"], "roll is d100 + bonus")
+		assert_eq(row["needed"], 91 if row["level"] == 2 else 71, "needed is the landed (or easiest) tier's fixed threshold")
 		_cleanup()
 	)
 
@@ -189,7 +198,7 @@ func run() -> void:
 		_cleanup()
 	)
 
-	run_case("reroll_keeps_best_tier_and_reports_improvement", func():
+	run_case("reroll_keeps_best_tier_and_shows_only_the_kept_roll", func():
 		GameState.reset()
 		_install({ "o": { "blocks": { "time": { "tiers": [
 			_tier("a", NEVER, 0.1, [{ "op": "add", "path": "player.cash", "value": 1 }]),
@@ -204,15 +213,15 @@ func run() -> void:
 		var worse: Dictionary = Observation.read()[0]
 		assert_eq(worse["level"], 2, "worse re-roll never downgrades")
 		assert_eq(worse["roll"], 73, "kept roll")
-		assert_true(worse["rerolled"] and not worse["improved"], "not improved")
-		assert_eq(EventScreen.roll_line_text(worse).begins_with("Rolled %d · kept 73" % worse["last"]), true, "kept display")
+		assert_true(not worse.has("rerolled") and not worse.has("last"), "no re-roll fields")
+		assert_true(not EventScreen.roll_line_text(worse).contains("kept"), "no kept prose")
 		assert_eq(GameState.state["player"]["cash"], cash, "no effects for tiers already reached")
 		stored = GameState.state["event"]["observations"]["o"]
 		stored["armed"] = true
 		stored["results"]["time"]["level"] = 0
 		var better: Dictionary = Observation.read()[0]
 		assert_eq(better["level"], 1, "better re-roll replaces")
-		assert_true(better["improved"], "improved")
+		assert_eq(better["roll"], better["natural"] + better["bonus"], "the new roll is shown")
 		assert_eq(GameState.state["player"]["cash"], cash + 10, "newly reached tier's effects run")
 		_cleanup()
 	)
@@ -460,8 +469,7 @@ func run() -> void:
 		var by_label := {}
 		for mod in mods:
 			by_label[mod["label"]] = float(mod["delta"])
-		assert_true(by_label.has(labels["security"]) and by_label[labels["security"]] < 0.0, "security mod negative")
-		assert_true(by_label.has(labels["value"]) and by_label[labels["value"]] < 0.0, "value mod negative")
+		assert_true(not by_label.has("Security") and not by_label.has("Value"), "site defences and value never touch the read")
 		assert_true(by_label.has(labels["intel"]) and by_label[labels["intel"]] > 0.0, "intel mod positive")
 		var with_intel := Observation.mods_total(mods)
 		_cleanup()
@@ -483,6 +491,7 @@ func run() -> void:
 		GameState.reset()
 		var vein := { "id": "fv_t", "factionId": "guild", "oreType": "physics", "growth": 50, "security": "warded", "alarmUpgrades": [], "location": "x", "claimedOnDay": 0, "district": "shoreditch", "siteId": "s1", "hospitability": { "tier": "fair", "bonuses": [] }, "rampantDays": 0 }
 		GameState.state["world"]["sites"] = [Fixtures.site_with_vein("s1", vein)]
+		GameState.state["intel"][Shares.PLAYER]["guild"] = int(GameData.INTEL["max"])
 		var check := { "base": 0.5, "raidFactors": true, "mods": [] }
 		var plain := Events.odds_for({ "base": 0.5, "mods": [] })
 		assert_eq(plain["mods"].size(), 0)
@@ -490,8 +499,61 @@ func run() -> void:
 		Events.start_event("obs_test", { "site_id": "s1" })
 		var odds := Events.odds_for(check)
 		assert_true(odds["mods"].size() > 0, "raid factors listed as labelled mods")
-		assert_true(odds["probability"] < 0.5, "security and value pull the odds down")
+		assert_true(odds["probability"] > 0.5, "intel lifts the odds; security and value don't apply")
 		_cleanup()
+	)
+
+	run_case("defended_raid_read_keeps_fixed_thresholds_and_no_penalty", func():
+		GameState.reset()
+		var vein := _defended_vein()
+		GameState.state["world"]["sites"] = [Fixtures.site_with_vein("s1", vein)]
+		GameData.EVENTS["obs_test"] = { "id": "obs_test", "cards": [_card({ "observe": "o" })], "on_complete": [],
+			"observations": { "o": _raid_obs() } }
+		Events.start_event("obs_test", { "site_id": "s1" })
+		var row: Dictionary = Observation.read()[0]
+		for mod in row["mods"]:
+			assert_true(float(mod["delta"]) >= 0.0, "no negative raid mod without disinformation: %s" % mod["label"])
+		assert_eq(row["needed"], 76 if row["level"] == 2 else 46, "fixed thresholds: best tier 76+, lower tier 46+")
+		_cleanup()
+	)
+
+	run_case("raid_read_tiers_spread_across_seeds_sense_and_mind", func():
+		for levels in [[1, 1], [3, 1], [5, 4]]:
+			var counts := [0, 0, 0]
+			for seed in range(60):
+				GameState.reset()
+				GameState.state["world"]["rollSeed"] = 1000 + seed
+				GameState.state["player"]["senseSkill"] = levels[0]
+				GameState.state["player"]["mindSkill"] = levels[1]
+				GameState.state["world"]["sites"] = [Fixtures.site_with_vein("s1", _defended_vein())]
+				GameData.EVENTS["obs_test"] = { "id": "obs_test", "cards": [_card({ "observe": "o" })], "on_complete": [],
+					"observations": { "o": _raid_obs() } }
+				Events.start_event("obs_test", { "site_id": "s1" })
+				counts[int(Observation.read()[0]["level"])] += 1
+				_cleanup()
+			assert_true(counts[0] > 0 and counts[1] > 0 and counts[2] > 0, "Sense %d Mind %d gives miss/lower/best: %s" % [levels[0], levels[1], str(counts)])
+	)
+
+	run_case("tier_lands_on_total_with_natural_floor_and_cap", func():
+		var tier := { "base": 0.55, "text": "t" }
+		assert_true(Observation._tier_lands(tier, 40, 6), "40 + 6 = 46 meets 46")
+		assert_true(not Observation._tier_lands(tier, 40, 5), "45 misses")
+		assert_true(not Observation._tier_lands(tier, 5, 100), "a natural 5 always misses")
+		assert_true(Observation._tier_lands(tier, 96, -100), "a natural 96 always lands")
+	)
+
+	run_case("load_drops_observation_reads_without_a_natural_roll", func():
+		var old_read := { "rollCount": 1, "results": { "time": { "roll": 50, "needed": 96, "level": 0, "mods": [] } } }
+		var new_read := { "rollCount": 1, "results": { "time": { "roll": 50, "natural": 40, "bonus": 10, "needed": 46, "level": 1, "mods": [] } } }
+		var save := {
+			"siteObservations": { "old": { "security": "x", "observations": { "o": old_read.duplicate(true) } }, "new": { "security": "x", "observations": { "o": new_read.duplicate(true) } } },
+			"event": { "observations": { "a": old_read.duplicate(true), "b": new_read.duplicate(true) },
+				"snapshots": [{ "siteObservations": { "old": { "security": "x", "observations": { "o": old_read.duplicate(true) } } } }] },
+		}
+		SaveManager._migrate_observation_rolls(save)
+		assert_eq(save["siteObservations"].keys(), ["new"], "old site read dropped")
+		assert_eq(save["event"]["observations"].keys(), ["b"], "old live read dropped")
+		assert_true(save["event"]["snapshots"][0]["siteObservations"].is_empty(), "old read inside a snapshot dropped")
 	)
 
 	run_case("non_raid_observation_has_no_raid_factor_mods", func():
@@ -584,7 +646,7 @@ func run() -> void:
 		assert_true(result["ok"], "glimpsed")
 		var by := _rows_by_ore(result["rows"])
 		assert_eq(by["time"]["level"], 2, "worse re-roll keeps the better level")
-		assert_true(by["time"]["rerolled"] and not by["time"]["improved"], "kept")
+		assert_eq(by["time"]["roll"], 73, "kept roll shown")
 		assert_eq(GameState.state["player"]["cash"], cash, "no effects for tiers already reached")
 		stored = GameState.state["event"]["observations"]["o"]
 		assert_eq(stored["results"]["life"], life_before, "other ores untouched")
