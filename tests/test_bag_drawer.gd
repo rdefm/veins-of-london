@@ -301,6 +301,29 @@ func run() -> void:
 		drawer.free()
 	)
 
+	run_case("loaded_complications_show_effect_text_use_and_combat_only_flag", func():
+		GameState.reset()
+		var dial: Dictionary = Dial.new_dial()
+		dial["capacityMax"] = 2
+		dial["currentCharge"] = 1
+		dial["loadedComplications"] = [{ "recipeKey": "healingBurst", "tier": 1, "detent": 0 }, { "recipeKey": "blast", "tier": 1, "detent": 1 }]
+		GameState.state["player"]["dial"] = dial
+		Bag.open()
+		var drawer := BagDrawer.new()
+		drawer._ready()
+		var labels: String = _non_button_texts(drawer)
+		assert_true(labels.contains(GameData.RECIPES["healingBurst"]["effectText"]), "heal how-it-works line")
+		assert_true(labels.contains(GameData.RECIPES["blast"]["effectText"]), "blast how-it-works line")
+		assert_true(labels.contains("Combat only"), "blast flagged")
+		var cast: Button = NodeQuery.find_button_by_effective_text(drawer, "Use")
+		assert_true(cast != null and cast.accessibility_name == "Cast Healing Burst", "heal Use button")
+		GameState.state["player"]["hp"] = 1
+		cast.pressed.emit()
+		assert_eq(dial["currentCharge"], 0, "Use casts through the Dial")
+		assert_true(GameState.state["player"]["hp"] > 1, "healed")
+		drawer.free()
+	)
+
 	# hq-diorama ticket 09: "movement_crafted_at_hq_appears_in_the_bag_drawer_
 	# seat_view" (the drawer's Seat button for a freshly-crafted Movement)
 	# also moved to tests/test_hq_dial.gd, same reasoning as above.

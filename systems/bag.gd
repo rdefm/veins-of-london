@@ -135,7 +135,47 @@ static func projection(ore_filter: String, management: bool) -> Dictionary:
 			filters.append(str(ore))
 		if ore_filter.is_empty() or ore_filter == ore:
 			categories.append({ "ore": str(ore), "name": category_name(str(ore)), "rows": in_category })
-	return { "filters": filters, "categories": categories }
+	return { "filters": filters, "categories": categories, "complications": complication_rows(management) }
+
+
+# One row per Complication loaded on the player's Dial: { index, key, name,
+# tier, multi, effectText, outOfCombat, usable, flag }. outOfCombat = the recipe
+# has a no-target Bag use (a multi unit never does); usable also needs
+# management mode and charge >= 1; flag says why not ("" when usable).
+static func complication_rows(management: bool) -> Array:
+	var result: Array = []
+	var dial: Variant = GameState.state["player"]["dial"]
+	if dial == null:
+		return result
+	var loaded: Array = dial["loadedComplications"]
+	for i in range(loaded.size()):
+		var entry: Dictionary = loaded[i]
+		var key: String = entry["recipeKey"]
+		var multi: bool = entry.get("multi", false)
+		var recipe: Dictionary = GameData.RECIPES.get(key, {})
+		var out_of_combat: bool = not multi and use_action(key) != ""
+		var flag: String = complication_flag(out_of_combat, management, int(dial["currentCharge"]) >= 1)
+		result.append({
+			"index": i,
+			"key": key,
+			"name": "%s (multi)" % recipe.get("name", key) if multi else str(recipe.get("name", key)),
+			"tier": int(entry["tier"]),
+			"multi": multi,
+			"effectText": str(recipe.get("effectText", "")),
+			"outOfCombat": out_of_combat,
+			"usable": flag.is_empty(),
+			"flag": flag,
+		})
+	return result
+
+
+# PROSE-REVIEW: flags on a loaded Complication the Bag can't cast, and the "(multi)" name suffix above.
+static func complication_flag(out_of_combat: bool, management: bool, charged: bool) -> String:
+	if not out_of_combat:
+		return "Combat only"
+	if not management:
+		return "Not here"
+	return "" if charged else "No charge"
 
 
 # PROSE-REVIEW: "Other" heading for held items with no ore ingredient.
@@ -163,6 +203,29 @@ static func use(recipe_key: String, tier: int = 0) -> Dictionary:
 	if recipe_key == TimeSystem.BORROWED_TIME:
 		return TimeSystem.use_borrowed_time(tier)
 	return ActiveEffects.use(recipe_key, tier)
+
+
+# Casts the player's loaded Complication at `index` through Dial.cast_complication()
+# (1 charge + cast XP, R§3.5) and applies its Bag use: heals take the cast's
+# amplified power x targets, timed effects and Borrowed Time the loaded tier.
+# Draws no stock. Closes the drawer.
+static func use_complication(index: int) -> Dictionary:
+	var rows: Array = complication_rows(is_management_mode())
+	if index < 0 or index >= rows.size() or not rows[index]["usable"]:
+		return { "ok": false, "reason": "Can't use that here." }
+	var cast: Dictionary = Dial.cast_complication(index)
+	if not cast["ok"]:
+		return cast
+	close()
+	var recipe_key: String = cast["recipeKey"]
+	match recipe_key:
+		"healingSalve":
+			return Consumables.apply_healing_salve(int(cast["power"]) * int(cast["targets"]))
+		"healingBurst":
+			return Consumables.apply_healing_burst(int(cast["power"]) * int(cast["targets"]))
+	if recipe_key == TimeSystem.BORROWED_TIME:
+		return TimeSystem.apply_borrowed_time(int(cast["tier"]))
+	return ActiveEffects.apply(recipe_key, int(cast["tier"]))
 
 
 # Uses one unit of a target item on `target_id` (tier 0 = lowest held for boosts).

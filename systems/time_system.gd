@@ -61,7 +61,11 @@ static func use_borrowed_time(tier: int = 0) -> Dictionary:
 	if Stash.player_item_qty(BORROWED_TIME) <= 0:
 		return { "ok": false, "reason": "None left." }
 	var taken: Array = Stash.player_item_take_one(BORROWED_TIME, tier)
-	var level: int = int(taken[0]["tier"]) if not taken.is_empty() else 1
+	return apply_borrowed_time(int(taken[0]["tier"]) if not taken.is_empty() else 1)
+
+
+# Banks Borrowed Time's charges and debt at `level`, drawing no stock.
+static func apply_borrowed_time(level: int) -> Dictionary:
 	var table: Dictionary = GameData.ACTIVE_EFFECTS["borrowedTime"]
 	var charges: int = int(_tier_value(table["chargesByLevel"], level))
 	if Rng.chance(float(_tier_value(table["bonusChargeChanceByLevel"], level))):

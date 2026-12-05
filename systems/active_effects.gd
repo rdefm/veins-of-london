@@ -131,7 +131,11 @@ static func use(item: String, tier: int = 0) -> Dictionary:
 	if Stash.player_item_qty(item) <= 0:
 		return { "ok": false, "reason": "None left." }
 	var taken: Array = Stash.player_item_take_one(item, tier)
-	var level: int = int(taken[0]["tier"]) if not taken.is_empty() else 1
+	return apply(item, int(taken[0]["tier"]) if not taken.is_empty() else 1)
+
+
+# Starts (or refreshes) `item`'s effect at `level`, drawing no stock.
+static func apply(item: String, level: int) -> Dictionary:
 	var blocks: int = duration_for_level(level)
 	var day_table: Array = GameData.ACTIVE_EFFECTS.get(item, {}).get("daysByLevel", [])
 	if not day_table.is_empty():

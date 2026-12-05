@@ -102,6 +102,8 @@ func _build() -> void:
 	_add_active_effect_lines(player)
 	_content.add_child(UI.heading("Equipped", 14))
 	_content.add_child(_build_dial_summary_label(player))
+	for row in projection["complications"]:
+		_content.add_child(_build_complication_row(row))
 
 	_content.add_child(MapCardStyle.footer([MapCardStyle.text_button("Close", func(): Bag.close())]))
 	if _info_key != "":
@@ -289,3 +291,25 @@ func _build_dial_summary_label(player: Dictionary) -> Control:
 		return UI.label("Dial: Lv%d — no Movement seated (inert)" % dial["level"])
 	var m: Dictionary = GameData.DIAL_MOVEMENTS[movement["archetype"]]
 	return UI.symbol_row(["Dial: Lv%d — " % dial["level"], { "symbol": m["symbol"], "fallback": SymbolGlyph.generic_fallback() }, " %s, charge %d/%d" % [m["name"], int(dial["currentCharge"]), dial["maxCharge"]]])
+
+
+# A loaded Dial Complication: name + tier, its how-it-works line, then Use when
+# castable here or a flag saying why not.
+func _build_complication_row(row: Dictionary) -> Control:
+	var box := UI.vbox(2)
+	var line := UI.hbox(8)
+	var left := UI.symbol_row([ItemIcons.part(row["key"]), "%s T%d" % [row["name"], row["tier"]]])
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(left)
+	if row["usable"]:
+		var use := MapCardStyle.text_button("Use", Bag.use_complication.bind(int(row["index"])))
+		use.accessibility_name = "Cast %s" % row["name"]
+		line.add_child(use)
+	else:
+		line.add_child(UI.muted_label(row["flag"]))
+	box.add_child(line)
+	var effect := UI.muted_label(row["effectText"])
+	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(effect)
+	return box
+

@@ -9,11 +9,15 @@ extends RefCounted
 # Refreshes rather than stacks: using a second salve while one is already
 # active resets the timer to 2 days at the new activation's daily amount.
 static func use_healing_salve(tier: int = 0) -> Dictionary:
-	var player: Dictionary = GameState.state["player"]
 	if Stash.player_item_qty("healingSalve") <= 0:
 		return { "ok": false, "reason": "No healing salve." }
+	return apply_healing_salve(Crafting.use_one("healingSalve", tier))
 
-	var power = Crafting.use_one("healingSalve", tier)
+
+# Starts the salve heal-over-time at `power` HP a day, drawing no stock (a Dial
+# cast pays its own way).
+static func apply_healing_salve(power: int) -> Dictionary:
+	var player: Dictionary = GameState.state["player"]
 	player["healingSalveDaysLeft"] = 2
 	player["healingSalveDailyAmount"] = power
 	# PROSE-REVIEW: new salve-activation notification, drafted against CONTENT-GUIDE.md's tone bible.
@@ -25,10 +29,14 @@ static func use_healing_salve(tier: int = 0) -> Dictionary:
 # Out of combat (a fight's items play through its loadout, R§3.7b): heals
 # the player off shared inventory.
 static func use_healing_burst(tier: int = 0) -> Dictionary:
-	var player: Dictionary = GameState.state["player"]
 	if Stash.player_item_qty("healingBurst") <= 0:
 		return { "ok": false, "reason": "No healing burst." }
-	var power = Crafting.use_one("healingBurst", tier)
+	return apply_healing_burst(Crafting.use_one("healingBurst", tier))
+
+
+# Heals the player `power` HP, drawing no stock.
+static func apply_healing_burst(power: int) -> Dictionary:
+	var player: Dictionary = GameState.state["player"]
 	var old_hp: int = player["hp"]
 	player["hp"] = mini(player["hp"] + power, player["hpMax"])
 	var healed: int = player["hp"] - old_hp
