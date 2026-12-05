@@ -4641,6 +4641,7 @@
 		"player.moveLevels.stun.level",
 		"player.moveLevels.stun.xp",
 		"player.movementInventory",
+		"player.movementLevelsCrafted",
 		"player.orichalchum",
 		"player.senseSkill",
 		"player.senseXP",

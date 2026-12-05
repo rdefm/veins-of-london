@@ -153,7 +153,7 @@ func run() -> void:
 
 	run_case("attempt_craft_movement_refuses_an_unknown_archetype", func():
 		GameState.reset()
-		var result := Dial.attempt_craft_movement("not_a_real_archetype")
+		var result := Dial.attempt_craft_movement("not_a_real_archetype", 1)
 		assert_true(not result["ok"], "an unknown archetype should be refused")
 	)
 
@@ -161,7 +161,7 @@ func run() -> void:
 		GameState.reset()
 		_fund_all_ores(100)
 		GameState.state["player"]["orichalchum"]["fate"] = 1
-		var result := Dial.attempt_craft_movement("impact")
+		var result := Dial.attempt_craft_movement("impact", 1)
 		assert_true(not result["ok"], "one ore short of the per-ore cost should refuse the craft")
 		assert_eq(GameState.state["player"]["orichalchum"]["time"], 100, "a refused craft spends nothing")
 	)
@@ -175,24 +175,69 @@ func run() -> void:
 		GameState.reset()
 		GameState.state["player"]["craftingSkill"] = 1
 		_fund_all_ores(100)
-		Dial.attempt_craft_movement("impact")
+		Dial.attempt_craft_movement("impact", 1)
 		for ore in GameData.ORE_TYPES:
 			assert_eq(GameState.state["player"]["orichalchum"][ore], 96, "%s: 4 spent regardless of success/fail" % ore)
 	)
 
-	run_case("attempt_craft_movement_success_carries_no_ore_and_tier_from_skill", func():
+	run_case("attempt_craft_movement_success_carries_no_ore_and_tier_from_level", func():
 		var seed := SeedSearch.find_seed_for(200, func():
 			GameState.reset()
 			GameState.state["player"]["craftingSkill"] = 5
+			GameState.state["player"]["movementLevelsCrafted"] = { "capacitor": 2 }
 			_fund_all_ores(1000)
-			var result := Dial.attempt_craft_movement("capacitor")
+			var result := Dial.attempt_craft_movement("capacitor", 3)
 			return result.get("success", false)
 		)
 		assert_true(seed != -1, "should find a successful Movement craft within 200 tries")
 
 		var inventory: Array = GameState.state["player"]["movementInventory"]
 		assert_eq(inventory.size(), 1, "one crafted Movement lands in movementInventory")
-		assert_eq(inventory[0], { "archetype": "capacitor", "tier": 5 }, "a Movement is archetype + tier only, no ore")
+		assert_eq(inventory[0], { "archetype": "capacitor", "tier": 3 }, "a Movement is archetype + tier (= level) only, no ore")
+		assert_eq(Dial.movement_level_crafted("capacitor"), 3, "crafting L3 records it")
+		assert_eq(Dial.movement_level_lock_reason("capacitor", 4), "", "L4 opens once L3 is crafted")
+	)
+
+	run_case("crafting_l5_from_scratch_is_refused_and_spends_nothing", func():
+		GameState.reset()
+		GameState.state["player"]["craftingSkill"] = 5
+		_fund_all_ores(1000)
+		var result := Dial.attempt_craft_movement("impact", 5)
+		assert_true(not result["ok"], "L5 with no L4 crafted is refused")
+		assert_eq(result["reason"], "Craft L4 first.", "the refusal names the missing level")
+		assert_eq(GameState.state["player"]["orichalchum"]["time"], 1000, "a locked craft spends nothing")
+		assert_true(not Dial.can_craft_movement("impact", 5), "can_craft_movement agrees")
+	)
+
+	run_case("movement_levels_unlock_one_at_a_time_per_archetype", func():
+		GameState.reset()
+		assert_eq(Dial.movement_max_level("recharge"), 5, "five levels, one per tier")
+		assert_eq(Dial.movement_level_lock_reason("recharge", 1), "", "L1 always open")
+		assert_eq(Dial.movement_level_lock_reason("recharge", 2), "Craft L1 first.", "L2 locked from scratch")
+		assert_eq(Dial.movement_level_lock_reason("recharge", 6), "No such Movement level.", "past max refused")
+		GameState.state["player"]["movementLevelsCrafted"] = { "recharge": 4 }
+		assert_eq(Dial.movement_level_lock_reason("recharge", 5), "", "L5 open after L4")
+		assert_eq(Dial.movement_level_lock_reason("impact", 2), "Craft L1 first.", "unlocks are per archetype")
+	)
+
+	run_case("a_failed_or_lower_level_craft_never_lowers_the_record", func():
+		var seed := SeedSearch.find_seed_for(200, func():
+			GameState.reset()
+			GameState.state["player"]["craftingSkill"] = 5
+			GameState.state["player"]["movementLevelsCrafted"] = { "spread": 3 }
+			_fund_all_ores(1000)
+			return Dial.attempt_craft_movement("spread", 1).get("success", false)
+		)
+		assert_true(seed != -1, "should find a successful L1 craft within 200 tries")
+		assert_eq(Dial.movement_level_crafted("spread"), 3, "re-crafting L1 keeps L3 recorded")
+	)
+
+	run_case("movement_craft_chance_drops_per_level_above_skill", func():
+		GameState.reset()
+		var l1 := Dial.movement_craft_chance("impact", 3, 1)
+		var l3 := Dial.movement_craft_chance("impact", 3, 3)
+		assert_almost_eq(l1 - l3, 0.26, 0.0001, "0.13 per level")
+		assert_almost_eq(Dial.movement_craft_chance("impact", 1, 5), 0.05, 0.0001, "floors at 0.05")
 	)
 
 	run_case("attempt_craft_movement_failure_leaves_no_partial_movement", func():
@@ -200,7 +245,7 @@ func run() -> void:
 			GameState.reset()
 			GameState.state["player"]["craftingSkill"] = 1
 			_fund_all_ores(1000)
-			var result := Dial.attempt_craft_movement("recharge")
+			var result := Dial.attempt_craft_movement("recharge", 1)
 			return not result.get("success", true)
 		)
 		assert_true(seed != -1, "should find a failed Movement craft within 200 tries")

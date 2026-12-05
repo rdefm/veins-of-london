@@ -1,7 +1,7 @@
 class_name CraftComponentsMenuModal
 extends RefCounted
 ## Dial component crafting, tabbed Movement | Lens (data.tab). Movement rows
-## hand off to movement_craft; Lens rows craft directly via Dial.attempt_craft_lens.
+## show the highest level crafted and hand off to movement_craft (level list); Lens rows craft directly via Dial.attempt_craft_lens.
 
 
 static func build(container: VBoxContainer, data: Dictionary) -> void:
@@ -27,6 +27,10 @@ static func _build_movement_tab(container: VBoxContainer) -> void:
 		var block := UI.vbox(4)
 		block.add_child(UI.symbol_row([{ "symbol": m["symbol"], "fallback": SymbolGlyph.generic_fallback() }, m["name"]]))
 		block.add_child(UI.muted_label(m.get("description", "")))
+		var crafted := Dial.movement_level_crafted(archetype)
+		var max_level := Dial.movement_max_level(archetype)
+		var progress := "Crafted up to L%d of %d" % [crafted, max_level] if crafted > 0 else "L1 to L%d — start at L1" % max_level
+		block.add_child(UI.muted_label(progress))
 		var captured_archetype: String = archetype
 		block.add_child(MapCardStyle.footer([MapCardStyle.text_button("Craft", func(): Modal.open("movement_craft", { "archetype": captured_archetype }))]))
 		container.add_child(block)

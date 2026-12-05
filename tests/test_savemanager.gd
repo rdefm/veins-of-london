@@ -27,6 +27,23 @@ func run() -> void:
 		assert_eq(filled["boardMeetings"]["lastProse"], [])
 	)
 
+	run_case("movement_levels_crafted_backfill_from_held_movements_and_round_trip_as_ints", func():
+		GameState.reset()
+		var old_save: Dictionary = GameState.deep_copy(GameState.state)
+		old_save["player"].erase("movementLevelsCrafted")
+		old_save["player"]["movementInventory"] = [{ "archetype": "impact", "tier": 2 }, { "archetype": "impact", "tier": 4 }, { "archetype": "spread", "tier": 7 }]
+		var dial := Dial.new_dial()
+		dial["movement"] = { "archetype": "recharge", "tier": 3 }
+		old_save["player"]["dial"] = dial
+		var filled: Dictionary = SaveManager.backfill_defaults(old_save)
+		assert_eq(filled["player"]["movementLevelsCrafted"], { "impact": 4, "spread": 5, "recharge": 3 }, "held tiers count as crafted levels, capped at max")
+		GameState.state["player"]["movementLevelsCrafted"] = { "spread": 2 }
+		var result := SaveManager.import_string(SaveManager.export_string())
+		assert_true(result["ok"], "current save loads")
+		assert_eq(GameState.state["player"]["movementLevelsCrafted"], { "spread": 2 })
+		assert_eq(typeof(GameState.state["player"]["movementLevelsCrafted"]["spread"]), TYPE_INT, "level restored as int")
+	)
+
 	run_case("move_levels_backfill_to_l1_and_round_trip_as_ints", func():
 		GameState.reset()
 		var old_save: Dictionary = GameState.deep_copy(GameState.state)

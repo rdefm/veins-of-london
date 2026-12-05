@@ -245,11 +245,11 @@ func run() -> void:
 		_setup(1)
 		GameState.state["player"]["craftingSkill"] = 1
 		var lens_plain := Dial.lens_craft_chance(1)
-		var movement_plain := Dial.movement_craft_chance(Dial.MOVEMENT_ARCHETYPES[0], 1)
+		var movement_plain := Dial.movement_craft_chance(Dial.MOVEMENT_ARCHETYPES[0], 1, 1)
 		var lab_plain := Lab.fate_boosted_score(60)
 		GameState.state["player"]["dial"]["lenses"] = [{ "ore": "fate", "tier": 3 }]
 		assert_almost_eq(Dial.lens_craft_chance(1), lens_plain + 0.03, 0.0001, "lens craft +bonus")
-		assert_almost_eq(Dial.movement_craft_chance(Dial.MOVEMENT_ARCHETYPES[0], 1), movement_plain + 0.03, 0.0001, "movement craft +bonus")
+		assert_almost_eq(Dial.movement_craft_chance(Dial.MOVEMENT_ARCHETYPES[0], 1, 1), movement_plain + 0.03, 0.0001, "movement craft +bonus")
 		assert_eq([lab_plain, Lab.fate_boosted_score(60), Lab.fate_boosted_score(99)], [60, 63, 100], "Lab score +3 points, capped at 100")
 		GameState.state["player"]["craftingSkill"] = 10
 		assert_almost_eq(Dial.lens_craft_chance(10), 0.95, 0.0001, "0.95 still caps craft chance")

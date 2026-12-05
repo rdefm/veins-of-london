@@ -792,8 +792,8 @@ func run() -> void:
 		for ore_type in GameData.ORE_TYPES.keys():
 			expected += " %d %s" % [cost, GameData.ORE_TYPES[ore_type]["symbol"]]
 		assert_true(texts.has(expected), "the cost row lists every ore at the per-ore cost")
-		var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 1) * 100))
-		var button := _find_cost_button(layer, "Craft — chance %d%%" % chance_pct)
+		var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 1, 1) * 100))
+		var button := _find_cost_button(layer, "Craft L1 — chance %d%%" % chance_pct)
 		assert_true(button != null and button.disabled, "Craft shows its chance and is disabled without the calc")
 
 		layer.free()
@@ -810,8 +810,8 @@ func run() -> void:
 		layer._ready()
 
 		var cost: int = Dial.movement_calc_cost_per_ore("impact", 1)
-		var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 1) * 100))
-		var button := _find_cost_button(layer, "Craft — chance %d%%" % chance_pct)
+		var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 1, 1) * 100))
+		var button := _find_cost_button(layer, "Craft L1 — chance %d%%" % chance_pct)
 		assert_true(button != null and not button.disabled, "Craft is enabled with the calc")
 		button.pressed.emit()
 		EventBus.flush_now()
@@ -834,8 +834,8 @@ func run() -> void:
 
 			var layer := ModalLayer.new()
 			layer._ready()
-			var chance_pct: int = int(round(Dial.movement_craft_chance("capacitor", 5) * 100))
-			var button := _find_cost_button(layer, "Craft — chance %d%%" % chance_pct)
+			var chance_pct: int = int(round(Dial.movement_craft_chance("capacitor", 5, 1) * 100))
+			var button := _find_cost_button(layer, "Craft L1 — chance %d%%" % chance_pct)
 			Rng.set_seed(candidate)
 			button.pressed.emit()
 			EventBus.flush_now()
@@ -847,13 +847,36 @@ func run() -> void:
 		assert_true(seed != -1, "should find a successful Movement craft within 200 tries")
 
 		var inventory: Array = GameState.state["player"]["movementInventory"]
-		assert_eq(inventory[0], { "archetype": "capacitor", "tier": 5 }, "archetype as picked, tier from crafting skill, no ore")
+		assert_eq(inventory[0], { "archetype": "capacitor", "tier": 1 }, "archetype as picked, tier = level, no ore")
 
 		var notifications: Array = GameState.state["notifications"]
 		var last: Dictionary = notifications[notifications.size() - 1]
 		var m: Dictionary = GameData.DIAL_MOVEMENTS["capacitor"]
-		assert_eq(last["text"], "Movement crafted: %s (tier %d)." % [m["name"], 5], "success notification")
+		assert_eq(last["text"], "Movement crafted: %s (L%d)." % [m["name"], 1], "success notification")
 		assert_eq(last["category"], Notify.CATEGORY_SUCCESS, "success category")
+	)
+
+	run_case("movement_craft_modal_lists_each_level_and_locks_past_the_next", func():
+		GameState.reset()
+		GameState.state["player"]["craftingSkill"] = 5
+		GameState.state["player"]["movementLevelsCrafted"] = { "impact": 2 }
+		for ore in GameData.ORE_TYPES:
+			GameState.state["player"]["orichalchum"][ore] = 999
+		Modal.open("movement_craft", { "archetype": "impact" })
+
+		var layer := ModalLayer.new()
+		layer._ready()
+
+		var texts: Array = NodeQuery.label_texts_with_symbols(layer)
+		for level in range(1, 6):
+			var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 5, level) * 100))
+			var button := _find_cost_button(layer, "Craft L%d — chance %d%%" % [level, chance_pct])
+			assert_true(button != null, "L%d row lists its chance" % level)
+			assert_eq(button.disabled, level > 3, "L%d enabled only up to the next level" % level)
+		assert_true(texts.has("Locked: Craft L3 first."), "L4 shows why it is locked")
+		assert_true(texts.has("Locked: Craft L4 first."), "L5 shows why it is locked")
+
+		layer.free()
 	)
 
 	run_case("a_failed_movement_craft_via_the_modal_gives_failure_feedback", func():
@@ -867,8 +890,8 @@ func run() -> void:
 
 			var layer := ModalLayer.new()
 			layer._ready()
-			var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 1) * 100))
-			var button := _find_cost_button(layer, "Craft — chance %d%%" % chance_pct)
+			var chance_pct: int = int(round(Dial.movement_craft_chance("impact", 1, 1) * 100))
+			var button := _find_cost_button(layer, "Craft L1 — chance %d%%" % chance_pct)
 			Rng.set_seed(candidate)
 			button.pressed.emit()
 			EventBus.flush_now()

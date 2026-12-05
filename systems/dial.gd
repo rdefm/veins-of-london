@@ -138,13 +138,36 @@ static func grant_contact_dial(contact_id: String) -> void:
 const MOVEMENT_ARCHETYPES: Array[String] = GameData.CANONICAL_MOVEMENT_ARCHETYPES
 
 
-static func movement_craft_chance(archetype: String, skill: int) -> float:
+# Movement level n = the crafted Movement's tier; levels run 1..the length of
+# the archetype's tier curves (R§1.4 "Movements").
+static func movement_max_level(archetype: String) -> int:
+	return GameData.DIAL_MOVEMENTS[archetype]["bonus"].size() - 1
+
+
+# Highest level of archetype the player has ever crafted (0 = none).
+static func movement_level_crafted(archetype: String) -> int:
+	return int(GameState.state["player"]["movementLevelsCrafted"].get(archetype, 0))
+
+
+# Why level can't be crafted yet ("" = open): L1 is always open, Ln needs
+# L(n-1) crafted once (R§1.4).
+static func movement_level_lock_reason(archetype: String, level: int) -> String:
+	if not MOVEMENT_ARCHETYPES.has(archetype) or level < 1 or level > movement_max_level(archetype):
+		return "No such Movement level."
+	if level > movement_level_crafted(archetype) + 1:
+		return "Craft L%d first." % (level - 1)
+	return ""
+
+
+static func movement_craft_chance(archetype: String, skill: int, level: int) -> float:
 	var m: Dictionary = GameData.DIAL_MOVEMENTS[archetype]
-	# Same shape as Crafting.craft_chance(), keyed off the Movement's own baseSuccess, plus the Fate Lens all-rolls bonus.
-	return min(0.95, m["baseSuccess"] + (skill - 1) * 0.13 + Home.get_workshop_bonus() + Lenses.fate_all_rolls_bonus())
+	# Crafting.craft_chance() shape, keyed off the Movement's baseSuccess, with
+	# skill measured against the level being crafted, plus the Fate Lens all-rolls bonus.
+	return clampf(m["baseSuccess"] + (skill - level) * 0.13 + Home.get_workshop_bonus() + Lenses.fate_all_rolls_bonus(), 0.05, 0.95)
 
 
-# Total calc a Movement attempt costs, same shape as Crafting.calc_cost().
+# Total calc a Movement attempt costs, same shape as Crafting.calc_cost();
+# flat across levels.
 static func movement_calc_cost(archetype: String, skill: int) -> int:
 	var m: Dictionary = GameData.DIAL_MOVEMENTS[archetype]
 	return maxi(1, GameState.round_epsilon(m["ingredientBase"] - (skill - 1) * 0.8))
@@ -155,8 +178,8 @@ static func movement_calc_cost_per_ore(archetype: String, skill: int) -> int:
 	return maxi(1, GameState.round_epsilon(float(movement_calc_cost(archetype, skill)) / float(GameData.ORE_TYPES.size())))
 
 
-static func can_craft_movement(archetype: String) -> bool:
-	if not MOVEMENT_ARCHETYPES.has(archetype):
+static func can_craft_movement(archetype: String, level: int) -> bool:
+	if movement_level_lock_reason(archetype, level) != "":
 		return false
 	var cost: int = movement_calc_cost_per_ore(archetype, GameState.state["player"]["craftingSkill"])
 	var orichalchum: Dictionary = GameState.state["player"]["orichalchum"]
@@ -167,12 +190,15 @@ static func can_craft_movement(archetype: String) -> bool:
 
 
 # Ingredients (movement_calc_cost_per_ore() of every ore) spent regardless of
-# outcome; success lands the Movement unseated in player.movementInventory,
-# tier = crafting skill at craft time (R§3.5).
-static func attempt_craft_movement(archetype: String) -> Dictionary:
+# outcome; success lands an L`level` Movement (tier = level) unseated in
+# player.movementInventory and unlocks the next level (R§1.4).
+static func attempt_craft_movement(archetype: String, level: int) -> Dictionary:
 	if not MOVEMENT_ARCHETYPES.has(archetype):
 		return { "ok": false, "reason": "Unknown Movement archetype." }
-	if not can_craft_movement(archetype):
+	var lock := movement_level_lock_reason(archetype, level)
+	if lock != "":
+		return { "ok": false, "reason": lock }
+	if not can_craft_movement(archetype, level):
 		return { "ok": false, "reason": "Not enough calc." }
 
 	var player: Dictionary = GameState.state["player"]
@@ -183,16 +209,13 @@ static func attempt_craft_movement(archetype: String) -> Dictionary:
 	for ore_type in GameData.ORE_TYPES:
 		player["orichalchum"][ore_type] = player["orichalchum"].get(ore_type, 0) - cost
 
-	var success: bool = Rng.chance(movement_craft_chance(archetype, skill))
+	var success: bool = Rng.chance(movement_craft_chance(archetype, skill, level))
 	if success:
-		# Tier is the crafting skill at craft time -- Movements have no
-		# GameData.RECIPES entry and no Lab rank.
-		var tier: int = skill
-		var movement := _new_movement(archetype, tier)
-		player["movementInventory"].append(movement)
+		player["movementInventory"].append(_new_movement(archetype, level))
+		player["movementLevelsCrafted"][archetype] = maxi(level, movement_level_crafted(archetype))
 		Crafting.award_crafting_xp(m["xpReward"], true)
 		EventBus.mark_changed()
-		return { "ok": true, "success": true, "archetype": archetype, "tier": tier }
+		return { "ok": true, "success": true, "archetype": archetype, "tier": level }
 	else:
 		Crafting.award_crafting_xp(int(floor(float(m["xpReward"]) / 3.0)), true)
 		EventBus.mark_changed()
@@ -377,7 +400,7 @@ static func lens_slots(level: int) -> int:
 
 
 static func lens_craft_chance(skill: int) -> float:
-	# Same shape as movement_craft_chance(), keyed off the lens block's baseSuccess.
+	# Crafting.craft_chance() shape, keyed off the lens block's baseSuccess.
 	return min(0.95, GameData.DIAL_LENS["baseSuccess"] + (skill - 1) * 0.13 + Home.get_workshop_bonus() + Lenses.fate_all_rolls_bonus())
 
 

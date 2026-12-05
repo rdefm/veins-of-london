@@ -182,6 +182,9 @@ func new_game_state() -> Dictionary:
 			# Crafted-but-unseated Movements ({ archetype, tier }) --
 			# moved out on Dial.seat_movement(), back in on unseat_movement().
 			"movementInventory": [],
+			# Highest Movement level crafted per archetype ({ archetype: int });
+			# L(n+1) is craftable once Ln is here (Dial.movement_level_lock_reason).
+			"movementLevelsCrafted": {},
 			# Crafted-but-unloaded Lenses ({ ore, tier }) -- moved out on
 			# Dial.load_lens() (to any owner's dial.lenses), back in on unload_lens().
 			"lensInventory": [],

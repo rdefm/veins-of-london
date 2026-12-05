@@ -871,9 +871,28 @@ func _backfill_new_player_keys(result: Dictionary, defaults: Dictionary) -> void
 	if not result.has("player"):
 		return
 	var player: Dictionary = result["player"]
+	if not player.has("movementLevelsCrafted"):
+		player["movementLevelsCrafted"] = _movement_levels_held(player)
 	for key in defaults["player"].keys():
 		if not player.has(key):
 			player[key] = defaults["player"][key]
+
+
+# A save from before Movement levels counts each Movement the player holds
+# (unseated or seated on their Dial) as its tier's level crafted.
+func _movement_levels_held(player: Dictionary) -> Dictionary:
+	var held: Array = player.get("movementInventory", []).duplicate()
+	var dial: Variant = player.get("dial")
+	if dial is Dictionary and dial.get("movement") is Dictionary:
+		held.append(dial["movement"])
+	var levels := {}
+	for movement in held:
+		var archetype: String = movement.get("archetype", "")
+		if not GameData.DIAL_MOVEMENTS.has(archetype):
+			continue
+		var level := mini(int(movement.get("tier", 0)), Dial.movement_max_level(archetype))
+		levels[archetype] = maxi(int(levels.get(archetype, 0)), level)
+	return levels
 
 
 func _backfill_new_home_keys(result: Dictionary, defaults: Dictionary) -> void:
@@ -1124,6 +1143,8 @@ func _restore_int_types(state: Dictionary) -> void:
 		# Crafted-but-unseated Movements carry the same tier field.
 		for movement in player.get("movementInventory", []):
 			_int_key(movement, "tier")
+		if player.get("movementLevelsCrafted") is Dictionary:
+			_int_dict_values(player["movementLevelsCrafted"])
 		for lens in player.get("lensInventory", []):
 			_int_key(lens, "tier")
 
