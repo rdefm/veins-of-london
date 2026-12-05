@@ -411,6 +411,18 @@ func run() -> void:
 		assert_eq(GameState.state["phoneNav"]["app"], app_before)
 	)
 
+	run_case("tapping_the_board_during_an_event_does_nothing", func():
+		GameState.reset()
+		Events.start_event(Raiding.RAID_EVENT_ID, { "site_id": "", "ally_ids": [], "securityProfile": {}, "raidOre": "" })
+		var key_before := Events.current_card_key()
+		var app_before: Variant = GameState.state["phoneNav"]["app"]
+
+		assert_true(not TopBar.open_notifications_log(), "the tap is refused")
+		assert_eq(GameState.state["currentScreen"], "event")
+		assert_eq(GameState.state["phoneNav"]["app"], app_before)
+		assert_eq(Events.current_card_key(), key_before)
+	)
+
 	run_case("the_bag_icon_renders_the_boards_lit_amber_not_the_theme_default", func():
 		# Bugfixes ticket 101: the icon rendered near-black against the
 		# board's black background because the old fix -- an

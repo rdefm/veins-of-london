@@ -241,9 +241,9 @@ func _gui_input(event: InputEvent) -> void:
 
 # Board tap routing: the short-pay menu when the latest line is the pending
 # guard shortfall warning, else the Phone's Notifications app; nothing
-# mid-combat.
+# mid-combat or mid-event (leaving would strand the live event).
 static func open_notifications_log() -> bool:
-	if in_combat():
+	if in_combat() or GameState.state.get("event") != null:
 		return false
 	var notifications: Array = GameState.state["notifications"]
 	if not notifications.is_empty() and GuardUpkeep.is_pending_shortfall_notification(notifications.back()):
