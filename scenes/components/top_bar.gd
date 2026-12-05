@@ -71,6 +71,8 @@ func _ready() -> void:
 	_bag_button.offset_right = -_SIDE_MARGIN - frame
 	_bag_button.offset_top = -UI.ICON_BUTTON_SIZE / 2.0
 	_bag_button.offset_bottom = UI.ICON_BUTTON_SIZE / 2.0
+	# STOP: a TapButton passes taps up, and the board's own tap opens Notifications.
+	_bag_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_bag_button)
 
 	# Active-effect chips sit left of the bag, level with the status lines;
@@ -82,6 +84,7 @@ func _ready() -> void:
 	_effects_button.offset_right = _bag_button.offset_left - EFFECT_CHIP_GAP
 	_effects_button.offset_top = frame
 	_effects_button.offset_bottom = frame + _status_lines_height()
+	_effects_button.mouse_filter = Control.MOUSE_FILTER_STOP  # as the bag: keep its tap off the board
 	_effects_button.pressed.connect(func(): Modal.open("active_effects"))
 	add_child(_effects_button)
 	_effects_row = UI.hbox(int(EFFECT_CHIP_GAP))

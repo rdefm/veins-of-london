@@ -43,7 +43,7 @@
           "type": "narration",
           "label": "{today} — Shoreditch",
           "speaker": null,
-          "text": "Archie is outside a café full of people in a rush. Archie is looking at the place the way you'd look at a parking fine. One hand stays on his inside pocket.",
+          "text": "Archie is outside a café full of people in a rush. He's is looking at the place the way you'd look at a parking fine. One hand stays in his pocket.",
           "observe": "prologue_buyer_obs1"
         },
         {
@@ -95,7 +95,7 @@
           "type": "choice",
           "label": null,
           "speaker": "Marcus",
-          "text": "Fleece, Patagonia, very clean trainers. Marcus gives you both a handshake and a smile. Very different vibe to last night. He examines the calc with the careful enthusiasm of someone who has recently read about it online. He puts it down. \"Eighty.\"",
+          "text": "He examines the calc with the careful enthusiasm of someone who has recently read about it online. He puts it down. \"Eighty.\"",
           "image": "res://assets/events/prologue_buyer/prologue_buyer_card7.jpg",
           "choices": [
             {
@@ -119,12 +119,30 @@
                     "flag": "introBrave",
                     "add": 0.1,
                     "label": "You stood in front of a knife"
+                  },
+                  {
+                    "observed": {
+                      "id": "prologue_buyer_obs2",
+                      "ore": "emotion",
+                      "atLeast": 1
+                    },
+                    "add": 0.1,
+                    "label": "Marcus seems new to calc"
+                  },
+                  {
+                    "observed": {
+                      "id": "prologue_buyer_obs2",
+                      "ore": "emotion",
+                      "atLeast": 2
+                    },
+                    "add": 0.25,
+                    "label": "Marcus doesn't understand calc"
                   }
                 ],
                 "show": "odds"
               },
               "success": {
-                "result_text": "\"It's emotion-type. Nobody's selling it this side of the river.\" Marcus looks at the chip, then at Archie, who says nothing at all. \"A hundred and twenty.\" He pays it.",
+                "result_text": "\"It's emotion-type. Nobody's selling it this side of the river.\" Marcus looks at the ore, then at Archie, who says nothing at all. \"A hundred and twenty.\" He pays it.",
                 "effects": [],
                 "goto": {
                   "branch": "b9"
@@ -413,7 +431,7 @@
           "type": "speaker",
           "label": null,
           "speaker": "Archie",
-          "text": "\"Next thing. Bloke called James, Bermondsey. Takes raw calc and makes it do things, like that thing I threw in the alley. I'll set it up.\" He's texting before you've answered."
+          "text": "\"Next thing. Bloke called James in Bermondsey. Takes raw calc and makes it do things, like that thing I threw in the alley. I'll set it up.\" He's texting before you've answered."
         }
       ]
     }
@@ -521,7 +539,7 @@
     }
   },
   "_liveSource": "prologue_buyer.json",
-  "_liveHash": "4ffd11c7",
+  "_liveHash": "2ead63ad",
   "observations": {
     "prologue_buyer_obs1": {
       "blocks": {
@@ -542,7 +560,7 @@
           "tiers": [
             {
               "base": 0.25,
-              "text": "There's a manic sluggishness in the air as everyone rushes for caffeine before getting to work on time. There's nothing aggressive, except for those pushing to get to the barista first."
+              "text": "There's sluggishness and irritability in the air as everyone rushes for caffeine before getting to work on time. There's nothing aggressive, except for those pushing to get to the barista first."
             },
             {
               "base": 0.55,
@@ -567,6 +585,19 @@
             }
           ],
           "miss": "Nice haircut. You wonder how long he spends sculpting his hair in the mirror each morning."
+        },
+        "emotion": {
+          "tiers": [
+            {
+              "base": 0.25,
+              "text": "Marcus gives off the vibe of a child going to buy a new toy they've read about. He's excited, and thinks he knows more about calc than he actually does."
+            },
+            {
+              "base": 0.55,
+              "text": "Marcus seems excited and keen, but you sense he's still very new to oricalchum."
+            }
+          ],
+          "miss": "Marcus has a smile and and an energetic buzz. This place must do amazing coffee."
         }
       }
     }

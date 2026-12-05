@@ -9,7 +9,7 @@
     { "op": "set_screen", "screen": "phone" }
   ],
   "cards": [
-    { "key": "c1", "type": "narration", "label": "{today} — Shoreditch", "speaker": null, "text": "Archie is outside a café full of people in a rush. Archie is looking at the place the way you'd look at a parking fine. One hand stays on his inside pocket.", "observe": "prologue_buyer_obs1" },
+    { "key": "c1", "type": "narration", "label": "{today} — Shoreditch", "speaker": null, "text": "Archie is outside a café full of people in a rush. He's is looking at the place the way you'd look at a parking fine. One hand stays in his pocket.", "observe": "prologue_buyer_obs1" },
     { "key": "c2", "type": "speaker", "label": null, "speaker": "Archie", "text": "\"Buyer's inside. Marcus. Finance. Wants some emotion-type, for his mood, apparently. Don't ask. Just be normal.\"" },
     { "key": "c3", "type": "speaker", "label": null, "speaker": "You", "text": "\"That's the calc they started the fight over last night, right?\"" },
     { "key": "c4", "type": "speaker", "label": null, "speaker": "Archie", "text": "\"Correct. Which is why there's two of us. You're a deterrent. Like a scarecrow.\" He considers you. \"No offence.\"" },
@@ -17,7 +17,7 @@
     { "key": "c12", "label": null, "type": "speaker", "text": "\"Fair enough,\" he says with a half smile.", "speaker": "Archie" },
     { "key": "c13", "type": "narration", "label": null, "speaker": null, "text": "Fleece, Patagonia, very clean trainers. Marcus gives you both a handshake and a smile. Very different vibe to last night. ", "image": "res://assets/events/prologue_buyer/prologue_buyer_card7.jpg", "observe": "prologue_buyer_obs2" },
     {
-      "key": "c5", "type": "choice", "label": null, "speaker": "Marcus", "text": "Fleece, Patagonia, very clean trainers. Marcus gives you both a handshake and a smile. Very different vibe to last night. He examines the calc with the careful enthusiasm of someone who has recently read about it online. He puts it down. \"Eighty.\"", "image": "res://assets/events/prologue_buyer/prologue_buyer_card7.jpg",
+      "key": "c5", "type": "choice", "label": null, "speaker": "Marcus", "text": "He examines the calc with the careful enthusiasm of someone who has recently read about it online. He puts it down. \"Eighty.\"", "image": "res://assets/events/prologue_buyer/prologue_buyer_card7.jpg",
       "choices": [
         {
           "id": "takeIt",
@@ -32,12 +32,14 @@
             "base": 0.4,
             "mods": [
               { "flag": "introAskedQuestions", "add": 0.15, "label": "You asked who buys this stuff" },
-              { "flag": "introBrave", "add": 0.1, "label": "You stood in front of a knife" }
+              { "flag": "introBrave", "add": 0.1, "label": "You stood in front of a knife" },
+              { "observed": { "id": "prologue_buyer_obs2", "ore": "emotion", "atLeast": 1 }, "add": 0.1, "label": "Marcus seems new to calc" },
+              { "observed": { "id": "prologue_buyer_obs2", "ore": "emotion", "atLeast": 2 }, "add": 0.25, "label": "Marcus doesn't understand calc" }
             ],
             "show": "odds"
           },
           "success": {
-            "result_text": "\"It's emotion-type. Nobody's selling it this side of the river.\" Marcus looks at the chip, then at Archie, who says nothing at all. \"A hundred and twenty.\" He pays it.",
+            "result_text": "\"It's emotion-type. Nobody's selling it this side of the river.\" Marcus looks at the ore, then at Archie, who says nothing at all. \"A hundred and twenty.\" He pays it.",
             "effects": [],
             "goto": 9
           },
@@ -140,7 +142,7 @@
       ]
     },
     { "key": "c9", "type": "speaker", "label": null, "speaker": "Archie", "text": "\"See? Professional, prompt, no teeth knocked out. Most of them are like Marcus. That's the market we're after.\"" },
-    { "key": "c10", "type": "speaker", "label": null, "speaker": "Archie", "text": "\"Next thing. Bloke called James, Bermondsey. Takes raw calc and makes it do things, like that thing I threw in the alley. I'll set it up.\" He's texting before you've answered." }
+    { "key": "c10", "type": "speaker", "label": null, "speaker": "Archie", "text": "\"Next thing. Bloke called James in Bermondsey. Takes raw calc and makes it do things, like that thing I threw in the alley. I'll set it up.\" He's texting before you've answered." }
   ],
   "observations": {
     "prologue_buyer_obs1": {
@@ -154,7 +156,7 @@
         },
         "emotion": {
           "tiers": [
-            { "base": 0.25, "text": "There's a manic sluggishness in the air as everyone rushes for caffeine before getting to work on time. There's nothing aggressive, except for those pushing to get to the barista first." },
+            { "base": 0.25, "text": "There's sluggishness and irritability in the air as everyone rushes for caffeine before getting to work on time. There's nothing aggressive, except for those pushing to get to the barista first." },
             { "base": 0.55, "text": "People seem on edge, rushing in and out of cafes, buses, tube stations. It makes you feel uncomfortable." }
           ],
           "miss": "There's an energy in the seething masses. Buggered if you know what type of energy, though."
@@ -169,6 +171,13 @@
             { "base": 0.55, "text": "His body language is friendly enough. You don't get the feeling Marcus has any aggressive intent beyond haggling for a better price." }
           ],
           "miss": "Nice haircut. You wonder how long he spends sculpting his hair in the mirror each morning."
+        },
+        "emotion": {
+          "tiers": [
+            { "base": 0.25, "text": "Marcus gives off the vibe of a child going to buy a new toy they've read about. He's excited, and thinks he knows more about calc than he actually does." },
+            { "base": 0.55, "text": "Marcus seems excited and keen, but you sense he's still very new to oricalchum." }
+          ],
+          "miss": "Marcus has a smile and and an energetic buzz. This place must do amazing coffee."
         }
       }
     }

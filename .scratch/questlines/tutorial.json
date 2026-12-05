@@ -85,9 +85,9 @@
         }
       ],
       "statuses": {
-        "Writing": "review",
+        "Writing": "done",
         "Choices": "done",
-        "Observations": "review",
+        "Observations": "done",
         "Art": "todo"
       },
       "mechanics": "hardcoded",

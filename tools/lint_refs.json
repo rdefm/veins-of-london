@@ -681,6 +681,7 @@
 					"physics": 2
 				},
 				"prologue_buyer_obs2": {
+					"emotion": 2,
 					"physics": 2
 				}
 			}
