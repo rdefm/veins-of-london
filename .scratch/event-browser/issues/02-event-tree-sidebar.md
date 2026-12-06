@@ -21,9 +21,9 @@ Existing flows keep working and land under the right event: "Open live event" (m
 
 **Status:** ready-for-agent
 
-- [ ] Pure grouping function: (live files, proposals, boards, registry) → events with variants, kinds and last-edit; unit-tested incl. multiple variants of one kind, draft-of-live vs proposal, registry-only events, a variant whose id matches no other
-- [ ] Sidebar tree replaces the dropdown; events collapsible; each variant line shows kind, filename, last edit
-- [ ] Clicking any variant opens the same view the dropdown opened before
-- [ ] Open live / New board / save flows place their result under the correct event
-- [ ] `node tools/test_storyboard.js` passes
-- [ ] Human on-device check listed in the report
+- [x] Pure grouping function: (live files, proposals, boards, registry) → events with variants, kinds and last-edit; unit-tested incl. multiple variants of one kind, draft-of-live vs proposal, registry-only events, a variant whose id matches no other
+- [x] Sidebar tree replaces the dropdown; events collapsible; each variant line shows kind, filename, last edit
+- [x] Clicking any variant opens the same view the dropdown opened before
+- [x] Open live / New board / save flows place their result under the correct event
+- [x] `node tools/test_storyboard.js` passes
+- [x] Human on-device check listed in the report

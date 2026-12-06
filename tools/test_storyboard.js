@@ -30,7 +30,7 @@ const {
   cardImageName, freeImageName, freeResultImageName, setCardImage, eventImageDir, SHOT_FIELDS, serialiseBoard, setShotField, shotFieldText, addShot, deleteShot, PLATE_FIELDS, plateUsedBy, addPlate, deletePlate, setPlateField, setShotCards, setCardShot, newShotBoard,
   LIVE_EVENTS_DIR, proposalFileName, importBoard, blankBoard, duplicateBoard, boardCardLabel, promoteDraft, serialiseEvent,
   promoteForWrite, promoteSummary, shotBoardFor, boardCut, shotOnPath, workingCopyFor, liveHash, liveDrifted,
-  liveEventOptions, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate,
+  eventTree, eventOf, editAge, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate,
   OBS_ORES, obsIds, effectiveObservation, setCardObserve, addObservation, renameObservation, observationUses, deleteObservation, addObservationBlock, deleteObservationBlock, setObservationMiss, addObservationTier, deleteObservationTier, setObservationTier,
   parseItemCatalogue, itemChoices, optionTags, autoOfferItems, setExcludeItem, setOptionTag, conditionCells, optionMechanicsRows, setMechItemControl,
   itemEffectKind, setItemEffectKind, setEffectTag, setNextCheck, nonAlertEffects, alertMode, setAlertMode, setAlertCover, addAlertOp, removeAlertOp, alertWarnings, coverItems, setCoverText, setAlertEffects, setOtherEffects, setRaidEffects, newRaidOp, setRaidDepth, setGuardCount, nonManagedEffects, isRaidOp, securityCond, securityRead, setSecurityGate, siteWarnings, isFightOp, parseEnemyCatalogue, newFightOp, addFightGroup, removeFightGroup, setFightGroupSource, setFightGroupCount, setFightGroupLevel, setFightKitMode, setFightItem, setFightDest, setFightEffects, fightWarnings, draftHasSite, fightDests, siteScan,
@@ -48,7 +48,7 @@ const {
     " cardImageName, freeImageName, freeResultImageName, setCardImage, eventImageDir, SHOT_FIELDS, serialiseBoard, setShotField, shotFieldText, addShot, deleteShot, PLATE_FIELDS, plateUsedBy, addPlate, deletePlate, setPlateField, setShotCards, setCardShot, newShotBoard," +
     " LIVE_EVENTS_DIR, proposalFileName, importBoard, blankBoard, duplicateBoard, boardCardLabel, promoteDraft, serialiseEvent," +
     " promoteForWrite, promoteSummary, shotBoardFor, boardCut, shotOnPath, workingCopyFor, liveHash, liveDrifted," +
-    " liveEventOptions, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate, OBS_ORES, obsIds, effectiveObservation, setCardObserve, addObservation, renameObservation, observationUses, deleteObservation, addObservationBlock, deleteObservationBlock, setObservationMiss, addObservationTier, deleteObservationTier, setObservationTier," +
+    " eventTree, eventOf, editAge, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate, OBS_ORES, obsIds, effectiveObservation, setCardObserve, addObservation, renameObservation, observationUses, deleteObservation, addObservationBlock, deleteObservationBlock, setObservationMiss, addObservationTier, deleteObservationTier, setObservationTier," +
     " pickEntries, setPickOn, setPickObservation, setPickReason, addPickOre, deletePickOre, addPickTier, deletePickTier, setPickAtLeast, allLinks, obsLevels, pickQualifying, observedHolds };"
 )();
 
@@ -531,7 +531,7 @@ test("data/events is named once, read by import, and written only by Promote aft
   const uses = rest.match(/[^\n]*LIVE_EVENTS_DIR[^\n]*/g).filter((l) => !/const LIVE_EVENTS_DIR =/.test(l));
   for (const l of uses) {
     assert(!/writeFile|create:\s*true|LIVE_EVENTS_DIR\s*,\s*true/.test(l), "LIVE_EVENTS_DIR used for writing: " + l.trim());
-    assert(/fileNames\(LIVE_EVENTS_DIR,|readText\(\[\.\.\.LIVE_EVENTS_DIR,/.test(l), "unexpected LIVE_EVENTS_DIR use: " + l.trim());
+    assert(/fileNames\(LIVE_EVENTS_DIR,|readText\(\[\.\.\.LIVE_EVENTS_DIR,|listDirEntries\(LIVE_EVENTS_DIR\)/.test(l), "unexpected LIVE_EVENTS_DIR use: " + l.trim());
   }
   assert.strictEqual((promote.match(/writeFile\(\[\.\.\.LIVE_EVENTS_DIR,/g) || []).length, 1, "promoteBoard writes the live event once");
   assert(promote.indexOf("confirm(") !== -1 && promote.indexOf("confirm(") < promote.indexOf("writeFile("), "promote writes only after a confirm");
@@ -798,17 +798,66 @@ test("live drift: import fingerprints the live text; match, drift, post-promote 
   assert.strictEqual(dup.draft._liveHash, undefined);
 });
 
-test("liveEventOptions: every live file its own entry, each draft listed separately, non-json skipped", () => {
+test("eventTree: groups live / draft of live / proposals / storyboards by game id, registry-only events included", () => {
   const text = JSON.stringify({ id: "intro", cards: [{ type: "narration", text: "Hi." }] });
   const first = importBoard("intro.json", text, []);
   const second = importBoard("intro.json", text, [first.file]);
   const drafts = [first, second].map((m) => parseProposal(m.file, m.md));
-  const opts = liveEventOptions(["intro.json", "buyer.json", "README.md"], [...drafts, parseProposal("x.md", "# no block")].filter(Boolean));
-  assert.deepStrictEqual(opts.map((o) => [o.value, o.draft]), [["live:intro.json", false], ["live:buyer.json", false],
-    [drafts[0].eventId, true], [drafts[1].eventId, true]]);
-  assert.strictEqual(opts[0].label, "intro.json — live");
-  assert.strictEqual(opts[2].label, `${first.file} — draft of intro.json`);
-  assert.notStrictEqual(first.file, second.file);
+  drafts[0].mtime = 50; drafts[1].mtime = 70;
+  const p1 = parseProposal("b-proposal.md", blankBoard("buyer", [], []).md); p1.mtime = 10;
+  const p2 = parseProposal("b-proposal-2.md", blankBoard("buyer", [], []).md); p2.mtime = 30;
+  const lone = parseProposal("lone.md", blankBoard("lonely", [], []).md); lone.mtime = 5;
+  const broken = parseProposal("broken.md", "# x\n```json\n{nope\n```"); broken.mtime = 1;
+  const liveOnly = liveBoard("intro.json", text);
+  const tree = eventTree(
+    [{ name: "intro.json", mtime: 40 }, { name: "buyer.json", mtime: 20 }, { name: "README.md", mtime: 99 }],
+    [...drafts, p1, p2, lone, broken, liveOnly],
+    [{ eventId: "buyer", folder: "buyer", mtime: 60 }, { eventId: "art_only", folder: "art-only", mtime: null }],
+    { events: [{ id: "buyer", title: "The Buyer" }, { id: "ghost", title: "" }, { id: 7 }, null] });
+  assert.deepStrictEqual(tree.map((e) => e.id), ["art_only", "broken", "buyer", "ghost", "intro", "lonely"]);
+  const by = Object.fromEntries(tree.map((e) => [e.id, e]));
+  // Multiple variants of one kind, each listed; order P S L D, then file name.
+  assert.deepStrictEqual(by.buyer.variants.map((v) => [v.kind, v.file, v.mtime]), [
+    ["proposal", "b-proposal-2.md", 30], ["proposal", "b-proposal.md", 10],
+    ["storyboard", "buyer/board.json", 60], ["live", "buyer.json", 20]]);
+  assert.strictEqual(by.buyer.variants[0].value, p2.eventId);
+  assert.strictEqual(by.buyer.variants[2].value, "buyer");
+  assert.strictEqual(by.buyer.variants[3].value, "live:buyer.json");
+  assert.deepStrictEqual(by.buyer.badges, ["P", "S", "L"]);
+  assert.strictEqual(by.buyer.title, "The Buyer");
+  assert.strictEqual(by.buyer.lastEdit, 60);
+  // Draft of live vs proposal: drafts carry _liveSource and land under the live file's id; the in-memory live board is not a variant.
+  assert.deepStrictEqual(by.intro.variants.map((v) => v.kind), ["live", "draft", "draft"]);
+  assert.deepStrictEqual(by.intro.variants.slice(1).map((v) => v.value).sort(), drafts.map((d) => d.eventId).sort());
+  assert.deepStrictEqual(by.intro.badges, ["L", "D"]);
+  assert.strictEqual(by.intro.lastEdit, 70);
+  assert.strictEqual(by.intro.title, "");
+  // Registry-only event: no variants, no last edit.
+  assert.deepStrictEqual([by.ghost.variants, by.ghost.badges, by.ghost.lastEdit, by.ghost.registered], [[], [], null, true]);
+  // A variant whose id matches nothing else is its own event; a storyboard with no mtime has no last edit.
+  assert.deepStrictEqual([by.lonely.variants.length, by.lonely.registered, by.lonely.badges], [1, false, ["P"]]);
+  assert.deepStrictEqual([by.art_only.badges, by.art_only.lastEdit], [["S"], null]);
+  // An unparseable proposal stays openable, keyed by its file stem.
+  assert.deepStrictEqual(by.broken.variants.map((v) => [v.kind, v.value]), [["proposal", broken.eventId]]);
+  // Missing registry = empty registry.
+  assert.deepStrictEqual(eventTree([], [], [], null), []);
+});
+
+test("eventOf: the event id a picker selection belongs to", () => {
+  const tree = eventTree([{ name: "intro.json", mtime: 1 }], [], [{ eventId: "buyer", folder: "buyer", mtime: 1 }], null);
+  assert.strictEqual(eventOf(tree, "live:intro.json"), "intro");
+  assert.strictEqual(eventOf(tree, "buyer"), "buyer");
+  assert.strictEqual(eventOf(tree, "proposal:nope.md"), null);
+});
+
+test("editAge: short relative last-edit text", () => {
+  const now = Date.UTC(2026, 11, 6, 12, 0, 0);
+  assert.strictEqual(editAge(null, now), "—");
+  assert.strictEqual(editAge(now - 20e3, now), "just now");
+  assert.strictEqual(editAge(now - 5 * 60e3, now), "5 min ago");
+  assert.strictEqual(editAge(now - 3 * 3600e3, now), "3 h ago");
+  assert.strictEqual(editAge(now - 2 * 86400e3, now), "2 d ago");
+  assert.strictEqual(editAge(Date.UTC(2026, 9, 2, 8), now), "2026-10-02");
 });
 
 test("liveBoard: in-memory, clean, editable; Save as draft text carries source + fingerprint, second one is a new name", () => {

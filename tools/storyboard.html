@@ -28,7 +28,7 @@
 
 * { box-sizing: border-box }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
-.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 64px; display: grid; gap: 28px }
+.wrap { max-width: 1420px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 64px; display: grid; gap: 28px }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance }
 h1 { font-size: 28px } h2 { font-size: 20px } h3 { font-size: 17px }
 .eyebrow { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
@@ -49,6 +49,32 @@ header.top .title { display: grid; gap: 6px; min-width: 0 }
 .tb { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; font-size: 13.5px }
 #open { background: var(--fg); color: var(--bg); border-color: var(--fg); font-weight: 700 }
 .picker select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; max-width: 70vw }
+.shell { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start }
+.shell-main { display: grid; gap: 28px; min-width: 0 }
+.tree-box { position: sticky; top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px }
+.tree-box[open] { width: 280px; max-height: calc(100vh - 24px); overflow: auto }
+.tree-box > summary { cursor: pointer; padding: 4px 2px }
+#event-tree { display: grid; gap: 2px; margin-top: 6px }
+.ev > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 6px 4px; border-radius: 6px; list-style-position: inside }
+.ev > summary:hover { background: var(--sunk) }
+.ev.cur > summary { color: var(--accent) }
+.ev-id { font: 600 12.5px var(--mono); overflow-wrap: anywhere }
+.ev-title { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 }
+.ev-badges { margin-left: auto; display: inline-flex; gap: 2px }
+.ev-badge { font: 700 10px/1 var(--mono); border: 1px solid var(--line); border-radius: 3px; padding: 2px 4px; color: var(--muted) }
+.ev-vars { display: grid; gap: 1px; padding: 0 0 6px 18px }
+.ev-var { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px; color: var(--fg); cursor: pointer; min-height: 32px }
+.ev-var:hover { background: var(--sunk) }
+.ev-var[aria-current="true"] { border-color: var(--accent); background: var(--sunk) }
+.ev-kind { font: 700 10px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--accent) }
+.ev-file { font: 12px var(--mono); overflow-wrap: anywhere }
+.ev-age { grid-column: 2; font-size: 11.5px; color: var(--muted) }
+.ev-none { font-size: 12px; color: var(--muted); padding: 2px 6px 6px 18px }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr) }
+  .tree-box { position: static }
+  .tree-box[open] { width: auto; max-height: 60vh }
+}
 .pill { display: inline-flex; align-items: center; gap: 6px; font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
   padding: 5px 8px; border-radius: 4px; border: 1px solid currentColor }
 .logline { max-width: 68ch; margin: 0 }
@@ -527,14 +553,19 @@ button.qs-flow { width: 100%; border: 0; color: var(--fg); font: inherit; font-s
       <button type="button" class="tb" id="new-board" hidden title="Start a new proposal in .scratch/writing-revamp/">New board</button>
       <span class="mono muted" id="folder-name"></span>
       <span class="mono save-state" id="save-state" role="status" hidden><svg width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg><span>Saved</span></span>
-      <label class="eyebrow" for="board-select">Event</label>
-      <select id="board-select" aria-label="Choose an event storyboard"></select>
     </div>
   </header>
 
+  <div class="shell">
+  <details class="tree-box" id="tree-box" open hidden>
+    <summary class="eyebrow" id="tree-sum">Events</summary>
+    <nav id="event-tree" aria-label="Events and their variants"></nav>
+  </details>
+  <div class="shell-main">
+
   <div id="empty" class="empty">
     <h2>No storyboards yet</h2>
-    <p>Open the veins-of-london repo folder (Chrome or Edge on desktop). Boards come from <code>.scratch/event-art/&lt;event&gt;/board.json</code>; uploads save into <code>assets/reference-plates/</code>; verdicts save to the board's <code>feedback.json</code>. Writing proposals (any <code>.scratch/writing-revamp/*.md</code> with an event JSON block) appear under "Proposals"; edits save back into that file's JSON block.</p>
+    <p>Open the veins-of-london repo folder (Chrome or Edge on desktop). Boards come from <code>.scratch/event-art/&lt;event&gt;/board.json</code>; uploads save into <code>assets/reference-plates/</code>; verdicts save to the board's <code>feedback.json</code>. Writing proposals (any <code>.scratch/writing-revamp/*.md</code> with an event JSON block) appear in the Events sidebar, grouped by event id; edits save back into that file's JSON block.</p>
     <p class="muted" id="db-note">Click "Open repo folder" and pick the veins-of-london folder.</p>
   </div>
 
@@ -697,6 +728,8 @@ button.qs-flow { width: 100%; border: 0; color: var(--fg); font: inherit; font-s
         <div class="q-root" id="q-root"></div>
       </div>
     </div>
+  </div>
+  </div>
   </div>
 </div>
 
@@ -4272,13 +4305,61 @@ function checkOddsBlock(opt, changed, restructure) {
     return null;
   }
   const LIVE_PREFIX = "live:";
-  // Picker entries: every live file as its own "— live" entry (LIVE_PREFIX + file), and every draft working copy
-  // (proposal whose draft has a `_liveSource`) as its own "— draft of <file>" entry (draft: true). Non-.json names skipped.
-  function liveEventOptions(liveFiles, proposals) {
-    const live = liveFiles.filter((f) => f.endsWith(".json")).map((f) => ({ value: LIVE_PREFIX + f, label: `${f} — live`, draft: false }));
-    const drafts = proposals.filter((b) => b.draft && b.draft._liveSource && !b.liveOnly)
-      .map((b) => ({ value: b.eventId, label: `${b.file} — draft of ${b.draft._liveSource}`, draft: true }));
-    return live.concat(drafts);
+  // The event tree: every variant on disk grouped under its game id, plus registry events with none.
+  //   live = [{name, mtime}] of data/events/ (non-.json skipped) → kind "live", id = file stem
+  //   proposals = proposal boards (+ mtime); a draft with `_liveSource` → "draft" under the source's stem, else
+  //     "proposal" under draft.id (an unparseable one under its file stem); in-memory live boards are skipped
+  //   shotBoards = [{eventId, folder, mtime}] → "storyboard" under eventId
+  //   registry = .scratch/events/registry.json parsed ({events: [{id, title}]}), null = empty
+  // → [{id, title, registered, badges, lastEdit, variants: [{kind, value, file, mtime}]}] sorted by id; value is
+  // what selecting the variant opens (a board eventId or LIVE_PREFIX + file). Variants go P S L D, then file name.
+  // [kind, badge letter, label] in tree order.
+  const VARIANT_KINDS = [["proposal", "P", "proposal"], ["storyboard", "S", "storyboard"], ["live", "L", "live"], ["draft", "D", "draft of live"]];
+  const fileStem = (f) => f.replace(/\.(json|md)$/, "");
+  function eventTree(live, proposals, shotBoards, registry) {
+    const events = new Map();
+    const ev = (id) => {
+      if (!events.has(id)) events.set(id, { id, title: "", registered: false, badges: [], lastEdit: null, variants: [] });
+      return events.get(id);
+    };
+    const regs = registry && Array.isArray(registry.events) ? registry.events : [];
+    for (const r of regs) {
+      if (!r || typeof r.id !== "string" || !r.id) continue;
+      const e = ev(r.id);
+      e.registered = true;
+      if (typeof r.title === "string" && r.title) e.title = r.title;
+    }
+    const add = (id, kind, value, file, mtime) => ev(id).variants.push({ kind, value, file, mtime: mtime ?? null });
+    for (const f of live) if (f.name.endsWith(".json")) add(fileStem(f.name), "live", LIVE_PREFIX + f.name, f.name, f.mtime);
+    for (const p of proposals) {
+      if (p.liveOnly) continue;
+      const src = p.draft && p.draft._liveSource;
+      const id = src ? fileStem(src) : p.draft && typeof p.draft.id === "string" && p.draft.id ? p.draft.id : fileStem(p.file);
+      add(id, src ? "draft" : "proposal", p.eventId, p.file, p.mtime);
+    }
+    for (const b of shotBoards) add(b.eventId, "storyboard", b.eventId, `${b.folder}/board.json`, b.mtime);
+    const rank = Object.fromEntries(VARIANT_KINDS.map(([k], i) => [k, i]));
+    for (const e of events.values()) {
+      e.variants.sort((a, b) => rank[a.kind] - rank[b.kind] || a.file.localeCompare(b.file));
+      e.badges = VARIANT_KINDS.filter(([k]) => e.variants.some((v) => v.kind === k)).map(([, l]) => l);
+      for (const v of e.variants) if (v.mtime != null && (e.lastEdit == null || v.mtime > e.lastEdit)) e.lastEdit = v.mtime;
+    }
+    return [...events.values()].sort((a, b) => a.id.localeCompare(b.id));
+  }
+  // The id of the event in `tree` holding the variant opened by `value`, or null.
+  function eventOf(tree, value) {
+    const e = tree.find((x) => x.variants.some((v) => v.value === value));
+    return e ? e.id : null;
+  }
+  // Last-edit text: relative under a week, else the UTC date.
+  function editAge(mtime, now) {
+    if (mtime == null) return "—";
+    const s = Math.max(0, (now - mtime) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+    if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`;
+    return new Date(mtime).toISOString().slice(0, 10);
   }
   // Opening live event `file`: its existing working copy ({ existing: proposal file }) or a fresh import ({ made }).
   // files: [{name, md}] of the proposals folder; taken: its file names.
@@ -5454,15 +5535,16 @@ function checkOddsBlock(opt, changed, restructure) {
     && (b.kind === "proposal" ? !!b.draft && serialiseDraft(b.draft) : serialiseBoard(b)) !== b.saved;
   async function loadProposals() {
     const out = [];
-    let names;
-    try { names = await fileNamesIn(PROPOSALS_DIR); } catch { return out; }
-    for (const name of names) {
+    let entries;
+    try { entries = (await listDirEntries(PROPOSALS_DIR)).filter((e) => e.kind === "file"); } catch { return out; }
+    for (const { name, mtime } of entries) {
       if (!name.endsWith(".md")) continue;
       const f = await storage.readFile([...PROPOSALS_DIR, name]);
       const md = await f.text();
       const b = parseProposal(name, md);
       if (!b) continue;
       b.updatedAt = f.lastModified;
+      b.mtime = mtime ?? f.lastModified ?? null;
       if (b.draft) {
         const r = jsonBlockRange(md);
         Object.assign(b, { diskBlock: md.slice(r.start, r.end), saved: serialiseDraft(b.draft), history: makeHistory() });
@@ -5485,7 +5567,21 @@ function checkOddsBlock(opt, changed, restructure) {
     } catch { return null; }
   }
 
-  let liveFiles = [];
+  // Event tree inputs besides `boards`: data/events/ entries with mtimes, each shot board's folder + newest mtime
+  // (by eventId), and the parsed event registry (null = none).
+  let liveEntries = [], shotInfo = new Map(), eventRegistry = null;
+  const REGISTRY_PATH = [".scratch", "events", "registry.json"];
+  // Newest file mtime anywhere under folder `parts` (null if none known).
+  async function newestMtime(parts) {
+    let best = null;
+    let entries = [];
+    try { entries = await listDirEntries(parts); } catch { return null; }
+    for (const e of entries) {
+      const m = e.kind === "directory" ? await newestMtime([...parts, e.name]) : e.mtime;
+      if (m != null && (best == null || m > best)) best = m;
+    }
+    return best;
+  }
   // data/recipes.json as a parseItemCatalogue list (null = no repo folder or unreadable), read on every loadAll.
   let itemCatalogue = null;
   // data/enemies.json + combat_rounds.json as a parseEnemyCatalogue result (null = no repo folder or unreadable).
@@ -5539,7 +5635,11 @@ function checkOddsBlock(opt, changed, restructure) {
   async function loadAll() {
     const found = [];
     await loadItemCatalogue();
-    liveFiles = root ? await fileNames(LIVE_EVENTS_DIR, /\.json$/) : [];
+    try { liveEntries = root ? (await listDirEntries(LIVE_EVENTS_DIR)).filter((e) => e.kind === "file" && e.name.endsWith(".json")) : []; }
+    catch { liveEntries = []; }
+    liveEntries.sort((a, b) => a.name.localeCompare(b.name));
+    eventRegistry = root ? await readJSON(REGISTRY_PATH) : null;
+    shotInfo = new Map();
     feedback = {};
     judgements = {};
     repoImages = null;
@@ -5557,6 +5657,7 @@ function checkOddsBlock(opt, changed, restructure) {
         if (old && isDirty(old)) b = old;
         else if (old && old.diskText === text) b.history = old.history;
         found.push(b);
+        shotInfo.set(b.eventId, { folder: name, mtime: await newestMtime([...BOARDS_DIR, name]) });
         for (const f of (await readJSON([...BOARDS_DIR, name, "feedback.json"])) || []) if (f && f.target) feedback[feedbackKeyFor(f.eventId, f.target)] = f;
       }
     } catch { setNote("No .scratch/event-art/ folder yet. Ask Claude to storyboard an event."); }
@@ -5568,7 +5669,7 @@ function checkOddsBlock(opt, changed, restructure) {
     const proposals = (await loadProposals()).map((b) => {
       const old = prev.get(b.eventId);
       if (!old) return b;
-      if (isDirty(old)) return old;
+      if (isDirty(old)) { old.mtime = b.mtime; return old; }
       if (b.draft && old.diskBlock === b.diskBlock) b.history = old.history;
       return b;
     });
@@ -5680,20 +5781,40 @@ function checkOddsBlock(opt, changed, restructure) {
     return oc && oc.res && "image" in oc.res ? oc.res.image : o && o.check && "image" in o ? o.image : undefined;
   }
 
+  // ---- event tree sidebar ------------------------------------------------
+  const KIND_TEXT = Object.fromEntries(VARIANT_KINDS.map(([k, , label]) => [k, label]));
+  const treeOpen = new Set();
+  let treeKey = "", treeCur = null;
+  function currentTree() {
+    const shots = boards.filter((b) => b.kind !== "proposal").map((b) => ({ eventId: b.eventId, ...(shotInfo.get(b.eventId) || { folder: b.eventId, mtime: null }) }));
+    return eventTree(liveEntries, boards.filter((b) => b.kind === "proposal"), shots, eventRegistry);
+  }
   function renderPicker() {
-    const sel = $("board-select");
-    const opt = (b) => el("option", { value: b.eventId, text: b.kind !== "proposal" ? b.eventId : b.file });
-    const opts = liveEventOptions(liveFiles, boards.filter((b) => b.kind === "proposal"));
-    const copies = new Set(opts.filter((o) => o.draft).map((o) => o.value));
-    const live = opts.filter((o) => !o.draft), drafts = opts.filter((o) => o.draft);
-    const groups = [["Storyboards", boards.filter((b) => b.kind !== "proposal").map(opt)],
-      ["Proposals", boards.filter((b) => b.kind === "proposal" && !b.liveOnly && !copies.has(b.eventId)).map(opt)],
-      ["Live events", live.map((o) => el("option", { value: o.value, text: o.label }))],
-      ["Drafts of live events", drafts.map((o) => el("option", { value: o.value, text: o.label }))]]
-      .filter(([, list]) => list.length).map(([label, list]) => el("optgroup", { label }, ...list));
-    sel.replaceChildren(...groups);
-    sel.disabled = boards.length === 0 && opts.length === 0;
-    if (currentId) sel.value = currentId;
+    const tree = currentTree();
+    // An in-memory live board highlights its live variant (same value), so its event counts as current.
+    const cur = currentId ? eventOf(tree, currentId) : null;
+    // Newly selected: unfold its event once; folding it again afterwards sticks.
+    if (cur !== treeCur) { treeCur = cur; if (cur) treeOpen.add(cur); }
+    const now = Date.now();
+    const key = JSON.stringify([tree, currentId, [...treeOpen], Math.floor(now / 60000)]);
+    if (key === treeKey) return;
+    treeKey = key;
+    $("tree-box").hidden = tree.length === 0;
+    $("tree-sum").textContent = `Events (${tree.length})`;
+    $("event-tree").replaceChildren(...tree.map((e) => {
+      const d = el("details", { class: "ev" + (e.id === cur ? " cur" : ""), "data-event": e.id, open: treeOpen.has(e.id) },
+        el("summary", {}, el("span", { class: "ev-id", text: e.id }), el("span", { class: "ev-title", text: e.title }),
+          el("span", { class: "ev-badges", "aria-label": e.variants.map((v) => KIND_TEXT[v.kind]).join(", ") || "no variants" },
+            ...e.badges.map((l) => el("span", { class: "ev-badge", text: l })))),
+        e.variants.length ? el("div", { class: "ev-vars" }, ...e.variants.map((v) => el("button", {
+          type: "button", class: "ev-var", "data-value": v.value, "aria-current": String(v.value === currentId),
+          title: v.mtime != null ? new Date(v.mtime).toLocaleString() : "" },
+          el("span", { class: "ev-kind", text: KIND_TEXT[v.kind] }), el("span", { class: "ev-file", text: v.file }),
+          el("span", { class: "ev-age", text: editAge(v.mtime, now) }))))
+          : el("div", { class: "ev-none", text: "No variants on disk yet." }));
+      d.addEventListener("toggle", () => { if (d.open) treeOpen.add(e.id); else treeOpen.delete(e.id); });
+      return d;
+    }));
   }
 
   // ---- proposal rendering (mechanics as short readable lines) ---------------
@@ -7283,6 +7404,9 @@ function checkOddsBlock(opt, changed, restructure) {
       const out = serialiseBoard(b);
       await writeFile(file, out);
       b.diskText = out; b.saved = out;
+      const info = shotInfo.get(b.eventId);
+      if (info) info.mtime = Date.now(); else shotInfo.set(b.eventId, { folder: file[file.length - 2], mtime: Date.now() });
+      renderPicker();
       msg = `Saved ${new Date().toLocaleTimeString()} to ${b.eventId}/board.json`;
     } catch (e) { msg = "Couldn't save: " + (e && e.message); }
     renderEditBar(msg);
@@ -7327,6 +7451,8 @@ function checkOddsBlock(opt, changed, restructure) {
       b.diskBlock = out.slice(r2.start, r2.end);
       b.saved = serialiseDraft(b.draft);
       b.legacy = false;
+      b.mtime = Date.now();
+      renderPicker();
       msg = `Saved ${new Date().toLocaleTimeString()} to ${b.file}`;
     } catch (e) { msg = "Couldn't save: " + (e && e.message); }
     renderEditBar(msg);
@@ -8372,9 +8498,12 @@ function checkOddsBlock(opt, changed, restructure) {
       renderEditBar("Couldn't open live event: " + (e && e.message));
     }
   }
-  $("board-select").addEventListener("change", (e) => {
-    const v = e.target.value;
-    if (!leaveBoard()) { e.target.value = currentId; return; }
+  // Clicking a variant in the event tree opens it: a live file via openLiveEvent (in memory), anything else via selectBoard.
+  $("event-tree").addEventListener("click", (e) => {
+    const btn = e.target.closest(".ev-var");
+    if (!btn) return;
+    const v = btn.dataset.value;
+    if (v === currentId || !leaveBoard()) return;
     if (v.startsWith(LIVE_PREFIX)) openLiveEvent(v.slice(LIVE_PREFIX.length));
     else selectBoard(v);
   });
