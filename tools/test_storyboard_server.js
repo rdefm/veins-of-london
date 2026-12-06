@@ -88,6 +88,37 @@ function call(port, method, url, body, headers) {
     assert.strictEqual(r.status, 200);
     assert(!fs.existsSync(tmpAbs));
 
+    // list carries mtime (ms since epoch) for files
+    r = await call(port, "POST", `/api/write?path=${encodeURIComponent(tmpRel)}&${t}`, "m");
+    assert.strictEqual(r.status, 200);
+    r = await call(port, "GET", `/api/list?path=${encodeURIComponent(".scratch/_server_test_tmp")}&${t}`);
+    const listed = JSON.parse(r.body).find((e) => e.name === "note.txt");
+    assert.strictEqual(listed.dir, false);
+    assert.strictEqual(listed.mtime, Math.floor(fs.statSync(tmpAbs).mtimeMs));
+
+    // folder delete: plain delete on a directory still refused; dir=1 removes it recursively
+    const dirRel = ".scratch/_server_test_tmp/board";
+    for (const f of ["a.json", "sub/b.png"]) {
+      r = await call(port, "POST", `/api/write?path=${encodeURIComponent(dirRel + "/" + f)}&${t}`, "x");
+      assert.strictEqual(r.status, 200);
+    }
+    r = await call(port, "POST", `/api/delete?path=${encodeURIComponent(dirRel)}&${t}`);
+    assert.strictEqual(r.status, 400);
+    r = await call(port, "POST", `/api/delete?path=${encodeURIComponent(tmpRel)}&dir=1&${t}`);
+    assert.strictEqual(r.status, 400, "dir=1 on a file");
+    assert(fs.existsSync(tmpAbs));
+    r = await call(port, "POST", `/api/delete?path=${encodeURIComponent(dirRel)}&dir=1&${t}`);
+    assert.strictEqual(r.status, 200);
+    assert(!fs.existsSync(path.join(srv.REPO, dirRel)));
+    r = await call(port, "POST", `/api/delete?path=${encodeURIComponent(dirRel)}&dir=1&${t}`);
+    assert.strictEqual(r.status, 404);
+    // refused outside write roots, and a write root itself
+    for (const p of ["tools", "data", "data/events/", ".scratch", ".scratch/", "assets/events"]) {
+      r = await call(port, "POST", `/api/delete?path=${encodeURIComponent(p)}&dir=1&${t}`);
+      assert.strictEqual(r.status, 403, p);
+    }
+    assert(fs.existsSync(path.join(srv.REPO, "tools/storyboard.html")));
+
     // whitelisted single file path allowed
     assert(srv.isWritable(path.join(srv.REPO, "data/board.json")));
     assert(srv.isWritable(path.join(srv.REPO, "data/board_prose/a.json")));

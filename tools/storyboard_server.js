@@ -2,9 +2,10 @@
 // Run: node tools/storyboard_server.js [--port N]   (default 4317; PORT 0 = random)
 // API (all need the access token as ?t=<token> or header x-token):
 //   GET  /api/read?path=<rel>             raw bytes, header x-version = sha256 of content
-//   GET  /api/list?path=<rel dir>         JSON [{name, dir}]
+//   GET  /api/list?path=<rel dir>         JSON [{name, dir, mtime}]  (mtime = ms since epoch, files only)
 //   POST /api/write?path=<rel>[&version=] body = raw bytes; 409 if version given and not the file's current one
 //   POST /api/delete?path=<rel>[&version=]
+//   POST /api/delete?path=<rel dir>&dir=1  removes the folder and everything in it
 // Reads cover the whole repo; writes/deletes only under WRITE_ROOTS.
 
 const http = require("http");
@@ -216,12 +217,25 @@ function createServer(token) {
         }
         if (op === "list" && req.method === "GET") {
           if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) return sendJSON(res, 404, { error: "not found" });
-          return sendJSON(res, 200, fs.readdirSync(abs, { withFileTypes: true }).map((d) => ({ name: d.name, dir: d.isDirectory() })));
+          return sendJSON(res, 200, fs.readdirSync(abs, { withFileTypes: true }).map((d) => {
+            if (d.isDirectory()) return { name: d.name, dir: true };
+            let mtime = null;
+            try { mtime = Math.floor(fs.statSync(path.join(abs, d.name)).mtimeMs); } catch {}
+            return { name: d.name, dir: false, mtime };
+          }));
         }
         if ((op === "write" || op === "delete") && req.method === "POST") {
           if (!isWritable(abs)) return sendJSON(res, 403, { error: "path not writable" });
           const expected = url.searchParams.get("version");
           const exists = fs.existsSync(abs);
+          if (op === "delete" && url.searchParams.get("dir") === "1") {
+            const relDir = path.relative(REPO, abs).split(path.sep).join("/") + "/";
+            if (WRITE_DIRS.includes(relDir)) return sendJSON(res, 403, { error: "path not writable" });
+            if (!exists) return sendJSON(res, 404, { error: "not found" });
+            if (!fs.statSync(abs).isDirectory()) return sendJSON(res, 400, { error: "not a directory" });
+            fs.rmSync(abs, { recursive: true, force: true });
+            return sendJSON(res, 200, { ok: true });
+          }
           if (exists && fs.statSync(abs).isDirectory()) return sendJSON(res, 400, { error: "is a directory" });
           if (expected !== null && exists && sha(fs.readFileSync(abs)) !== expected) return sendJSON(res, 409, { error: "version conflict" });
           if (op === "delete") {

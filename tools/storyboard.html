@@ -2309,6 +2309,8 @@ function checkOddsBlock(opt, changed, restructure) {
   class StaleError extends Error {
     constructor(path) { super(`${splitPath(path).join("/")} changed elsewhere`); this.name = "StaleError"; this.stale = true; }
   }
+  // Mirrors WRITE_DIRS in storyboard_server.js: folder deletes stay strictly inside these.
+  const FOLDER_DELETE_ROOTS = [".scratch/", "data/events/", "data/quests/", "assets/events/", "assets/reference-plates/", "data/board_prose/"];
   function folderBackend(h) {
     const dirAt = async (parts, create = false) => {
       let d = h;
@@ -2344,22 +2346,37 @@ function checkOddsBlock(opt, changed, restructure) {
         await w.write(data); await w.close();
         return typeof data === "string" ? storageVersion(data) : null;
       },
-      // [{name, kind: "file"|"directory"}]; throws if the folder doesn't exist.
+      // [{name, kind, mtime?}] — mtime (ms) on files only; throws if the folder doesn't exist.
       async list(path) {
         const out = [];
-        for await (const [name, e] of (await dirAt(splitPath(path))).entries()) out.push({ name, kind: e.kind });
+        for await (const [name, e] of (await dirAt(splitPath(path))).entries()) {
+          if (e.kind !== "file") { out.push({ name, kind: e.kind }); continue; }
+          let mtime = null;
+          try { mtime = (await e.getFile()).lastModified; } catch {}
+          out.push({ name, kind: e.kind, mtime });
+        }
         return out;
       },
       async remove(path) { const { dir, name } = split(path); await (await dirAt(dir)).removeEntry(name); },
+      // Deletes a folder and everything in it; only strictly inside a FOLDER_DELETE_ROOTS entry, as the server allows.
+      async removeFolder(path) {
+        const rel = splitPath(path).join("/");
+        if (!FOLDER_DELETE_ROOTS.some((r) => rel.startsWith(r) && rel.length > r.length)) throw new Error(`refusing to delete folder ${rel || "(repo root)"}`);
+        const { dir, name } = split(path);
+        const parent = await dirAt(dir);
+        await parent.getDirectoryHandle(name); // throws if missing or not a folder
+        await parent.removeEntry(name, { recursive: true });
+      },
     };
   }
   // Server backend: same interface over tools/storyboard_server.js's /api/*. Versions are the server's x-version
   // header; a 409 on a version-checked write surfaces as StaleError, like the folder backend. Every call sends the token.
   class TokenError extends Error { constructor() { super("The server refused the access token. Open the URL it printed in its terminal."); this.name = "TokenError"; } }
   function serverBackend(token, onSave) {
-    const call = async (op, path, { method = "GET", body, version } = {}) => {
+    const call = async (op, path, { method = "GET", body, version, folder } = {}) => {
       const q = new URLSearchParams({ path: splitPath(path).join("/") });
       if (version) q.set("version", version);
+      if (folder) q.set("dir", "1");
       const res = await fetch(`/api/${op}?${q}`, { method, body, headers: { "x-token": token }, cache: "no-store" });
       if (res.status === 401) throw new TokenError();
       return res;
@@ -2392,10 +2409,13 @@ function checkOddsBlock(opt, changed, restructure) {
       async list(path) {
         const res = await call("list", path);
         if (!res.ok) throw await failed(res, "list " + splitPath(path).join("/"));
-        return (await res.json()).map((e) => ({ name: e.name, kind: e.dir ? "directory" : "file" }));
+        return (await res.json()).map((e) => (e.dir ? { name: e.name, kind: "directory" } : { name: e.name, kind: "file", mtime: e.mtime ?? null }));
       },
       remove(path) {
         return tracked((async () => { const res = await call("delete", path, { method: "POST" }); if (!res.ok) throw await failed(res, "delete " + splitPath(path).join("/")); })());
+      },
+      removeFolder(path) {
+        return tracked((async () => { const res = await call("delete", path, { method: "POST", folder: true }); if (!res.ok) throw await failed(res, "delete folder " + splitPath(path).join("/")); })());
       },
     };
   }
