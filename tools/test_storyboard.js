@@ -3417,7 +3417,7 @@ const PM = new Function(html.slice(planStart, planEnd) + [
   "  PLAN_STATUSES, PLAN_CATEGORIES, planSetStatus, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
   "  planFindQuest, planWouldLoop, planNewQuestId, planAddRoot, planAddFollower, planSetFollows, planInsertAfter, planInsertBefore, planDeleteQuest, planDeleteInfo, planSetEdge,",
   "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent,",
-  "  REG_CATEGORIES, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent, eventFilter, eventFilterOpts, eventPickRows, EVENT_KIND_LETTERS };"].join("\n"))();
+  "  REG_CATEGORIES, YN_STATUSES, regValues, regNextStatus, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent, eventFilter, eventFilterOpts, eventPickRows, EVENT_KIND_LETTERS };"].join("\n"))();
 
 function samplePlan() {
   const p = PM.newQuestline({ name: "Collective Act 2", page: "collective", order: 2, premise: "Hakim is off.", notes: "n" });
@@ -3863,7 +3863,7 @@ test("registry: parse / serialise round-trips and keeps unknown fields; blank = 
   assert.throws(() => PM.parseRegistry("{nope"));
   assert.throws(() => PM.parseRegistry("[]"), /not a JSON object/);
   assert.throws(() => PM.parseRegistry('{"events": 3}'), /not a list/);
-  const text = JSON.stringify({ version: 2, events: [{ id: "buyer", title: "The Buyer", notes: "n", statuses: { writing: "done", art: "todo", implemented: "na", qa: "review" }, owner: "rd" }] }, null, 2) + "\n";
+  const text = JSON.stringify({ version: 2, events: [{ id: "buyer", title: "The Buyer", notes: "n", statuses: { writing: "done", art: "todo", choices: "na", qa: "Y" }, owner: "rd" }] }, null, 2) + "\n";
   const reg = PM.parseRegistry(text);
   assert.strictEqual(PM.serialiseRegistry(reg), text);
   assert.strictEqual(PM.regSetStatus(reg, "buyer", "art", "doing"), true);
@@ -3871,26 +3871,30 @@ test("registry: parse / serialise round-trips and keeps unknown fields; blank = 
   const back = JSON.parse(PM.serialiseRegistry(reg));
   assert.strictEqual(back.version, 2);
   assert.strictEqual(back.events[0].owner, "rd");
-  assert.deepStrictEqual(back.events[0].statuses, { writing: "done", art: "doing", implemented: "na", qa: "review" });
+  assert.deepStrictEqual(back.events[0].statuses, { writing: "done", art: "doing", choices: "na", qa: "Y" });
 });
 
-test("registry: statuses default to todo, set validates, first edit writes an on-disk-only event in", () => {
+test("registry: statuses default to todo (qa N), set validates, first edit writes an on-disk-only event in", () => {
   const reg = PM.parseRegistry(JSON.stringify({ events: [{ id: "odd", statuses: { writing: "bogus", qa: "done" } }, null, 7] }));
-  assert.deepStrictEqual(PM.REG_CATEGORIES, ["writing", "art", "implemented", "qa"]);
-  assert.deepStrictEqual(PM.regStatuses(reg, "odd"), { writing: "todo", art: "todo", implemented: "todo", qa: "done" });
-  assert.deepStrictEqual(PM.regStatuses(null, "x"), { writing: "todo", art: "todo", implemented: "todo", qa: "todo" });
+  assert.deepStrictEqual(PM.REG_CATEGORIES, ["writing", "art", "choices", "observations", "qa"]);
+  assert.deepStrictEqual(PM.regStatuses(reg, "odd"), { writing: "todo", art: "todo", choices: "todo", observations: "todo", qa: "Y" });
+  assert.deepStrictEqual(PM.regStatuses(null, "x"), { writing: "todo", art: "todo", choices: "todo", observations: "todo", qa: "N" });
   assert.strictEqual(PM.regSetStatus(reg, "odd", "Writing", "done"), false);
   assert.strictEqual(PM.regSetStatus(reg, "odd", "writing", "finished"), false);
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "writing", "Y"), false);
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "implemented", "done"), false);
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "qa", "Y"), false);
   assert.strictEqual(PM.regSetStatus(reg, "odd", "qa", "done"), false);
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "qa", "na"), false);
   // Unregistered: a no-op value writes nothing; a real change adds the entry.
   assert.strictEqual(PM.regSetStatus(reg, "intro", "art", "todo"), false);
   assert.strictEqual(PM.regFind(reg, "intro"), null);
   assert.strictEqual(PM.regSetStatus(reg, "intro", "art", PM.planCycleStatus("todo")), true);
-  assert.deepStrictEqual(PM.regFind(reg, "intro"), { id: "intro", title: "", notes: "", statuses: { writing: "todo", art: "doing", implemented: "todo", qa: "todo" } });
+  assert.deepStrictEqual(PM.regFind(reg, "intro"), { id: "intro", title: "", notes: "", statuses: { writing: "todo", art: "doing", choices: "todo", observations: "todo", qa: "N" } });
   // An entry without a statuses object gets one, keeping what it read as.
   const bare = PM.parseRegistry('{"events":[{"id":"b","statuses":"x"}]}');
-  assert.strictEqual(PM.regSetStatus(bare, "b", "qa", "na"), true);
-  assert.deepStrictEqual(bare.events[0].statuses, { writing: "todo", art: "todo", implemented: "todo", qa: "na" });
+  assert.strictEqual(PM.regSetStatus(bare, "b", "qa", "Y"), true);
+  assert.deepStrictEqual(bare.events[0].statuses, { writing: "todo", art: "todo", choices: "todo", observations: "todo", qa: "Y" });
   // Title / notes.
   assert.strictEqual(PM.regSetText(reg, "fresh", "title", "  A fresh one "), true);
   assert.strictEqual(PM.regText(reg, "fresh", "title"), "A fresh one");
@@ -3902,11 +3906,38 @@ test("registry: statuses default to todo, set validates, first edit writes an on
   assert.strictEqual(PM.regFind(reg, "ghost"), null);
 });
 
+test("registry: old statuses convert on load (implemented dropped, qa done → Y, other qa → N)", () => {
+  const reg = PM.parseRegistry(JSON.stringify({ events: [
+    { id: "a", statuses: { writing: "review", art: "done", implemented: "done", qa: "done" } },
+    { id: "b", statuses: { writing: "na", implemented: "todo", qa: "review" } },
+    { id: "c", statuses: { qa: "na" } },
+    { id: "d", statuses: { qa: "Y", choices: "doing" } },
+    { id: "e" }, { id: "f", statuses: "x" }, null,
+  ] }));
+  assert.deepStrictEqual(reg.events[0].statuses, { writing: "review", art: "done", qa: "Y" });
+  assert.deepStrictEqual(reg.events[1].statuses, { writing: "na", qa: "N" });
+  assert.deepStrictEqual(reg.events[2].statuses, { qa: "N" });
+  assert.deepStrictEqual(reg.events[3].statuses, { qa: "Y", choices: "doing" });
+  assert.deepStrictEqual(PM.regStatuses(reg, "a"), { writing: "review", art: "done", choices: "todo", observations: "todo", qa: "Y" });
+  // Saved text carries the converted values.
+  const back = JSON.parse(PM.serialiseRegistry(reg));
+  assert.deepStrictEqual(back.events[1].statuses, { writing: "na", qa: "N" });
+  assert(!PM.serialiseRegistry(reg).includes("implemented"));
+});
+
+test("registry: tap toggles Y/N categories and cycles the rest", () => {
+  assert.deepStrictEqual(PM.regValues("qa"), PM.YN_STATUSES);
+  assert.deepStrictEqual(PM.regValues("choices"), PM.PLAN_STATUSES);
+  assert.strictEqual(PM.regNextStatus("qa", "N"), "Y");
+  assert.strictEqual(PM.regNextStatus("qa", "Y"), "N");
+  assert.strictEqual(PM.regNextStatus("observations", "todo"), PM.planCycleStatus("todo"));
+});
+
 test("registry: add a bare event (valid, unique id) and remove only a variant-less one", () => {
   const reg = PM.parseRegistry('{"events":[{"id":"buyer","title":"B"}]}');
   const r = PM.regAddEvent(reg, " pigeon_heist ", " The pigeon heist ", ["intro"]);
   assert.strictEqual(r.error, null);
-  assert.deepStrictEqual(r.event, { id: "pigeon_heist", title: "The pigeon heist", notes: "", statuses: { writing: "todo", art: "todo", implemented: "todo", qa: "todo" } });
+  assert.deepStrictEqual(r.event, { id: "pigeon_heist", title: "The pigeon heist", notes: "", statuses: { writing: "todo", art: "todo", choices: "todo", observations: "todo", qa: "N" } });
   assert.match(PM.regAddEvent(reg, "buyer", "", []).error, /already exists/);
   assert.match(PM.regAddEvent(reg, "intro", "", ["intro"]).error, /already exists/);
   for (const bad of ["", "Bad", "1st", "a-b", "a b"]) assert.match(PM.regAddEvent(reg, bad, "", []).error, /lower-case/);
@@ -3922,8 +3953,8 @@ test("registry: add a bare event (valid, unique id) and remove only a variant-le
 // ---- Event search / filters / sort ----
 function filterFixture() {
   const reg = PM.parseRegistry(JSON.stringify({ events: [
-    { id: "buyer", title: "The Buyer", notes: "fence in Camden", statuses: { writing: "review", art: "todo", implemented: "done", qa: "na" } },
-    { id: "pigeon_heist", title: "", notes: "", statuses: { writing: "done", art: "review", implemented: "todo", qa: "todo" } },
+    { id: "buyer", title: "The Buyer", notes: "fence in Camden", statuses: { writing: "review", art: "todo", choices: "done", qa: "Y" } },
+    { id: "pigeon_heist", title: "", notes: "", statuses: { writing: "done", art: "review", observations: "doing", qa: "N" } },
   ] }));
   const tree = eventTree(
     [{ name: "intro.json", mtime: 300 }, { name: "mile_end_yard.json", mtime: 100 }],
@@ -3960,8 +3991,11 @@ test("eventFilter: status filter by category or any category", () => {
   const { reg, tree } = filterFixture();
   assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "writing:review" })), ["buyer"]);
   assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "any:review" })), ["buyer", "pigeon_heist"]);
-  // Unregistered events read all todo.
-  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "qa:todo" })), ["intro", "mile_end_yard", "pigeon_heist"]);
+  // Unregistered events read todo (qa: N).
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "qa:N" })), ["intro", "mile_end_yard", "pigeon_heist"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "qa:Y" })), ["buyer"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "choices:done" })), ["buyer"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "any:doing" })), ["pigeon_heist"]);
   // An unknown status is ignored.
   assert.strictEqual(PM.eventFilter(tree, reg, { status: "writing:nope" }).length, 4);
 });
@@ -4007,6 +4041,9 @@ test("eventFilterOpts: cleans a stored filter", () => {
   assert.deepStrictEqual(PM.eventFilterOpts(null), { query: "", status: "", kind: "", sort: "id" });
   assert.deepStrictEqual(PM.eventFilterOpts({ query: "x", status: "art:done", kind: "S", sort: "recent" }), { query: "x", status: "art:done", kind: "S", sort: "recent" });
   assert.deepStrictEqual(PM.eventFilterOpts({ query: 3, status: "nope:done", kind: "Q", sort: "size" }), { query: "", status: "", kind: "", sort: "id" });
+  // Old or mismatched categories/values are dropped, not kept broken.
+  for (const old of ["implemented:done", "qa:done", "qa:todo", "writing:Y", "any:Y"]) assert.strictEqual(PM.eventFilterOpts({ status: old }).status, "", old);
+  for (const ok of ["qa:Y", "qa:N", "observations:review", "choices:na", "any:todo"]) assert.strictEqual(PM.eventFilterOpts({ status: ok }).status, ok);
 });
 
 test("registry: the page reads and writes it only through the version-checked read-modify-write", () => {

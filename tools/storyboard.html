@@ -338,7 +338,7 @@ section { display: grid; gap: 12px; min-width: 0 }
 .qm-pips { display: flex; gap: 7px; align-items: center }
 .qm-pip { display: inline-flex; align-items: center; gap: 2px; font: 600 9.5px var(--mono); color: var(--muted) }
 .qm-dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); box-sizing: border-box; display: inline-block }
-.qm-dot.done { background: var(--ok); border-color: var(--ok) }
+.qm-dot.done, .qm-dot.Y { background: var(--ok); border-color: var(--ok) }
 .qm-dot.review { border-color: var(--hold); background: radial-gradient(circle, var(--hold) 0 35%, transparent 40%) }
 .qm-dot.doing { border-color: var(--accent); background: linear-gradient(90deg, var(--accent) 50%, transparent 50%) }
 .qm-dot.na { border-style: dotted; opacity: .55 }
@@ -2384,26 +2384,42 @@ function checkOddsBlock(opt, changed, restructure) {
     return true;
   }
 
-  // Event registry (.scratch/events/registry.json): {events: [{id, title, notes, statuses: {writing, art, implemented, qa}}]},
-  // statuses from PLAN_STATUSES. Edits touch only the fields they name; unknown fields (file-level and per-event) are kept.
-  const REG_CATEGORIES = ["writing", "art", "implemented", "qa"];
+  // Event registry (.scratch/events/registry.json):
+  //   {events: [{id, title, notes, statuses: {writing, art, choices, observations, qa}}]}
+  // qa is Y/N (YN_STATUSES); the rest are from PLAN_STATUSES. Edits touch only the fields they name; unknown fields
+  // (file-level and per-event) are kept.
+  const REG_CATEGORIES = ["writing", "art", "choices", "observations", "qa"];
+  const YN_STATUSES = ["N", "Y"];
+  const REG_YN_CATEGORIES = ["qa"];
+  // The values a registry category takes, and what an unset or unknown value reads as (Y/N: N, otherwise todo).
+  const regValues = (cat) => (REG_YN_CATEGORIES.includes(cat) ? YN_STATUSES : PLAN_STATUSES);
+  const regDefault = (cat) => (REG_YN_CATEGORIES.includes(cat) ? "N" : "todo");
+  // Tap on a status tile: Y/N toggles, the rest cycle through PLAN_STATUSES.
+  const regNextStatus = (cat, value) => (REG_YN_CATEGORIES.includes(cat) ? (value === "Y" ? "N" : "Y") : planCycleStatus(value));
   const REG_TEXT_FIELDS = ["title", "notes"];
   // Text → registry; missing or blank text → empty registry. Throws when it isn't a JSON object with an events list.
+  // Older statuses convert: a stored implemented is dropped; qa done → Y, any other non-Y/N qa → N.
   function parseRegistry(text) {
     if (text == null || !String(text).trim()) return { events: [] };
     const reg = JSON.parse(text);
     if (!reg || typeof reg !== "object" || Array.isArray(reg)) throw new Error("registry.json is not a JSON object");
     if (reg.events === undefined) reg.events = [];
     if (!Array.isArray(reg.events)) throw new Error("registry.json: events is not a list");
+    for (const e of reg.events) {
+      const s = e && typeof e === "object" ? e.statuses : null;
+      if (!s || typeof s !== "object" || Array.isArray(s)) continue;
+      delete s.implemented;
+      if ("qa" in s && !YN_STATUSES.includes(s.qa)) s.qa = s.qa === "done" ? "Y" : "N";
+    }
     return reg;
   }
   const serialiseRegistry = (reg) => JSON.stringify(reg, null, 2) + "\n";
   // The entry for `id` (first match), or null.
   const regFind = (reg, id) => (reg && Array.isArray(reg.events) && reg.events.find((e) => e && typeof e === "object" && e.id === id)) || null;
-  // Each category's status for `id`; a missing or unknown value, or no entry at all, reads "todo".
+  // Each category's status for `id`; a missing or unknown value, or no entry at all, reads regDefault.
   function regStatuses(reg, id) {
     const s = (regFind(reg, id) || {}).statuses;
-    return Object.fromEntries(REG_CATEGORIES.map((c) => [c, s && typeof s === "object" && PLAN_STATUSES.includes(s[c]) ? s[c] : "todo"]));
+    return Object.fromEntries(REG_CATEGORIES.map((c) => [c, s && typeof s === "object" && regValues(c).includes(s[c]) ? s[c] : regDefault(c)]));
   }
   // A registry text field of `id` ("" when unset).
   function regText(reg, id, field) {
@@ -2418,7 +2434,7 @@ function checkOddsBlock(opt, changed, restructure) {
   }
   // false (nothing written) for an unknown category or status, or when it already reads `value`.
   function regSetStatus(reg, id, category, value) {
-    if (!REG_CATEGORIES.includes(category) || !PLAN_STATUSES.includes(value)) return false;
+    if (!REG_CATEGORIES.includes(category) || !regValues(category).includes(value)) return false;
     const before = regStatuses(reg, id);
     if (before[category] === value) return false;
     const e = regEnsure(reg, id);
@@ -2455,7 +2471,7 @@ function checkOddsBlock(opt, changed, restructure) {
   //   tree = eventTree(...) entries; reg = the registry (notes and statuses come from it)
   //   opts = {query, status: "<category|any>:<status>" or "", kind: badge letter P/S/L/D or "", sort: "id" | "recent"}
   // query: case-insensitive substring of id, title, notes or any variant's file name. status "any:review" matches an
-  // event with any category at review. → [{event, expand}] in sort order; expand = matched by a file name only.
+  // event with any 5-state category at review. → [{event, expand}] in sort order; expand = matched by a file name only.
   const EVENT_SORTS = ["id", "recent"];
   // Variant badge letters, as VARIANT_KINDS in the draft model gives them.
   const EVENT_KIND_LETTERS = ["P", "S", "L", "D"];
@@ -2466,7 +2482,7 @@ function checkOddsBlock(opt, changed, restructure) {
     const [cat, val] = str(o.status).split(":");
     return {
       query: str(o.query),
-      status: (cat === "any" || REG_CATEGORIES.includes(cat)) && PLAN_STATUSES.includes(val) ? `${cat}:${val}` : "",
+      status: (cat === "any" ? PLAN_STATUSES.includes(val) : REG_CATEGORIES.includes(cat) && regValues(cat).includes(val)) ? `${cat}:${val}` : "",
       kind: EVENT_KIND_LETTERS.includes(o.kind) ? o.kind : "",
       sort: EVENT_SORTS.includes(o.sort) ? o.sort : "id",
     };
@@ -2481,7 +2497,7 @@ function checkOddsBlock(opt, changed, restructure) {
       if (kind && !e.badges.includes(kind)) continue;
       if (status) {
         const st = regStatuses(reg, e.id);
-        if (!(cat === "any" ? REG_CATEGORIES.some((c) => st[c] === val) : st[cat] === val)) continue;
+        if (!(cat === "any" ? REG_CATEGORIES.some((c) => !REG_YN_CATEGORIES.includes(c) && st[c] === val) : st[cat] === val)) continue;
       }
       let expand = false;
       if (q) {
@@ -6005,7 +6021,7 @@ function checkOddsBlock(opt, changed, restructure) {
   function syncTreeFind() {
     if (!treeFindReady) {
       treeFindReady = true;
-      $("ev-f-status").append(...["any", ...REG_CATEGORIES].flatMap((c) => PLAN_STATUSES.map((s) =>
+      $("ev-f-status").append(...["any", ...REG_CATEGORIES].flatMap((c) => (c === "any" ? PLAN_STATUSES : regValues(c)).map((s) =>
         el("option", { value: `${c}:${s}`, text: `${c === "any" ? "any category" : c}: ${STATUS_LABEL[s]}` }))));
       $("ev-f-kind").append(...VARIANT_KINDS.map(([, l, label]) => el("option", { value: l, text: `Has ${l} · ${label}` })));
     }
@@ -6069,8 +6085,8 @@ function checkOddsBlock(opt, changed, restructure) {
   // Status tiles, title, notes and Delete for one event of the tree.
   function eventMeta(e, st) {
     const tiles = REG_CATEGORIES.map((cat) => statusTile(cat, st[cat],
-      () => registryEdit((reg) => regSetStatus(reg, e.id, cat, planCycleStatus(regStatuses(reg, e.id)[cat]))),
-      () => openStatusPicker(`${cat} · ${e.id}`, regStatuses(eventRegistry, e.id)[cat], (s) => registryEdit((reg) => regSetStatus(reg, e.id, cat, s)))));
+      () => registryEdit((reg) => regSetStatus(reg, e.id, cat, regNextStatus(cat, regStatuses(reg, e.id)[cat]))),
+      () => openStatusPicker(`${cat} · ${e.id}`, regStatuses(eventRegistry, e.id)[cat], (s) => registryEdit((reg) => regSetStatus(reg, e.id, cat, s)), regValues(cat))));
     const text = (field, node) => {
       node.addEventListener("change", () => registryEdit((reg) => regSetText(reg, e.id, field, node.value)));
       node.addEventListener("blur", () => setTimeout(renderPicker));
@@ -9342,7 +9358,7 @@ function checkOddsBlock(opt, changed, restructure) {
   const knownEventIds = () => new Set([...liveEvents, ...draftEventIds()]);
   const sheetPlans = () => plans.filter((e) => e.plan && !e.own.length).map((e) => e.plan);
   const MECH_LABEL = { placeholder: "◌ Placeholder", hardcoded: "⚙︎ Hard-coded", data: "● Data-driven" };
-  const STATUS_LABEL = { na: "n/a", todo: "todo", doing: "doing", review: "review", done: "done" };
+  const STATUS_LABEL = { na: "n/a", todo: "todo", doing: "doing", review: "review", done: "done", N: "N", Y: "Y" };
   const sheetSection = (title, ...kids) => el("section", { class: "qs-sec" }, title ? el("h3", { class: "qs-eyebrow", text: title }) : null, ...kids);
   const CLOSE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const LOCK_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -9702,10 +9718,10 @@ function checkOddsBlock(opt, changed, restructure) {
     queuePlanSave(entry, `${quest.title} · ${cat} set to ${value}`);
     rerender();
   }
-  // Status picker dialog: onPick(status) runs only for a status other than `current`.
-  function openStatusPicker(caption, current, onPick) {
+  // Status picker dialog over `values`: onPick(status) runs only for a status other than `current`.
+  function openStatusPicker(caption, current, onPick, values = PLAN_STATUSES) {
     const dlg = $("q-pick");
-    const opts = PLAN_STATUSES.map((s) => {
+    const opts = values.map((s) => {
       const b = el("button", { type: "button", class: "qs-opt" + (current === s ? " on" : "") },
         el("span", { class: "qm-dot " + s }), STATUS_LABEL[s]);
       b.addEventListener("click", () => { dlg.close(); if (s !== current) onPick(s); });
@@ -9721,7 +9737,8 @@ function checkOddsBlock(opt, changed, restructure) {
   let holdTimer = null, holdFired = false;
   const cancelStatusHold = () => { clearTimeout(holdTimer); holdTimer = null; };
   function statusTile(cat, value, onCycle, onPick) {
-    const tile = el("button", { type: "button", class: "qs-status", "aria-label": `${cat}: ${STATUS_LABEL[value]}. Tap to cycle, hold to pick` },
+    const tap = YN_STATUSES.includes(value) ? "toggle" : "cycle";
+    const tile = el("button", { type: "button", class: "qs-status", "aria-label": `${cat}: ${STATUS_LABEL[value]}. Tap to ${tap}, hold to pick` },
       el("span", { class: "qs-cat", text: cat }),
       el("span", { class: "qs-val" }, el("span", { class: "qm-dot " + value }), STATUS_LABEL[value]));
     tile.addEventListener("pointerdown", () => {
