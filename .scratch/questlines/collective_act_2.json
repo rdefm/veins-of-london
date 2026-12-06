@@ -5,12 +5,6 @@
   "order": 2,
   "premise": "What the Collective needs after Hakim's loss.",
   "notes": "Seeded; Act 1/2 split guessed from the col_a1_/col_a2_ prefixes. Unplaced events: col_a2_checkpoint, closer, contested_vein, hakim_retake, hakim_vein_lost, handler_*, hostile_member, pattern, second_loss, shop, vulnerable_site.",
-  "categories": [
-    "Writing",
-    "Choices",
-    "Observations",
-    "Art"
-  ],
   "quests": [
     {
       "id": "col_a2_hakim",
@@ -28,12 +22,6 @@
           "title": "col a2 intro"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a2_hakim"
     },
@@ -49,12 +37,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "na",
-        "Observations": "na",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a2_nadia_reseed"
     },
@@ -70,12 +52,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "na",
-        "Observations": "na",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a2_nadia_supplies"
     },
@@ -96,12 +72,6 @@
           "title": "col a2 nadia defend brief"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a2_nadia_defend"
     }

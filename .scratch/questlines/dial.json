@@ -5,12 +5,6 @@
   "order": 1,
   "premise": "James's Dial chain: bench job to the player's own Dial.",
   "notes": "Seeded from objectives.json.",
-  "categories": [
-    "Writing",
-    "Choices",
-    "Observations",
-    "Art"
-  ],
   "quests": [
     {
       "id": "dial_quest_bench_job",
@@ -25,12 +19,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "dial_bench_job"
     },
@@ -46,12 +34,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "na",
-        "Choices": "na",
-        "Observations": "na",
-        "Art": "na"
-      },
       "mechanics": "hardcoded",
       "objective": "dial_gather_calc"
     },
@@ -73,12 +55,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "dial_bring_calc"
     },
@@ -100,12 +76,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "dial_offer"
     },
@@ -127,12 +97,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "dial_lesson"
     },
@@ -148,12 +112,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "na",
-        "Choices": "na",
-        "Observations": "na",
-        "Art": "na"
-      },
       "mechanics": "hardcoded",
       "objective": "dial_seed"
     }

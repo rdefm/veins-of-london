@@ -300,7 +300,7 @@ section { display: grid; gap: 12px; min-width: 0 }
 .q-row-name { font-weight: 700; font-size: 16px; line-height: 1.25; min-width: 0; overflow-wrap: anywhere }
 .q-row-count { font: 11px var(--mono); color: var(--muted); white-space: nowrap }
 .q-row-premise { font-size: 13px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere }
-.q-rolls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.q-rolls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px }
 .q-roll { display: grid; gap: 3px; min-width: 0 }
 .q-roll span { font: 600 10.5px var(--mono); color: var(--muted); white-space: nowrap }
 .q-bar { height: 5px; border-radius: 3px; background: var(--sunk); overflow: hidden }
@@ -367,7 +367,7 @@ dialog.q-dlg::backdrop { background: rgba(0, 0, 0, .45) }
 .qs-field { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 10px 12px; font: 15px/1.4 var(--body); min-height: 44px; resize: vertical }
 .qs-sub { font-size: 12px; color: var(--muted) }
 .qs-none { font-size: 13px; color: var(--muted) }
-.qs-ev { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); position: relative }
+.qs-ev { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); position: relative }
 .qs-ev.dragging { z-index: 2; box-shadow: 0 4px 14px rgba(0,0,0,.25); background: var(--surface) }
 .qs-ev-t { display: grid; gap: 1px; flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; border: 0; background: none; padding: 0; color: var(--fg); font: inherit; font-size: 14px }
 .qs-ev-t:disabled { color: var(--fg); opacity: 1 }
@@ -392,6 +392,8 @@ button.qs-ev-t:not(:disabled) { cursor: pointer }
 .qs-mech-t { font-weight: 700 }
 .qs-mech-d { font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere }
 .qs-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.qs-ev-tiles { flex-basis: 100%; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px }
+.qs-ev-tiles .qs-status { min-height: 44px; padding: 6px 8px }
 .qs-status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; text-align: left; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 .qs-cat { font-size: 12px; color: var(--muted) }
 .qs-val { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--mono) }
@@ -1886,15 +1888,18 @@ function checkOddsBlock(opt, changed, restructure) {
   /* ---------- Planning model (pure) ---------- */
   // No DOM, no file access: tools/test_storyboard.js extracts everything between this marker and its end marker.
   // One planning file per questline (act) under .scratch/questlines/; the game never loads them.
-  // A plan: {id, name, page, order, premise, notes, categories: [..], quests: [quest]}. A quest: {id, title, summary, notes,
-  // follows: [{id, kind, label}], events: [{id, title, later}], statuses: {category: status}, mechanics, objective}.
+  // A plan: {id, name, page, order, premise, notes, quests: [quest]}. A quest: {id, title, summary, notes,
+  // follows: [{id, kind, label}], events: [{id, title, later}], mechanics, objective}. Statuses live on the events, in
+  // the event registry (REG_CATEGORIES); a quest's status is derived from its events' (planQuestStatuses).
   const PLAN_STATUSES = ["na", "todo", "doing", "review", "done"];
-  const PLAN_CATEGORIES = ["Writing", "Choices", "Observations", "Art"];
   const PLAN_MECHANICS = ["placeholder", "hardcoded", "data"];
   const PLAN_EDGES = ["parallel", "choice"];
   const PLAN_ID_RE = /^[a-z][a-z0-9_]*$/;
-  const PLAN_PLAN_KEYS = ["id", "name", "page", "order", "premise", "notes", "categories", "quests"];
-  const PLAN_QUEST_KEYS = ["id", "title", "summary", "notes", "follows", "events", "statuses", "mechanics", "objective"];
+  const PLAN_PLAN_KEYS = ["id", "name", "page", "order", "premise", "notes", "quests"];
+  const PLAN_QUEST_KEYS = ["id", "title", "summary", "notes", "follows", "events", "mechanics", "objective"];
+  // Fields older files carry that are dropped on load: per-plan categories and per-quest statuses.
+  const PLAN_LEGACY_PLAN_KEYS = ["categories"];
+  const PLAN_LEGACY_QUEST_KEYS = ["statuses"];
   // "Collective Act 2" -> "collective_act_2"; "" if nothing usable is left.
   function planSlug(name) {
     const s = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
@@ -1909,24 +1914,19 @@ function checkOddsBlock(opt, changed, restructure) {
     return base + "_" + n;
   }
   function newQuestline({ name, id, page, order, premise = "", notes = "" }) {
-    return { id: id || planSlug(name), name, page, order, premise, notes, categories: [...PLAN_CATEGORIES], quests: [] };
+    return { id: id || planSlug(name), name, page, order, premise, notes, quests: [] };
   }
   function newPlanQuest(plan, id, title) {
-    const statuses = {};
-    for (const c of plan.categories) statuses[c] = "todo";
-    return { id, title, summary: "", notes: "", follows: [], events: [], statuses, mechanics: "placeholder", objective: "" };
+    return { id, title, summary: "", notes: "", follows: [], events: [], mechanics: "placeholder", objective: "" };
   }
   // Stable text form: fixed key order, empty optional fields left out, so a parse/serialise round trip is exact.
   function serialisePlan(plan) {
     const out = {
       id: plan.id, name: plan.name, page: plan.page, order: plan.order, premise: plan.premise, notes: plan.notes,
-      categories: plan.categories,
       quests: plan.quests.map((q) => {
         const o = { id: q.id, title: q.title, summary: q.summary, notes: q.notes };
         o.follows = q.follows.map((f) => (f.label ? { id: f.id, kind: f.kind, label: f.label } : { id: f.id, kind: f.kind }));
         o.events = q.events.map((e) => { const x = { id: e.id, title: e.title }; if (e.later) x.later = true; if (e.seen) x.seen = e.seen; return x; });
-        o.statuses = {};
-        for (const c of plan.categories) o.statuses[c] = q.statuses[c];
         o.mechanics = q.mechanics;
         if (q.objective) o.objective = q.objective;
         return o;
@@ -1935,26 +1935,23 @@ function checkOddsBlock(opt, changed, restructure) {
     return JSON.stringify(out, null, 2) + "\n";
   }
   const planIsObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
-  // Fills the defaults a hand-written file may leave out (missing text, statuses -> todo) without hiding malformed values.
+  // Fills the defaults a hand-written file may leave out (missing text) and drops legacy fields, without hiding
+  // malformed values.
   function normalisePlan(raw) {
     if (!planIsObj(raw)) return raw;
     const plan = { ...raw };
+    for (const k of PLAN_LEGACY_PLAN_KEYS) delete plan[k];
     if (plan.premise === undefined) plan.premise = "";
     if (plan.notes === undefined) plan.notes = "";
-    if (plan.categories === undefined) plan.categories = [...PLAN_CATEGORIES];
     if (Array.isArray(plan.quests)) plan.quests = plan.quests.map((q) => {
       if (!planIsObj(q)) return q;
       const n = { ...q };
+      for (const k of PLAN_LEGACY_QUEST_KEYS) delete n[k];
       for (const [k, d] of [["summary", ""], ["notes", ""], ["objective", ""], ["mechanics", "placeholder"]]) if (n[k] === undefined) n[k] = d;
       if (n.follows === undefined) n.follows = [];
       if (n.events === undefined) n.events = [];
       if (Array.isArray(n.follows)) n.follows = n.follows.map((f) => (planIsObj(f) ? { id: f.id, kind: f.kind === undefined ? "parallel" : f.kind, label: f.label === undefined ? "" : f.label, ...f } : f));
       if (Array.isArray(n.events)) n.events = n.events.map((e) => (planIsObj(e) ? { title: "", ...e } : e));
-      if (n.statuses === undefined) n.statuses = {};
-      if (planIsObj(n.statuses) && Array.isArray(plan.categories)) {
-        n.statuses = { ...n.statuses };
-        for (const c of plan.categories) if (n.statuses[c] === undefined) n.statuses[c] = "todo";
-      }
       return n;
     });
     return plan;
@@ -1998,8 +1995,6 @@ function checkOddsBlock(opt, changed, restructure) {
     if (!Number.isInteger(plan.order) || plan.order < 1) errs.push("order must be a whole number from 1");
     if (!str(plan.premise)) errs.push("premise must be text");
     if (!str(plan.notes)) errs.push("notes must be text");
-    const cats = Array.isArray(plan.categories) && plan.categories.length && plan.categories.every((c) => str(c) && c.trim()) && new Set(plan.categories).size === plan.categories.length;
-    if (!cats) errs.push("categories must be a non-empty list of distinct names");
     if (!Array.isArray(plan.quests)) { errs.push("quests must be a list"); return errs; }
     const ids = new Set(plan.quests.map((q) => planIsObj(q) ? q.id : null));
     const outside = ctx.otherQuestIds ? new Set(ctx.otherQuestIds) : null;
@@ -2041,13 +2036,6 @@ function checkOddsBlock(opt, changed, restructure) {
           if (!str(e.title)) errs.push(`${at}: event ${e.id} title must be text`);
         }
       }
-      if (!planIsObj(q.statuses)) errs.push(`${at}: statuses must be an object`);
-      else {
-        for (const k of Object.keys(q.statuses)) if (cats && !plan.categories.includes(k)) errs.push(`${at}: status for unknown category "${k}"`);
-        if (cats) for (const c of plan.categories) {
-          if (!PLAN_STATUSES.includes(q.statuses[c])) errs.push(`${at}: ${c} status must be one of ${PLAN_STATUSES.join(", ")}`);
-        }
-      }
     });
     const loop = planFindLoop([plan]);
     if (loop) errs.push(`follow loop through ${loop}`);
@@ -2086,18 +2074,34 @@ function checkOddsBlock(opt, changed, restructure) {
     if (!Number.isInteger(f.order) || f.order < 1) errs.push("Act order must be a whole number from 1.");
     return errs;
   }
-  // Per category: how many quests are done out of those that need it (n/a quests don't count).
-  function planRollups(plan) {
-    return plan.categories.map((category) => {
+  // A registry status that counts as finished: done, or Y for a Y/N category.
+  const planStatusDone = (s) => s === "done" || s === "Y";
+  // Per registry category: how many of the plan's events (each id once) are done out of those that need it
+  // (n/a events don't count). reg = the event registry (null reads every status as its default).
+  function planRollups(plan, reg) {
+    const ids = [...new Set(plan.quests.flatMap((q) => q.events.map((e) => e.id)))];
+    const sts = ids.map((id) => regStatuses(reg, id));
+    return REG_CATEGORIES.map((category) => {
       let done = 0, total = 0;
-      for (const q of plan.quests) {
-        const s = q.statuses[category];
-        if (s === "na") continue;
+      for (const st of sts) {
+        if (st[category] === "na") continue;
         total++;
-        if (s === "done") done++;
+        if (planStatusDone(st[category])) done++;
       }
       return { category, done, total };
     });
+  }
+  // A quest's status per registry category, from its events': the least advanced one, n/a events ignored; n/a when
+  // every event is n/a; the category's default (todo / N) when the quest has no events.
+  function planQuestStatuses(quest, reg) {
+    const sts = quest.events.map((e) => regStatuses(reg, e.id));
+    return Object.fromEntries(REG_CATEGORIES.map((c) => {
+      if (!sts.length) return [c, regDefault(c)];
+      const order = regValues(c);
+      const live = sts.map((st) => st[c]).filter((s) => s !== "na");
+      if (!live.length) return [c, "na"];
+      return [c, live.reduce((a, b) => (order.indexOf(b) < order.indexOf(a) ? b : a))];
+    }));
   }
   const planCycleStatus = (s) => PLAN_STATUSES[(PLAN_STATUSES.indexOf(s) + 1) % PLAN_STATUSES.length];
   const planDataQuests = (plan) => plan.quests.filter((q) => q.mechanics === "data");
@@ -2178,19 +2182,16 @@ function checkOddsBlock(opt, changed, restructure) {
     const height = top + Math.max(0, rows.length - 1) * N.stepY + N.h + N.pad;
     return { nodes, edges, width: nodes.length ? width : 0, height: nodes.length ? height : 0 };
   }
-  // Map filter: for a chosen category, "hi" where the quest still needs work and "dim" where it's done or n/a.
-  // {} (no highlighting) when the category is empty or isn't one of the plan's.
-  function planFilter(plan, category) {
+  // Map filter: for a chosen registry category, "hi" where the quest still needs work (planQuestStatuses not done,
+  // Y or n/a) and "dim" where it doesn't. {} (no highlighting) when the category is empty or not a registry one.
+  function planFilter(plan, reg, category) {
     const out = {};
-    if (!category || !plan.categories.includes(category)) return out;
-    for (const q of plan.quests) out[q.id] = q.statuses[category] === "done" || q.statuses[category] === "na" ? "dim" : "hi";
+    if (!category || !REG_CATEGORIES.includes(category)) return out;
+    for (const q of plan.quests) {
+      const s = planQuestStatuses(q, reg)[category];
+      out[q.id] = planStatusDone(s) || s === "na" ? "dim" : "hi";
+    }
     return out;
-  }
-  // Setting a quest's status: false (nothing changed) for a category the plan lacks or a value outside PLAN_STATUSES.
-  function planSetStatus(plan, quest, category, value) {
-    if (!plan.categories.includes(category) || !PLAN_STATUSES.includes(value)) return false;
-    quest.statuses[category] = value;
-    return true;
   }
   // An id is fixed once the quest has mechanics or an event that exists as a draft or live event (`known`: ids of those).
   const planIdLocked = (quest, known) => quest.mechanics !== "placeholder" || quest.events.some((e) => known.has(e.id));
@@ -5768,10 +5769,9 @@ function checkOddsBlock(opt, changed, restructure) {
   let liveEntries = [], shotInfo = new Map(), eventRegistry = null, registryError = null;
   const REGISTRY_PATH = [".scratch", "events", "registry.json"];
   async function loadRegistry() {
-    eventRegistry = null; registryError = null;
-    if (!root) return;
-    try { const r = await storage.read(REGISTRY_PATH); eventRegistry = parseRegistry(r && r.text); }
-    catch (e) { registryError = `Can't read .scratch/events/registry.json: ${e && e.message}`; }
+    if (!root) { eventRegistry = null; registryError = null; return; }
+    try { const r = await storage.read(REGISTRY_PATH); eventRegistry = parseRegistry(r && r.text); registryError = null; }
+    catch (e) { eventRegistry = null; registryError = `Can't read .scratch/events/registry.json: ${e && e.message}`; }
   }
   // Registry edits, one at a time: re-read the file, apply fn(reg) (false or {error} = nothing to write), write against
   // the version just read. Resolves to fn's result; rejects on a broken file or a failed/stale write.
@@ -6073,7 +6073,7 @@ function checkOddsBlock(opt, changed, restructure) {
           el("span", { class: "ev-age", text: editAge(v.mtime, now) })),
           deleteVariantButton(v))))
           : el("div", { class: "ev-none", text: "No variants on disk yet." }),
-        eventMeta(e, st));
+        eventMeta(e));
       // An auto-expanded event stays out of treeOpen; folding it by hand keeps it folded for this search.
       d.addEventListener("toggle", () => {
         if (d.open) { if (!auto) treeOpen.add(e.id); treeShut.delete(e.id); }
@@ -6083,10 +6083,16 @@ function checkOddsBlock(opt, changed, restructure) {
     }));
   }
   // Status tiles, title, notes and Delete for one event of the tree.
-  function eventMeta(e, st) {
-    const tiles = REG_CATEGORIES.map((cat) => statusTile(cat, st[cat],
-      () => registryEdit((reg) => regSetStatus(reg, e.id, cat, regNextStatus(cat, regStatuses(reg, e.id)[cat]))),
-      () => openStatusPicker(`${cat} · ${e.id}`, regStatuses(eventRegistry, e.id)[cat], (s) => registryEdit((reg) => regSetStatus(reg, e.id, cat, s)), regValues(cat))));
+  // One status tile per registry category for event `id`, editing the registry (the event tree and the quest sheet
+  // both use these, so an edit in either shows in the other).
+  const eventStatusTiles = (id) => {
+    const st = regStatuses(eventRegistry, id);
+    return REG_CATEGORIES.map((cat) => statusTile(cat, st[cat],
+      () => registryEdit((reg) => regSetStatus(reg, id, cat, regNextStatus(cat, regStatuses(reg, id)[cat]))),
+      () => openStatusPicker(`${cat} · ${id}`, regStatuses(eventRegistry, id)[cat], (s) => registryEdit((reg) => regSetStatus(reg, id, cat, s)), regValues(cat))));
+  };
+  function eventMeta(e) {
+    const tiles = eventStatusTiles(e.id);
     const text = (field, node) => {
       node.addEventListener("change", () => registryEdit((reg) => regSetText(reg, e.id, field, node.value)));
       node.addEventListener("blur", () => setTimeout(renderPicker));
@@ -6143,6 +6149,7 @@ function checkOddsBlock(opt, changed, restructure) {
     } catch (err) { msg = err && err.stale ? "registry.json changed elsewhere at the same moment; try again." : `Couldn't save registry.json: ${err && err.message}`; }
     $("tree-msg").textContent = msg;
     renderPicker();
+    if (onQuestsTab()) rerender();
     return ok;
   }
 
@@ -9066,9 +9073,9 @@ function checkOddsBlock(opt, changed, restructure) {
 
   function rollBars(plan) {
     const box = el("div", { class: "q-rolls" });
-    for (const r of planRollups(plan)) {
+    for (const r of planRollups(plan, eventRegistry)) {
       box.append(el("div", { class: "q-roll", title: `${r.category} ${r.done}/${r.total} done` },
-        el("span", { text: `${r.category[0]} ${r.done}/${r.total}` }),
+        el("span", { text: `${r.category[0].toUpperCase()} ${r.done}/${r.total}` }),
         el("div", { class: "q-bar" }, el("i", { style: `width:${r.total ? Math.round((100 * r.done) / r.total) : 0}%` }))));
     }
     return box;
@@ -9301,7 +9308,7 @@ function checkOddsBlock(opt, changed, restructure) {
         el("div", { class: "q-head" },
           el("div", {}, el("h1", { text: plan.name }), el("span", { class: "qm-meta", text: `${plan.page} · act ${plan.order} · ${plan.quests.length} quests` })),
           el("div", { class: "q-actions" }, undo, add)),
-        el("div", { class: "qm-pills" }, ...planRollups(plan).map((r) => el("span", { class: "qm-pill", text: `${r.category} ${r.done}/${r.total}` }))),
+        el("div", { class: "qm-pills" }, ...planRollups(plan, eventRegistry).map((r) => el("span", { class: "qm-pill", text: `${r.category} ${r.done}/${r.total}` }))),
         filterSelect(plan, entry)),
       questMap(plan, entry),
       el("div", { class: "qm-legend" }, ...["◌ placeholder", "⚙︎ hard-coded", "● data", "- - choice", "map scrolls sideways ▸"].map((t) => el("span", { text: t }))),
@@ -9447,10 +9454,6 @@ function checkOddsBlock(opt, changed, restructure) {
       el("span", { class: "qs-mech-d", text: quest.mechanics === "hardcoded" ? `objective ${quest.objective} · read-only in the planner`
         : quest.mechanics === "data" ? "lives in game data · read-only in the planner" : "no mechanics yet" }));
 
-    const tiles = plan.categories.map((cat) => statusTile(cat, quest.statuses[cat],
-      () => setStatus(entry, quest, cat, planCycleStatus(quest.statuses[cat])),
-      () => openStatusPicker(`${cat} · ${quest.title}`, quest.statuses[cat], (s) => setStatus(entry, quest, cat, s))));
-
     const draftIds = draftEventIds();
     if (planSyncSeen(plan, new Set(liveEvents), draftIds)) queuePlanSave(entry, `${plan.name} · event states resolved`);
     const editEvents = (desc, fn) => {
@@ -9481,7 +9484,8 @@ function checkOddsBlock(opt, changed, restructure) {
       const rm = el("button", { type: "button", class: "qs-icon qs-rm", "aria-label": `Remove ${ev.title || ev.id}` });
       rm.innerHTML = CLOSE_SVG.replace('width="20" height="20"', 'width="16" height="16"');
       rm.addEventListener("click", () => editEvents(`${ev.id} removed`, () => planRemoveEvent(quest, ev.id)));
-      const row = el("div", { class: "qs-ev", "data-ev": ev.id }, grip, open, el("span", { class: "qs-chip " + state, text: state }), create, rm);
+      const row = el("div", { class: "qs-ev", "data-ev": ev.id }, grip, open, el("span", { class: "qs-chip " + state, text: state }), create, rm,
+        el("div", { class: "qs-tiles qs-ev-tiles" }, ...eventStatusTiles(ev.id)));
       grip.addEventListener("pointerdown", (e) => dragEvent(e, row, i, (to) => editEvents(`${ev.id} moved`, () => planMoveEvent(quest, i, to))));
       return row;
     });
@@ -9501,7 +9505,6 @@ function checkOddsBlock(opt, changed, restructure) {
       sheetSection("Flow", el("span", { class: "qs-sub", text: "Follows" }), ...(follows.length ? follows : [none("Nothing: starts a thread.")]),
         el("span", { class: "qs-sub", text: "Followed by" }), ...(followers.length ? followers : [none("Nothing yet.")]), flowActs),
       sheetSection("Mechanics", mech),
-      sheetSection("Status · tap to cycle, hold to pick", el("div", { class: "qs-tiles" }, ...tiles)),
       sheetSection("Notes", notes));
     swipeToClose(sheet, grab);
     return sheet;
@@ -9712,12 +9715,6 @@ function checkOddsBlock(opt, changed, restructure) {
       flowButtons("Keep", "Delete", () => { flowDlg().close(); doDelete(); }, "danger"));
     flowDlg().showModal();
   }
-  function setStatus(entry, quest, cat, value) {
-    snapPlans([entry]);
-    if (!planSetStatus(entry.plan, quest, cat, value)) { planHistory.pop(); syncUndo(); return; }
-    queuePlanSave(entry, `${quest.title} · ${cat} set to ${value}`);
-    rerender();
-  }
   // Status picker dialog over `values`: onPick(status) runs only for a status other than `current`.
   function openStatusPicker(caption, current, onPick, values = PLAN_STATUSES) {
     const dlg = $("q-pick");
@@ -9776,8 +9773,8 @@ function checkOddsBlock(opt, changed, restructure) {
   let mapFilter = "";
   function filterSelect(plan, entry) {
     const sel = el("select", { id: "qm-filter" }, el("option", { value: "", text: "None" }),
-      ...plan.categories.map((c) => el("option", { value: c, text: c })));
-    sel.value = plan.categories.includes(mapFilter) ? mapFilter : "";
+      ...REG_CATEGORIES.map((c) => el("option", { value: c, text: c })));
+    sel.value = REG_CATEGORIES.includes(mapFilter) ? mapFilter : "";
     sel.addEventListener("change", () => { mapFilter = sel.value; renderQuests(); });
     return el("div", { class: "qm-filter" }, el("label", { for: "qm-filter", text: "Highlight not done:" }), sel);
   }
@@ -9789,7 +9786,7 @@ function checkOddsBlock(opt, changed, restructure) {
     const N = PLAN_NODE;
     const byId = new Map(lay.nodes.map((n) => [n.id, n]));
     const quest = new Map(plan.quests.map((q) => [q.id, q]));
-    const hi = planFilter(plan, mapFilter);
+    const hi = planFilter(plan, eventRegistry, mapFilter);
     const map = el("div", { class: "qm-map", style: `width:${lay.width}px;height:${lay.height}px` });
     if (!lay.nodes.length) return el("div", { class: "qm-box" }, el("p", { class: "muted", style: "padding: 0 16px", text: "No quests yet." }));
     const paths = [];
@@ -9808,11 +9805,12 @@ function checkOddsBlock(opt, changed, restructure) {
     map.insertAdjacentHTML("afterbegin", `<svg class="qm-edge" width="${lay.width}" height="${lay.height}" aria-hidden="true">${paths.join("")}</svg>`);
     for (const n of lay.nodes) {
       const q = quest.get(n.id);
+      const st = planQuestStatuses(q, eventRegistry);
       const more = q.events.length > 1 ? `  +${q.events.length - 1}` : "";
       const node = el("button", { type: "button", class: "qm-node" + (hi[n.id] ? " " + hi[n.id] : "") + (q.id === selQuest ? " sel" : ""), style: `left:${n.x}px;top:${n.y}px`,
         "aria-label": `${q.title}, ${q.mechanics}${n.fork ? ", choice fork" : ""}`, "data-quest": q.id },
         el("span", { class: "qm-title" }, el("span", { class: "qm-badge", text: MAP_BADGE[q.mechanics] || "" }), q.title),
-        el("span", { class: "qm-pips" }, ...plan.categories.map((c) => el("span", { class: "qm-pip" }, c[0], el("span", { class: "qm-dot " + q.statuses[c] })))),
+        el("span", { class: "qm-pips" }, ...REG_CATEGORIES.map((c) => el("span", { class: "qm-pip", title: `${c}: ${STATUS_LABEL[st[c]]}` }, c[0].toUpperCase(), el("span", { class: "qm-dot " + st[c] })))),
         el("span", { class: "qm-ev", text: q.events.length ? q.events[0].id + more : "no events" }));
       node.addEventListener("click", () => selectQuest(q.id));
       map.append(node);
@@ -9829,7 +9827,8 @@ function checkOddsBlock(opt, changed, restructure) {
   $("nb-create").addEventListener("click", createBoard);
   $("nb-close").addEventListener("click", () => $("newboard").close());
   // Claude edits board.json between rounds: pick that up when the window regains focus.
-  window.addEventListener("focus", () => { if (root && !typing()) { loadAll(); loadPlans(); } });
+  // The Quests tab shows registry statuses too, so it re-renders once the registry is re-read.
+  window.addEventListener("focus", () => { if (root && !typing()) { loadAll().then(() => { if (onQuestsTab() && !typing()) rerender(); }); loadPlans(); } });
 
   // After every `let` above: restoring the Quests tab renders from `plans`, and a throw here would leave the buttons dead.
   showTab(rememberedTab());

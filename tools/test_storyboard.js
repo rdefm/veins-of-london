@@ -3413,8 +3413,8 @@ const planStart = html.indexOf("/* ---------- Planning model (pure) ---------- *
 assert(planStart !== -1 && planEnd !== -1, "could not locate planning model markers in storyboard.html");
 const PM = new Function(html.slice(planStart, planEnd) + [
   "return { planSlug, planUniqueId, newQuestline, newPlanQuest, serialisePlan, parsePlan, validatePlan, validatePlans,",
-  "  checkQuestlineFields, planRollups, planCycleStatus, planCanDelete, planGroups, planLayout, planFilter, PLAN_NODE,",
-  "  PLAN_STATUSES, PLAN_CATEGORIES, planSetStatus, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
+  "  checkQuestlineFields, planRollups, planQuestStatuses, planCycleStatus, planCanDelete, planGroups, planLayout, planFilter, PLAN_NODE,",
+  "  PLAN_STATUSES, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
   "  planFindQuest, planWouldLoop, planNewQuestId, planAddRoot, planAddFollower, planSetFollows, planInsertAfter, planInsertBefore, planDeleteQuest, planDeleteInfo, planSetEdge,",
   "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent,",
   "  REG_CATEGORIES, YN_STATUSES, regValues, regNextStatus, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent, eventFilter, eventFilterOpts, eventPickRows, EVENT_KIND_LETTERS };"].join("\n"))();
@@ -3425,7 +3425,6 @@ function samplePlan() {
   const b = PM.newPlanQuest(p, "meet_handler", "Meet the handler");
   b.follows = [{ id: "act_2_opens", kind: "choice", label: "sell out" }];
   b.events = [{ id: "handler_meet", title: "Meet" }, { id: "handler_mid", title: "", later: true }];
-  b.statuses.Art = "done"; b.statuses.Choices = "na";
   b.mechanics = "hardcoded"; b.objective = "pro_pub";
   p.quests.push(a, b);
   return p;
@@ -3444,9 +3443,18 @@ test("a hand-written file may leave out defaults", () => {
   const { plan, errors } = PM.parsePlan(JSON.stringify({ id: "tut", name: "Tutorial", page: "tutorial", order: 1,
     quests: [{ id: "q1", title: "One", follows: [{ id: "q0" }] }, { id: "q0", title: "Zero" }] }));
   assert.deepStrictEqual(errors, []);
-  assert.deepStrictEqual(plan.categories, PM.PLAN_CATEGORIES);
-  assert.strictEqual(plan.quests[0].statuses.Art, "todo");
   assert.strictEqual(plan.quests[0].follows[0].kind, "parallel");
+});
+
+test("old files with categories and quest statuses still parse; they save without them", () => {
+  const old = JSON.parse(PM.serialisePlan(samplePlan()));
+  old.categories = ["Writing", "Choices", "Observations", "Art"];
+  for (const q of old.quests) q.statuses = { Writing: "done", Choices: "todo", Observations: "na", Art: "review" };
+  const { plan, errors } = PM.parsePlan(JSON.stringify(old));
+  assert.deepStrictEqual(errors, []);
+  assert.strictEqual(PM.serialisePlan(plan), PM.serialisePlan(samplePlan()));
+  assert(!("categories" in plan) && plan.quests.every((q) => !("statuses" in q)));
+  assert(!/"statuses"|"categories"/.test(PM.serialisePlan(plan)));
 });
 
 test("malformed planning files report what is wrong", () => {
@@ -3458,10 +3466,8 @@ test("malformed planning files report what is wrong", () => {
   has(bad((p) => { p.name = " "; }), /name is required/);
   has(bad((p) => { p.order = 0; }), /order/);
   has(bad((p) => { p.extra = 1; }), /unknown field "extra"/);
-  has(bad((p) => { p.categories = ["A", "A"]; }), /categories/);
   has(bad((p) => { p.quests[1].id = "act_2_opens"; }), /duplicate quest id/);
-  has(bad((p) => { p.quests[1].statuses.Art = "finished"; }), /Art status/);
-  has(bad((p) => { p.quests[1].statuses.Playtest = "todo"; }), /unknown category/);
+  has(bad((p) => { p.quests[1].priority = 1; }), /unknown field "priority"/);
   has(bad((p) => { p.quests[1].mechanics = "magic"; }), /mechanics must be/);
   has(bad((p) => { p.quests[1].objective = ""; }), /needs its objective id/);
   has(bad((p) => { p.quests[0].objective = "x"; }), /only a hardcoded quest/);
@@ -3492,11 +3498,18 @@ test("validation across questlines: duplicate ids, cross follows and cross loops
   assert.strictEqual(PM.validatePlans([PM.newQuestline({ name: "A", page: "p", order: 1 }), twin]).length, 2, "questline ids unique");
 });
 
-test("roll-ups count done over quests that need the category", () => {
+test("roll-ups count done (or Y) over the plan's events that need the category, each event once", () => {
   const p = samplePlan();
-  assert.deepStrictEqual(PM.planRollups(p).map((r) => [r.category, r.done, r.total]),
-    [["Writing", 0, 2], ["Choices", 0, 1], ["Observations", 0, 2], ["Art", 1, 2]]);
-  assert.deepStrictEqual(PM.planRollups(PM.newQuestline({ name: "E", page: "p", order: 1 })).map((r) => r.total), [0, 0, 0, 0]);
+  p.quests[0].events = [{ id: "handler_meet", title: "" }, { id: "opener", title: "" }];
+  const reg = PM.parseRegistry(JSON.stringify({ events: [
+    { id: "handler_meet", statuses: { writing: "done", art: "done", choices: "na", qa: "Y" } },
+    { id: "handler_mid", statuses: { writing: "review", art: "done", choices: "na" } },
+  ] }));
+  // handler_meet, handler_mid, opener (unregistered: todo / N).
+  assert.deepStrictEqual(PM.planRollups(p, reg).map((r) => [r.category, r.done, r.total]),
+    [["writing", 1, 3], ["art", 2, 3], ["choices", 0, 1], ["observations", 0, 3], ["qa", 1, 3]]);
+  assert.deepStrictEqual(PM.planRollups(PM.newQuestline({ name: "E", page: "p", order: 1 }), reg).map((r) => r.total), [0, 0, 0, 0, 0]);
+  assert.deepStrictEqual(PM.planRollups(p, null).map((r) => [r.done, r.total]), [[0, 3], [0, 3], [0, 3], [0, 3], [0, 3]]);
   assert.strictEqual(PM.planCycleStatus("done"), "na");
   assert.strictEqual(PM.planCycleStatus("todo"), "doing");
 });
@@ -3591,12 +3604,26 @@ test("layout: same input, same picture; empty plan is empty", () => {
   assert.deepStrictEqual([e.nodes.length, e.width, e.height], [0, 0, 0]);
 });
 
-test("filter: highlights quests whose category isn't done; done and n/a dim", () => {
-  const p = layoutPlan([["a", []], ["b", []], ["c", []], ["d", []]]);
-  ["done", "na", "doing", "todo"].forEach((s, i) => { p.quests[i].statuses.Art = s; });
-  assert.deepStrictEqual(PM.planFilter(p, "Art"), { a: "dim", b: "dim", c: "hi", d: "hi" });
-  assert.deepStrictEqual(PM.planFilter(p, ""), {});
-  assert.deepStrictEqual(PM.planFilter(p, "Nope"), {});
+test("quest status per category: least advanced of its events, n/a ignored; default with no events", () => {
+  const reg = PM.parseRegistry(JSON.stringify({ events: [
+    { id: "e1", statuses: { writing: "done", art: "na", choices: "review", observations: "na", qa: "Y" } },
+    { id: "e2", statuses: { writing: "doing", art: "na", choices: "done", observations: "done", qa: "N" } },
+    { id: "e3", statuses: { writing: "done", art: "na", choices: "na", observations: "na", qa: "Y" } },
+  ] }));
+  const q = (...ids) => ({ events: ids.map((id) => ({ id, title: "" })) });
+  assert.deepStrictEqual(PM.planQuestStatuses(q("e1", "e2"), reg), { writing: "doing", art: "na", choices: "review", observations: "done", qa: "N" });
+  assert.deepStrictEqual(PM.planQuestStatuses(q("e1", "e3"), reg), { writing: "done", art: "na", choices: "review", observations: "na", qa: "Y" });
+  assert.deepStrictEqual(PM.planQuestStatuses(q(), reg), { writing: "todo", art: "todo", choices: "todo", observations: "todo", qa: "N" });
+});
+
+test("filter: highlights quests whose events still need the category; done, Y and n/a dim", () => {
+  const p = layoutPlan([["a", []], ["b", []], ["c", []], ["d", []], ["e", []]]);
+  const reg = PM.parseRegistry(JSON.stringify({ events: ["done", "na", "doing", "todo"].map((s, i) => ({ id: "ev" + i, statuses: { art: s, qa: i ? "N" : "Y" } })) }));
+  p.quests.slice(0, 4).forEach((q, i) => { q.events = [{ id: "ev" + i, title: "" }]; });
+  assert.deepStrictEqual(PM.planFilter(p, reg, "art"), { a: "dim", b: "dim", c: "hi", d: "hi", e: "hi" });
+  assert.deepStrictEqual(PM.planFilter(p, reg, "qa"), { a: "dim", b: "hi", c: "hi", d: "hi", e: "hi" });
+  assert.deepStrictEqual(PM.planFilter(p, reg, ""), {});
+  assert.deepStrictEqual(PM.planFilter(p, reg, "Art"), {});
 });
 
 // Two questlines: a(placeholder) <- b(placeholder, planned event) ; other.c follows a.
@@ -3643,14 +3670,7 @@ test("quest id: rejected on a duplicate across questlines or a bad shape; nothin
   assert.strictEqual(o.quests[0].follows[0].id, "a");
 });
 
-test("status: set validates category and value; cycle wraps", () => {
-  const [p] = sheetPlans();
-  const q = p.quests[0];
-  assert.strictEqual(PM.planSetStatus(p, q, "Art", "review"), true);
-  assert.strictEqual(q.statuses.Art, "review");
-  assert.strictEqual(PM.planSetStatus(p, q, "Art", "bogus"), false);
-  assert.strictEqual(PM.planSetStatus(p, q, "Playtest", "done"), false);
-  assert.strictEqual(q.statuses.Art, "review");
+test("status cycle wraps", () => {
   let s = "na"; const seen = [];
   for (let i = 0; i < 5; i++) { s = PM.planCycleStatus(s); seen.push(s); }
   assert.deepStrictEqual(seen, ["todo", "doing", "review", "done", "na"]);
@@ -3667,13 +3687,13 @@ test("undo history restores the previous snapshot group, latest first", () => {
   const h = PM.makePlanHistory();
   assert.strictEqual(h.pop(), null);
   h.push([{ key: "one.json", text: PM.serialisePlan(p) }]);
-  p.quests[0].statuses.Art = "done";
+  p.quests[0].summary = "edited";
   h.push([{ key: "one.json", text: PM.serialisePlan(p) }]);
   assert.strictEqual(h.size, 2);
   const back = PM.parsePlan(h.pop()[0].text).plan;
-  assert.strictEqual(back.quests[0].statuses.Art, "done");
+  assert.strictEqual(back.quests[0].summary, "edited");
   const first = PM.parsePlan(h.pop()[0].text).plan;
-  assert.strictEqual(first.quests[0].statuses.Art, "todo");
+  assert.strictEqual(first.quests[0].summary, "");
   assert.strictEqual(h.size, 0);
 });
 

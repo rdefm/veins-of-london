@@ -18,10 +18,10 @@ const planStart = html.indexOf("/* ---------- Planning model (pure) ---------- *
 const planEnd = html.indexOf("/* ---------- End planning model ---------- */");
 if (planStart === -1 || planEnd === -1) throw new Error("could not locate planning model markers in storyboard.html");
 const PM = new Function(html.slice(planStart, planEnd) +
-  "\nreturn { PLAN_STATUSES, PLAN_CATEGORIES, PLAN_ID_RE, parseRegistry, serialiseRegistry, regFind, regEnsure };")();
+  "\nreturn { PLAN_STATUSES, PLAN_ID_RE, parseRegistry, serialiseRegistry, regFind, regEnsure };")();
 
-// Quest category -> registry category.
-const CATEGORY_MAP = Object.fromEntries(PM.PLAN_CATEGORIES.map((c) => [c, c.toLowerCase()]));
+// Quest-file category names -> registry category.
+const CATEGORY_MAP = Object.fromEntries(["Writing", "Choices", "Observations", "Art"].map((c) => [c, c.toLowerCase()]));
 
 // The status a quest (from a raw, unnormalised planning file) gives `cat`, as {value}, or {reason} when doubtful.
 function questStatus(quest, cat) {

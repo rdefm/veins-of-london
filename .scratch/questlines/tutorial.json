@@ -5,12 +5,6 @@
   "order": 1,
   "premise": "Learning the trade: cold open to first rent.",
   "notes": "Seeded from objectives.json; order guessed from activate/complete flags.",
-  "categories": [
-    "Writing",
-    "Choices",
-    "Observations",
-    "Art"
-  ],
   "quests": [
     {
       "id": "pro_cold_open",
@@ -30,12 +24,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "na",
-        "Choices": "review",
-        "Observations": "done",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_cold_open"
     },
@@ -57,12 +45,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "done",
-        "Choices": "done",
-        "Observations": "todo",
-        "Art": "review"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_pub"
     },
@@ -84,12 +66,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "done",
-        "Choices": "done",
-        "Observations": "done",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_first_sale"
     },
@@ -111,12 +87,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "done",
-        "Choices": "done",
-        "Observations": "done",
-        "Art": "doing"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_first_craft"
     },
@@ -138,12 +108,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "review",
-        "Choices": "todo",
-        "Observations": "done",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_gym"
     },
@@ -165,12 +129,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_pearls_sold"
     },
@@ -202,12 +160,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "review",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_flat_raid"
     },
@@ -229,12 +181,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "review",
-        "Choices": "done",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_first_vein"
     },
@@ -256,12 +202,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "pro_pay_rent"
     }

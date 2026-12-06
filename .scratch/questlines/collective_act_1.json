@@ -5,12 +5,6 @@
   "order": 1,
   "premise": "Finding ground and earning the Collective's trust.",
   "notes": "Seeded; order guessed (objectives chained in file order where flags don't link). Events not tied to an objective (col_a1_intro, hub, seeding, closer, archie_pry, firm_*, deferred_join) are unplaced.",
-  "categories": [
-    "Writing",
-    "Choices",
-    "Observations",
-    "Art"
-  ],
   "quests": [
     {
       "id": "col_a1_des_sites",
@@ -40,12 +34,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "review",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "review"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a1_des_sites"
     },
@@ -72,12 +60,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "done",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "review"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a1_hakim_rescue"
     },
@@ -104,12 +86,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "review",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "review"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a1_nadia_supply"
     },
@@ -125,12 +101,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "review",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "review"
-      },
       "mechanics": "hardcoded",
       "objective": "col_a1_nadia_vein"
     }

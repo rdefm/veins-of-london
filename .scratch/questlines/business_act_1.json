@@ -5,12 +5,6 @@
   "order": 1,
   "premise": "Archie's proposition to a running business.",
   "notes": "Seeded; order guessed from objective order.",
-  "categories": [
-    "Writing",
-    "Choices",
-    "Observations",
-    "Art"
-  ],
   "quests": [
     {
       "id": "biz_a1_proposition",
@@ -25,12 +19,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_proposition"
     },
@@ -46,12 +34,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "na",
-        "Observations": "na",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_market_proof"
     },
@@ -73,12 +55,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_meet_owen"
     },
@@ -100,12 +76,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_apprentice"
     },
@@ -127,12 +97,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_partnership"
     },
@@ -154,12 +118,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_production"
     },
@@ -175,12 +133,6 @@
         }
       ],
       "events": [],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "na",
-        "Observations": "na",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_first_order"
     },
@@ -202,12 +154,6 @@
           "seen": "live"
         }
       ],
-      "statuses": {
-        "Writing": "todo",
-        "Choices": "todo",
-        "Observations": "todo",
-        "Art": "todo"
-      },
       "mechanics": "hardcoded",
       "objective": "biz_a1_closing"
     }
