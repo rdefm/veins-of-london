@@ -383,6 +383,7 @@ button.qs-ev-t:not(:disabled) { cursor: pointer }
 .qs-mini { min-height: 36px; padding: 0 10px; font-size: 12px }
 .qs-evacts { display: flex; gap: 8px; flex-wrap: wrap }
 .qs-pick { max-height: 50vh; overflow-y: auto }
+.qs-find { margin-bottom: 8px }
 .qs-pick .qs-opt { font: inherit; justify-content: space-between }
 .qs-flow { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 8px; background: var(--sunk); font-size: 14px }
 .qs-flow-t { flex: 1; min-width: 0; overflow-wrap: anywhere }
@@ -2495,6 +2496,11 @@ function checkOddsBlock(opt, changed, restructure) {
     if (sort === "recent") out.sort((a, b) => (b.event.lastEdit ?? -Infinity) - (a.event.lastEdit ?? -Infinity) || a.event.id.localeCompare(b.event.id));
     else out.sort((a, b) => a.event.id.localeCompare(b.event.id));
     return out;
+  }
+  // The quest planner's event picker: eventTree entries a quest can link (id passes PLAN_ID_RE, not in `used`,
+  // the ids already on a quest), matching `query` as eventFilter does, sorted by id.
+  function eventPickRows(tree, reg, used, query) {
+    return eventFilter(tree.filter((e) => PLAN_ID_RE.test(e.id) && !used.has(e.id)), reg, { query }).map((r) => r.event);
   }
   /* ---------- End planning model ---------- */
   class StaleError extends Error {
@@ -5981,6 +5987,9 @@ function checkOddsBlock(opt, changed, restructure) {
   const KIND_TEXT = Object.fromEntries(VARIANT_KINDS.map(([k, , label]) => [k, label]));
   const treeOpen = new Set();
   let treeKey = "", treeCur = null;
+  // An event's variant-kind badge letters (P S L D), read out as the kinds' names.
+  const evBadges = (e) => el("span", { class: "ev-badges", "aria-label": e.variants.map((v) => KIND_TEXT[v.kind]).join(", ") || "no variants" },
+    ...e.badges.map((l) => el("span", { class: "ev-badge", text: l })));
   // Search text, filters and sort of the tree (remembered per browser). treeShut: auto-expanded events folded by hand.
   const TREE_FILTER_KEY = "vein-sb-tree-filter";
   let treeFilter = (() => { try { return eventFilterOpts(JSON.parse(localStorage.getItem(TREE_FILTER_KEY))); } catch { return eventFilterOpts(null); } })();
@@ -6038,8 +6047,7 @@ function checkOddsBlock(opt, changed, restructure) {
       const auto = expand && !treeShut.has(e.id);
       const d = el("details", { class: "ev" + (e.id === cur ? " cur" : ""), "data-event": e.id, open: treeOpen.has(e.id) || auto },
         el("summary", {}, el("span", { class: "ev-id", text: e.id }), el("span", { class: "ev-title", text: e.title }),
-          el("span", { class: "ev-badges", "aria-label": e.variants.map((v) => KIND_TEXT[v.kind]).join(", ") || "no variants" },
-            ...e.badges.map((l) => el("span", { class: "ev-badge", text: l }))),
+          evBadges(e),
           el("span", { class: "ev-dots", "aria-label": REG_CATEGORIES.map((c) => `${c} ${STATUS_LABEL[st[c]]}`).join(", ") },
             ...REG_CATEGORIES.map((c) => el("span", { class: "qm-dot " + st[c], title: `${c}: ${STATUS_LABEL[st[c]]}` })))),
         e.variants.length ? el("div", { class: "ev-vars" }, ...e.variants.map((v) => el("div", { class: "ev-row" }, el("button", {
@@ -9461,7 +9469,7 @@ function checkOddsBlock(opt, changed, restructure) {
       grip.addEventListener("pointerdown", (e) => dragEvent(e, row, i, (to) => editEvents(`${ev.id} moved`, () => planMoveEvent(quest, i, to))));
       return row;
     });
-    const pickBtn = el("button", { type: "button", class: "qs-btn", text: "Pick event or draft…" });
+    const pickBtn = el("button", { type: "button", class: "qs-btn", text: "Pick event…" });
     pickBtn.addEventListener("click", () => openPickEventDialog(plan, quest, editEvents));
     const plannedBtn = el("button", { type: "button", class: "qs-btn", text: "+ Planned" });
     plannedBtn.addEventListener("click", () => openPlannedEventDialog(quest, editEvents));
@@ -9531,23 +9539,38 @@ function checkOddsBlock(opt, changed, restructure) {
   }
   function openPickEventDialog(plan, quest, editEvents) {
     const used = new Set(sheetPlans().flatMap((p) => p.quests.flatMap((q) => q.events.map((x) => x.id))));
-    const drafts = boards.filter((b) => b.kind === "proposal" && !b.liveOnly && b.draft && b.draft.id && !used.has(b.draft.id));
-    const draftIds = new Set(drafts.map((b) => b.draft.id));
-    const lives = liveEvents.filter((id) => !used.has(id) && !draftIds.has(id));
-    const opt = (id, title, tag) => {
-      const b = el("button", { type: "button", class: "qs-opt" }, el("span", { class: "qs-ev-t" }, el("b", { text: title || id }), el("span", { class: "mono muted", text: id })), el("span", { class: "qs-chip " + tag, text: tag }));
+    const tree = currentTree();
+    // Unregistered events have no title in the tree: a proposal's own title stands in.
+    const propTitle = new Map(boards.filter((b) => b.kind === "proposal" && !b.liveOnly && b.draft && b.draft.id)
+      .map((b) => [b.draft.id, b.title.replace(new RegExp("^" + b.draft.id + "\\s+—\\s+"), "")]));
+    const opt = (e) => {
+      const title = e.title || propTitle.get(e.id) || e.id;
+      const b = el("button", { type: "button", class: "qs-opt" }, el("span", { class: "qs-ev-t" }, el("b", { text: title }), el("span", { class: "mono muted", text: e.id })),
+        evBadges(e));
       b.addEventListener("click", () => {
-        if (editEvents(`${id} added`, () => !planAddEvent(sheetPlans(), quest, id, title).error)) flowDlg().close();
+        if (editEvents(`${e.id} added`, () => !planAddEvent(sheetPlans(), quest, e.id, title).error)) flowDlg().close();
       });
       return b;
     };
-    const group = (name, items) => items.length ? [el("p", { class: "qs-cap", text: name }), ...items] : [];
-    const draftTitle = (b) => b.title.replace(new RegExp("^" + b.draft.id + "\\s+—\\s+"), "");
-    const kids = [...group("Storyboard drafts", drafts.map((b) => opt(b.draft.id, draftTitle(b), "draft"))), ...group("Live events", lives.map((id) => opt(id, id, "live")))];
+    const anyLeft = eventPickRows(tree, eventRegistry, used, "").length > 0;
+    const list = el("div", { class: "qs-opts qs-pick" });
+    const q = el("input", { type: "search", class: "ev-in", placeholder: "Search events, notes, files", "aria-label": "Search events", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+    const clear = el("button", { type: "button", class: "ev-q-clear", "aria-label": "Clear search", title: "Clear search (Esc)", text: "✕" });
+    const fill = () => {
+      clear.hidden = !q.value;
+      const rows = eventPickRows(tree, eventRegistry, used, q.value);
+      const none = q.value.trim() && anyLeft ? "No matches." : tree.length ? "Nothing left to pick: every event is already listed." : "No events yet.";
+      list.replaceChildren(...(rows.length ? rows.map(opt) : [el("span", { class: "qs-none", text: none })]));
+    };
+    q.addEventListener("input", fill);
+    // Esc clears the search first; with it empty, Esc closes the dialog as usual.
+    q.addEventListener("keydown", (e) => { if (e.key === "Escape" && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ""; fill(); } });
+    clear.addEventListener("click", () => { q.value = ""; fill(); q.focus(); });
+    fill();
     const cancel = el("button", { type: "button", class: "q-btn", text: "Cancel" });
     cancel.addEventListener("click", () => flowDlg().close());
-    flowDlg().replaceChildren(el("p", { class: "qs-cap", text: `Events · ${quest.title}` }), el("h2", { class: "qf-h", text: "Pick an event or draft" }),
-      el("div", { class: "qs-opts qs-pick" }, ...(kids.length ? kids : [el("span", { class: "qs-none", text: "Nothing left to pick: every live event and draft is already listed." })])),
+    flowDlg().replaceChildren(el("p", { class: "qs-cap", text: `Events · ${quest.title}` }), el("h2", { class: "qf-h", text: "Pick an event" }),
+      el("div", { class: "ev-search qs-find", role: "search" }, q, clear), list,
       el("div", { class: "q-actions" }, cancel));
     flowDlg().showModal();
   }

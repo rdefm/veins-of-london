@@ -3417,7 +3417,7 @@ const PM = new Function(html.slice(planStart, planEnd) + [
   "  PLAN_STATUSES, PLAN_CATEGORIES, planSetStatus, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
   "  planFindQuest, planWouldLoop, planNewQuestId, planAddRoot, planAddFollower, planSetFollows, planInsertAfter, planInsertBefore, planDeleteQuest, planDeleteInfo, planSetEdge,",
   "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent,",
-  "  REG_CATEGORIES, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent, eventFilter, eventFilterOpts, EVENT_KIND_LETTERS };"].join("\n"))();
+  "  REG_CATEGORIES, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent, eventFilter, eventFilterOpts, eventPickRows, EVENT_KIND_LETTERS };"].join("\n"))();
 
 function samplePlan() {
   const p = PM.newQuestline({ name: "Collective Act 2", page: "collective", order: 2, premise: "Hakim is off.", notes: "n" });
@@ -3980,6 +3980,27 @@ test("eventFilter: kind letters match the badges eventTree gives", () => {
   const tree = eventTree([{ name: "a.json", mtime: 1 }], [{ eventId: "p", file: "a.md", draft: { id: "a" } }, { eventId: "d", file: "b.md", draft: { _liveSource: "a.json" } }],
     [{ eventId: "a", folder: "a", mtime: 1 }], null);
   assert.deepStrictEqual(tree[0].badges, PM.EVENT_KIND_LETTERS);
+});
+
+test("eventPickRows: one row per event id, minus ids already on a quest, searched with the shared matcher", () => {
+  const { reg, tree } = filterFixture();
+  assert.deepStrictEqual(PM.eventPickRows(tree, reg, new Set(), "").map((e) => [e.id, e.badges.join("")]),
+    [["buyer", "P"], ["intro", "L"], ["mile_end_yard", "L"], ["pigeon_heist", ""]]);
+  assert.deepStrictEqual(PM.eventPickRows(tree, reg, new Set(["intro", "buyer"]), "").map((e) => e.id), ["mile_end_yard", "pigeon_heist"]);
+  assert.deepStrictEqual(PM.eventPickRows(tree, reg, new Set(), "CAMDEN").map((e) => e.id), ["buyer"]);
+  assert.deepStrictEqual(PM.eventPickRows(tree, reg, new Set(), "v2.md").map((e) => e.id), ["buyer"]);
+  assert.deepStrictEqual(PM.eventPickRows(tree, reg, new Set(["buyer"]), "camden"), []);
+  // A live event and its draft-of-live share one row.
+  const both = eventTree([{ name: "a.json", mtime: 1 }], [{ eventId: "d", file: "a-v1.md", draft: { id: "a", _liveSource: "a.json" } }], [], null);
+  assert.deepStrictEqual(PM.eventPickRows(both, null, new Set(), "").map((e) => [e.id, e.badges.join("")]), [["a", "LD"]]);
+  // An id a quest can't link (planAddEvent would refuse it) isn't offered.
+  const odd = eventTree([{ name: "Odd-Name.json", mtime: 1 }, { name: "ok.json", mtime: 1 }], [], [], null);
+  assert.deepStrictEqual(PM.eventPickRows(odd, null, new Set(), "").map((e) => e.id), ["ok"]);
+});
+
+test("quest planner picker draws its rows from eventPickRows", () => {
+  const start = html.indexOf("function openPickEventDialog(");
+  assert(start !== -1 && /eventPickRows\(/.test(html.slice(start, html.indexOf("\n  function ", start + 10))));
 });
 
 test("eventFilterOpts: cleans a stored filter", () => {
