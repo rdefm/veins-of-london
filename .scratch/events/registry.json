@@ -1,0 +1,400 @@
+{
+  "events": [
+    {
+      "id": "biz_a1_proposition",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "biz_a1_owen",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "biz_owen_craft",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "biz_a1_partnership",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "biz_a1_production",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "biz_a1_closing",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_prospecting",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_des_report",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_des_report_first_fate",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_des_report_first_physics",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_hakim_meet",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "done",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_hakim_done",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "done",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_nadia_meet",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a1_nadia_done",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "review",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a2_nadia_ledger",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a2_intro",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "col_a2_nadia_defend_brief",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "james_dial_evaluation",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "james_dial_repair",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "james_dial_offer",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "james_player_dial_creation",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "cold_open_legacy",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "na",
+        "art": "todo",
+        "choices": "review",
+        "observations": "done",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_cold_open",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "na",
+        "art": "todo",
+        "choices": "review",
+        "observations": "done",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_pub",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "done",
+        "art": "review",
+        "choices": "done",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_buyer",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "done",
+        "art": "todo",
+        "choices": "done",
+        "observations": "done",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_james_meeting",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "done",
+        "art": "doing",
+        "choices": "done",
+        "observations": "done",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_gym",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "done",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_archie_sells_pearls",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_home_raid_debrief_loss",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_home_raid_debrief_win",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_home_raid_intro",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_archie_cultivation",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "review",
+        "art": "todo",
+        "choices": "done",
+        "observations": "todo",
+        "qa": "N"
+      }
+    },
+    {
+      "id": "prologue_ending",
+      "title": "",
+      "notes": "",
+      "statuses": {
+        "writing": "todo",
+        "art": "todo",
+        "choices": "todo",
+        "observations": "todo",
+        "qa": "N"
+      }
+    }
+  ]
+}

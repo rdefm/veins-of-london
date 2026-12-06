@@ -4087,3 +4087,38 @@ test("committed planning files validate against the model and real objective and
   for (const p of plans) for (const q of p.quests) for (const ev of q.events)
     if (q.mechanics === "hardcoded") assert(live.has(ev.id), `${p.id}/${q.id}: event ${ev.id} has no data/events file`);
 });
+
+// ---- One-off quest → event status migration (tools/migrate_event_statuses.js) ----
+const MIG = require("./migrate_event_statuses.js");
+test("status migration copies quest statuses onto events, leaves doubtful ones unset, keeps the rest", () => {
+  const plans = [{ quests: [
+    { id: "qa", events: [{ id: "ev_a" }, { id: "ev_shared" }], statuses: { Writing: "done", Choices: "na", Observations: "doing", Art: "review" } },
+    { id: "qb", events: [{ id: "ev_b" }, { id: "Bad Id" }], statuses: { Writing: "finished", Choices: "todo", Art: "done" } },
+  ] }, { quests: [
+    { id: "qc", events: [{ id: "ev_shared" }], statuses: { Writing: "done", Choices: "todo", Observations: "doing", Art: "review" } },
+  ] }];
+  const reg = PM.parseRegistry(JSON.stringify({ extra: 1, events: [
+    { id: "ev_a", title: "A", notes: "n", odd: true, statuses: { writing: "todo", art: "todo", choices: "done", observations: "todo", qa: "Y" } },
+    { id: "ev_b", title: "B", notes: "", statuses: { writing: "done", observations: "done", qa: "done" } },
+    { id: "loner", title: "L", notes: "", statuses: { writing: "doing" } },
+  ] }));
+  const r = MIG.migrate(plans, reg);
+  assert.strictEqual(r.events, 3);
+  assert.deepStrictEqual(r.updated.sort(), ["ev_a", "ev_b", "ev_shared"]);
+  assert.deepStrictEqual(r.skipped.map((s) => s.id), ["Bad Id"]);
+  assert.deepStrictEqual(r.unset.map((u) => `${u.id}.${u.category}:${u.reason}`).sort(),
+    ["ev_b.observations:missing", "ev_b.writing:unknown", "ev_shared.choices:conflict"]);
+  const a = PM.regFind(reg, "ev_a");
+  assert.deepStrictEqual(a, { id: "ev_a", title: "A", notes: "n", odd: true, statuses: { writing: "done", art: "review", choices: "na", observations: "doing", qa: "Y" } });
+  assert.deepStrictEqual(PM.regFind(reg, "ev_b").statuses, { choices: "todo", art: "done", qa: "Y" });
+  assert.deepStrictEqual(PM.regStatuses(reg, "ev_b"), { writing: "todo", art: "done", choices: "todo", observations: "todo", qa: "Y" });
+  const sh = PM.regFind(reg, "ev_shared");
+  assert.deepStrictEqual([sh.title, sh.notes, sh.statuses], ["", "", { writing: "done", art: "review", observations: "doing", qa: "N" }]);
+  assert.deepStrictEqual(PM.regFind(reg, "loner"), { id: "loner", title: "L", notes: "", statuses: { writing: "doing" } });
+  assert.strictEqual(reg.extra, 1);
+  const once = PM.serialiseRegistry(reg);
+  const again = MIG.migrate(plans, PM.parseRegistry(once));
+  assert.deepStrictEqual(again.updated, []);
+  const reg2 = PM.parseRegistry(once); MIG.migrate(plans, reg2);
+  assert.strictEqual(PM.serialiseRegistry(reg2), once);
+});
