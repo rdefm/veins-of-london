@@ -3389,7 +3389,8 @@ const PM = new Function(html.slice(planStart, planEnd) + [
   "  checkQuestlineFields, planRollups, planCycleStatus, planCanDelete, planGroups, planLayout, planFilter, PLAN_NODE,",
   "  PLAN_STATUSES, PLAN_CATEGORIES, planSetStatus, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
   "  planFindQuest, planWouldLoop, planNewQuestId, planAddRoot, planAddFollower, planSetFollows, planInsertAfter, planInsertBefore, planDeleteQuest, planDeleteInfo, planSetEdge,",
-  "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent };"].join("\n"))();
+  "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent,",
+  "  REG_CATEGORIES, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent };"].join("\n"))();
 
 function samplePlan() {
   const p = PM.newQuestline({ name: "Collective Act 2", page: "collective", order: 2, premise: "Hakim is off.", notes: "n" });
@@ -3825,6 +3826,75 @@ test("events: Create draft makes a board with the planned id and title, which th
   assert.strictEqual(b.title, "hakim_after — Hakim owes you one");
   assert.strictEqual(PM.planEventState(ev, new Set(), new Set([b.draft.id])), "draft");
   assert.throws(() => blankBoard(ev.id, [], ["hakim_after"], ev.title), /already a live event/);
+});
+
+// ---- Event registry ----
+test("registry: parse / serialise round-trips and keeps unknown fields; blank = empty; broken text throws", () => {
+  assert.deepStrictEqual(PM.parseRegistry(null), { events: [] });
+  assert.deepStrictEqual(PM.parseRegistry("  \n"), { events: [] });
+  assert.deepStrictEqual(PM.parseRegistry("{}"), { events: [] });
+  assert.throws(() => PM.parseRegistry("{nope"));
+  assert.throws(() => PM.parseRegistry("[]"), /not a JSON object/);
+  assert.throws(() => PM.parseRegistry('{"events": 3}'), /not a list/);
+  const text = JSON.stringify({ version: 2, events: [{ id: "buyer", title: "The Buyer", notes: "n", statuses: { writing: "done", art: "todo", implemented: "na", qa: "review" }, owner: "rd" }] }, null, 2) + "\n";
+  const reg = PM.parseRegistry(text);
+  assert.strictEqual(PM.serialiseRegistry(reg), text);
+  assert.strictEqual(PM.regSetStatus(reg, "buyer", "art", "doing"), true);
+  assert.strictEqual(PM.regSetText(reg, "buyer", "notes", "more"), true);
+  const back = JSON.parse(PM.serialiseRegistry(reg));
+  assert.strictEqual(back.version, 2);
+  assert.strictEqual(back.events[0].owner, "rd");
+  assert.deepStrictEqual(back.events[0].statuses, { writing: "done", art: "doing", implemented: "na", qa: "review" });
+});
+
+test("registry: statuses default to todo, set validates, first edit writes an on-disk-only event in", () => {
+  const reg = PM.parseRegistry(JSON.stringify({ events: [{ id: "odd", statuses: { writing: "bogus", qa: "done" } }, null, 7] }));
+  assert.deepStrictEqual(PM.REG_CATEGORIES, ["writing", "art", "implemented", "qa"]);
+  assert.deepStrictEqual(PM.regStatuses(reg, "odd"), { writing: "todo", art: "todo", implemented: "todo", qa: "done" });
+  assert.deepStrictEqual(PM.regStatuses(null, "x"), { writing: "todo", art: "todo", implemented: "todo", qa: "todo" });
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "Writing", "done"), false);
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "writing", "finished"), false);
+  assert.strictEqual(PM.regSetStatus(reg, "odd", "qa", "done"), false);
+  // Unregistered: a no-op value writes nothing; a real change adds the entry.
+  assert.strictEqual(PM.regSetStatus(reg, "intro", "art", "todo"), false);
+  assert.strictEqual(PM.regFind(reg, "intro"), null);
+  assert.strictEqual(PM.regSetStatus(reg, "intro", "art", PM.planCycleStatus("todo")), true);
+  assert.deepStrictEqual(PM.regFind(reg, "intro"), { id: "intro", title: "", notes: "", statuses: { writing: "todo", art: "doing", implemented: "todo", qa: "todo" } });
+  // An entry without a statuses object gets one, keeping what it read as.
+  const bare = PM.parseRegistry('{"events":[{"id":"b","statuses":"x"}]}');
+  assert.strictEqual(PM.regSetStatus(bare, "b", "qa", "na"), true);
+  assert.deepStrictEqual(bare.events[0].statuses, { writing: "todo", art: "todo", implemented: "todo", qa: "na" });
+  // Title / notes.
+  assert.strictEqual(PM.regSetText(reg, "fresh", "title", "  A fresh one "), true);
+  assert.strictEqual(PM.regText(reg, "fresh", "title"), "A fresh one");
+  assert.strictEqual(PM.regSetText(reg, "fresh", "title", "A fresh one"), false);
+  assert.strictEqual(PM.regSetText(reg, "fresh", "notes", "  keep spaces "), true);
+  assert.strictEqual(PM.regText(reg, "fresh", "notes"), "  keep spaces ");
+  assert.strictEqual(PM.regSetText(reg, "fresh", "id", "x"), false);
+  assert.strictEqual(PM.regSetText(reg, "ghost", "title", ""), false);
+  assert.strictEqual(PM.regFind(reg, "ghost"), null);
+});
+
+test("registry: add a bare event (valid, unique id) and remove only a variant-less one", () => {
+  const reg = PM.parseRegistry('{"events":[{"id":"buyer","title":"B"}]}');
+  const r = PM.regAddEvent(reg, " pigeon_heist ", " The pigeon heist ", ["intro"]);
+  assert.strictEqual(r.error, null);
+  assert.deepStrictEqual(r.event, { id: "pigeon_heist", title: "The pigeon heist", notes: "", statuses: { writing: "todo", art: "todo", implemented: "todo", qa: "todo" } });
+  assert.match(PM.regAddEvent(reg, "buyer", "", []).error, /already exists/);
+  assert.match(PM.regAddEvent(reg, "intro", "", ["intro"]).error, /already exists/);
+  for (const bad of ["", "Bad", "1st", "a-b", "a b"]) assert.match(PM.regAddEvent(reg, bad, "", []).error, /lower-case/);
+  assert.strictEqual(reg.events.length, 2);
+  assert.match(PM.regRemoveEvent(reg, "buyer", 2).error, /2 variants/);
+  assert.match(PM.regRemoveEvent(reg, "buyer", 1).error, /1 variant;/);
+  assert.match(PM.regRemoveEvent(reg, "nope", 0).error, /isn't in the registry/);
+  assert.strictEqual(reg.events.length, 2);
+  assert.strictEqual(PM.regRemoveEvent(reg, "buyer", 0).error, null);
+  assert.deepStrictEqual(reg.events.map((e) => e.id), ["pigeon_heist"]);
+});
+
+test("registry: the page reads and writes it only through the version-checked read-modify-write", () => {
+  const uses = html.match(/[^\n]*REGISTRY_PATH[^\n]*/g).filter((l) => !/const REGISTRY_PATH =/.test(l));
+  for (const l of uses) assert(/storage\.read\(REGISTRY_PATH\)|writeFile\(REGISTRY_PATH, serialiseRegistry\(reg\), r \? r\.version : null\)/.test(l), "unexpected REGISTRY_PATH use: " + l.trim());
 });
 
 test("hidden elements stay hidden even when their class sets display (empty-state card showed over loaded boards)", () => {

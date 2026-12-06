@@ -70,6 +70,18 @@ header.top .title { display: grid; gap: 6px; min-width: 0 }
 .ev-file { font: 12px var(--mono); overflow-wrap: anywhere }
 .ev-age { grid-column: 2; font-size: 11.5px; color: var(--muted) }
 .ev-none { font-size: 12px; color: var(--muted); padding: 2px 6px 6px 18px }
+.ev-dots { display: inline-flex; gap: 3px; align-items: center }
+.ev-meta { display: grid; gap: 8px; padding: 0 0 10px 18px }
+.ev-in { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); padding: 6px 8px; font: 13px var(--body); resize: vertical }
+.ev-hint { margin: 0; font-size: 11.5px; color: var(--muted) }
+.ev-del { width: 100% }
+.ev-del:disabled { opacity: .45 }
+.ev-new-box { margin-top: 6px }
+.ev-new-form { display: grid; gap: 6px }
+.ev-new-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.ev-msg { margin: 4px 0 0; font-size: 12px; color: var(--muted) }
+.ev-msg:empty { display: none }
+.ev-err { margin: 6px 0 0; font-size: 12px; color: var(--warn) }
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr) }
   .tree-box { position: static }
@@ -559,6 +571,16 @@ button.qs-flow { width: 100%; border: 0; color: var(--fg); font: inherit; font-s
   <div class="shell">
   <details class="tree-box" id="tree-box" open hidden>
     <summary class="eyebrow" id="tree-sum">Events</summary>
+    <p class="ev-err" id="tree-err" role="alert" hidden></p>
+    <div class="ev-new-box">
+      <button type="button" class="tb" id="ev-new">New event</button>
+      <form id="ev-new-form" class="ev-new-form" hidden>
+        <input type="text" class="ev-in" id="ev-new-id" placeholder="event_id" aria-label="New event id" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <input type="text" class="ev-in" id="ev-new-title" placeholder="Title" aria-label="New event title">
+        <div class="ev-new-acts"><button type="submit" class="qs-btn">Create</button><button type="button" class="qs-btn" id="ev-new-cancel">Cancel</button></div>
+      </form>
+    </div>
+    <p class="ev-msg" id="tree-msg" role="status"></p>
     <nav id="event-tree" aria-label="Events and their variants"></nav>
   </details>
   <div class="shell-main">
@@ -2337,6 +2359,74 @@ function checkOddsBlock(opt, changed, restructure) {
     if (i < 0) return false;
     quest.events.splice(i, 1);
     return true;
+  }
+
+  // Event registry (.scratch/events/registry.json): {events: [{id, title, notes, statuses: {writing, art, implemented, qa}}]},
+  // statuses from PLAN_STATUSES. Edits touch only the fields they name; unknown fields (file-level and per-event) are kept.
+  const REG_CATEGORIES = ["writing", "art", "implemented", "qa"];
+  const REG_TEXT_FIELDS = ["title", "notes"];
+  // Text → registry; missing or blank text → empty registry. Throws when it isn't a JSON object with an events list.
+  function parseRegistry(text) {
+    if (text == null || !String(text).trim()) return { events: [] };
+    const reg = JSON.parse(text);
+    if (!reg || typeof reg !== "object" || Array.isArray(reg)) throw new Error("registry.json is not a JSON object");
+    if (reg.events === undefined) reg.events = [];
+    if (!Array.isArray(reg.events)) throw new Error("registry.json: events is not a list");
+    return reg;
+  }
+  const serialiseRegistry = (reg) => JSON.stringify(reg, null, 2) + "\n";
+  // The entry for `id` (first match), or null.
+  const regFind = (reg, id) => (reg && Array.isArray(reg.events) && reg.events.find((e) => e && typeof e === "object" && e.id === id)) || null;
+  // Each category's status for `id`; a missing or unknown value, or no entry at all, reads "todo".
+  function regStatuses(reg, id) {
+    const s = (regFind(reg, id) || {}).statuses;
+    return Object.fromEntries(REG_CATEGORIES.map((c) => [c, s && typeof s === "object" && PLAN_STATUSES.includes(s[c]) ? s[c] : "todo"]));
+  }
+  // A registry text field of `id` ("" when unset).
+  function regText(reg, id, field) {
+    const v = (regFind(reg, id) || {})[field];
+    return typeof v === "string" ? v : "";
+  }
+  // The entry for `id`, written in (blank title/notes, all todo) when the registry lacks it.
+  function regEnsure(reg, id) {
+    let e = regFind(reg, id);
+    if (!e) { e = { id, title: "", notes: "", statuses: regStatuses(null, id) }; reg.events.push(e); }
+    return e;
+  }
+  // false (nothing written) for an unknown category or status, or when it already reads `value`.
+  function regSetStatus(reg, id, category, value) {
+    if (!REG_CATEGORIES.includes(category) || !PLAN_STATUSES.includes(value)) return false;
+    const before = regStatuses(reg, id);
+    if (before[category] === value) return false;
+    const e = regEnsure(reg, id);
+    if (!e.statuses || typeof e.statuses !== "object" || Array.isArray(e.statuses)) e.statuses = before;
+    e.statuses[category] = value;
+    return true;
+  }
+  // Sets title (trimmed) or notes. false for another field or an unchanged value.
+  function regSetText(reg, id, field, value) {
+    if (!REG_TEXT_FIELDS.includes(field)) return false;
+    value = field === "title" ? String(value ?? "").trim() : String(value ?? "");
+    if (regText(reg, id, field) === value) return false;
+    regEnsure(reg, id)[field] = value;
+    return true;
+  }
+  // A bare event (no variants yet). takenIds: ids already in the event tree (on disk or registered).
+  function regAddEvent(reg, id, title, takenIds) {
+    id = String(id || "").trim();
+    if (!PLAN_ID_RE.test(id)) return { error: "The id needs lower-case letters, digits and _, starting with a letter.", event: null };
+    if (regFind(reg, id) || [...(takenIds || [])].includes(id)) return { error: `${id} already exists.`, event: null };
+    const event = { id, title: String(title || "").trim(), notes: "", statuses: regStatuses(null, id) };
+    reg.events.push(event);
+    return { error: null, event };
+  }
+  // Removes the registry entry of an event with no variants left (variantCount = its variants on disk).
+  function regRemoveEvent(reg, id, variantCount) {
+    if (variantCount > 0) return { error: `${id} still has ${variantCount} variant${variantCount === 1 ? "" : "s"}; delete those first.` };
+    const i = reg.events.indexOf(regFind(reg, id));
+    if (i < 0) return { error: `${id} isn't in the registry.` };
+    reg.events.splice(i, 1);
+    return { error: null };
   }
   /* ---------- End planning model ---------- */
   class StaleError extends Error {
@@ -5568,9 +5658,31 @@ function checkOddsBlock(opt, changed, restructure) {
   }
 
   // Event tree inputs besides `boards`: data/events/ entries with mtimes, each shot board's folder + newest mtime
-  // (by eventId), and the parsed event registry (null = none).
-  let liveEntries = [], shotInfo = new Map(), eventRegistry = null;
+  // (by eventId), and the parsed event registry (null = none or unreadable; registryError then says why).
+  let liveEntries = [], shotInfo = new Map(), eventRegistry = null, registryError = null;
   const REGISTRY_PATH = [".scratch", "events", "registry.json"];
+  async function loadRegistry() {
+    eventRegistry = null; registryError = null;
+    if (!root) return;
+    try { const r = await storage.read(REGISTRY_PATH); eventRegistry = parseRegistry(r && r.text); }
+    catch (e) { registryError = `Can't read .scratch/events/registry.json: ${e && e.message}`; }
+  }
+  // Registry edits, one at a time: re-read the file, apply fn(reg) (false or {error} = nothing to write), write against
+  // the version just read. Resolves to fn's result; rejects on a broken file or a failed/stale write.
+  let registryChain = Promise.resolve();
+  function editRegistry(fn) {
+    const run = registryChain.then(async () => {
+      const r = await storage.read(REGISTRY_PATH);
+      const reg = parseRegistry(r && r.text);
+      const out = fn(reg);
+      if (out === false || (out && out.error)) { if (r) { eventRegistry = parseRegistry(r.text); registryError = null; } return out; }
+      await writeFile(REGISTRY_PATH, serialiseRegistry(reg), r ? r.version : null);
+      eventRegistry = reg; registryError = null;
+      return out;
+    });
+    registryChain = run.catch(() => {});
+    return run;
+  }
   // Newest file mtime anywhere under folder `parts` (null if none known).
   async function newestMtime(parts) {
     let best = null;
@@ -5638,7 +5750,7 @@ function checkOddsBlock(opt, changed, restructure) {
     try { liveEntries = root ? (await listDirEntries(LIVE_EVENTS_DIR)).filter((e) => e.kind === "file" && e.name.endsWith(".json")) : []; }
     catch { liveEntries = []; }
     liveEntries.sort((a, b) => a.name.localeCompare(b.name));
-    eventRegistry = root ? await readJSON(REGISTRY_PATH) : null;
+    await loadRegistry();
     shotInfo = new Map();
     feedback = {};
     judgements = {};
@@ -5795,26 +5907,72 @@ function checkOddsBlock(opt, changed, restructure) {
     const cur = currentId ? eventOf(tree, currentId) : null;
     // Newly selected: unfold its event once; folding it again afterwards sticks.
     if (cur !== treeCur) { treeCur = cur; if (cur) treeOpen.add(cur); }
+    // Rebuilding would drop a title/notes field mid-edit; its blur re-renders.
+    const a = document.activeElement;
+    if (a && $("event-tree").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
     const now = Date.now();
-    const key = JSON.stringify([tree, currentId, [...treeOpen], Math.floor(now / 60000)]);
+    const key = JSON.stringify([tree, currentId, [...treeOpen], Math.floor(now / 60000), eventRegistry, registryError]);
     if (key === treeKey) return;
     treeKey = key;
-    $("tree-box").hidden = tree.length === 0;
+    $("tree-box").hidden = !root;
     $("tree-sum").textContent = `Events (${tree.length})`;
+    $("tree-err").hidden = !registryError;
+    $("tree-err").textContent = registryError || "";
+    cancelStatusHold();
+    if (!tree.length) { $("event-tree").replaceChildren(el("div", { class: "ev-none", text: "No events yet." })); return; }
     $("event-tree").replaceChildren(...tree.map((e) => {
+      const st = regStatuses(eventRegistry, e.id);
       const d = el("details", { class: "ev" + (e.id === cur ? " cur" : ""), "data-event": e.id, open: treeOpen.has(e.id) },
         el("summary", {}, el("span", { class: "ev-id", text: e.id }), el("span", { class: "ev-title", text: e.title }),
           el("span", { class: "ev-badges", "aria-label": e.variants.map((v) => KIND_TEXT[v.kind]).join(", ") || "no variants" },
-            ...e.badges.map((l) => el("span", { class: "ev-badge", text: l })))),
+            ...e.badges.map((l) => el("span", { class: "ev-badge", text: l }))),
+          el("span", { class: "ev-dots", "aria-label": REG_CATEGORIES.map((c) => `${c} ${STATUS_LABEL[st[c]]}`).join(", ") },
+            ...REG_CATEGORIES.map((c) => el("span", { class: "qm-dot " + st[c], title: `${c}: ${STATUS_LABEL[st[c]]}` })))),
         e.variants.length ? el("div", { class: "ev-vars" }, ...e.variants.map((v) => el("button", {
           type: "button", class: "ev-var", "data-value": v.value, "aria-current": String(v.value === currentId),
           title: v.mtime != null ? new Date(v.mtime).toLocaleString() : "" },
           el("span", { class: "ev-kind", text: KIND_TEXT[v.kind] }), el("span", { class: "ev-file", text: v.file }),
           el("span", { class: "ev-age", text: editAge(v.mtime, now) }))))
-          : el("div", { class: "ev-none", text: "No variants on disk yet." }));
+          : el("div", { class: "ev-none", text: "No variants on disk yet." }),
+        eventMeta(e, st));
       d.addEventListener("toggle", () => { if (d.open) treeOpen.add(e.id); else treeOpen.delete(e.id); });
       return d;
     }));
+  }
+  // Status tiles, title, notes and Delete for one event of the tree.
+  function eventMeta(e, st) {
+    const tiles = REG_CATEGORIES.map((cat) => statusTile(cat, st[cat],
+      () => registryEdit((reg) => regSetStatus(reg, e.id, cat, planCycleStatus(regStatuses(reg, e.id)[cat]))),
+      () => openStatusPicker(`${cat} · ${e.id}`, regStatuses(eventRegistry, e.id)[cat], (s) => registryEdit((reg) => regSetStatus(reg, e.id, cat, s)))));
+    const text = (field, node) => {
+      node.addEventListener("change", () => registryEdit((reg) => regSetText(reg, e.id, field, node.value)));
+      node.addEventListener("blur", () => setTimeout(renderPicker));
+      return node;
+    };
+    const title = text("title", el("input", { type: "text", class: "ev-in", value: regText(eventRegistry, e.id, "title"), "aria-label": `${e.id} title`, placeholder: "Title" }));
+    const notes = text("notes", el("textarea", { class: "ev-in", rows: "3", "aria-label": `${e.id} notes`, placeholder: "Notes", text: regText(eventRegistry, e.id, "notes") }));
+    const n = e.variants.length;
+    const del = el("button", { type: "button", class: "qs-btn danger ev-del", disabled: n > 0 || !e.registered,
+      title: n ? "Delete its variants first" : "Remove this event from the registry", text: "Delete event" });
+    del.addEventListener("click", () => {
+      if (!confirm(`Delete event ${e.id} from the registry? Its title, notes and statuses go with it.`)) return;
+      const now = currentTree().find((x) => x.id === e.id);
+      registryEdit((reg) => regRemoveEvent(reg, e.id, now ? now.variants.length : 0), `Deleted ${e.id}.`);
+    });
+    return el("div", { class: "ev-meta" }, el("div", { class: "qs-tiles" }, ...tiles), title, notes,
+      n ? el("p", { class: "ev-hint", text: "Delete event: delete its variants first." }) : null, del);
+  }
+  // Runs a registry edit, shows its error (if any) or `okMsg` under the tree, and re-renders the tree.
+  // true when it was written (or had nothing to change).
+  async function registryEdit(fn, okMsg) {
+    let msg = "", ok = false;
+    try {
+      const out = await editRegistry(fn);
+      if (out && out.error) msg = out.error; else { ok = true; if (out !== false && okMsg) msg = okMsg; }
+    } catch (err) { msg = err && err.stale ? "registry.json changed elsewhere at the same moment; try again." : `Couldn't save registry.json: ${err && err.message}`; }
+    $("tree-msg").textContent = msg;
+    renderPicker();
+    return ok;
   }
 
   // ---- proposal rendering (mechanics as short readable lines) ---------------
@@ -8498,6 +8656,18 @@ function checkOddsBlock(opt, changed, restructure) {
       renderEditBar("Couldn't open live event: " + (e && e.message));
     }
   }
+  // New event: a bare registry entry (id + title, no variants).
+  $("ev-new").addEventListener("click", () => { $("ev-new-form").hidden = false; $("ev-new").hidden = true; $("ev-new-id").focus(); });
+  const closeNewEvent = () => { $("ev-new-form").hidden = true; $("ev-new").hidden = false; $("ev-new-form").reset(); };
+  $("ev-new-cancel").addEventListener("click", closeNewEvent);
+  $("ev-new-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = $("ev-new-id").value.trim(), title = $("ev-new-title").value;
+    const taken = currentTree().map((x) => x.id);
+    if (!(await registryEdit((reg) => regAddEvent(reg, id, title, taken), `Created ${id}.`))) return;
+    closeNewEvent();
+    treeOpen.add(id); treeKey = ""; renderPicker();
+  });
   // Clicking a variant in the event tree opens it: a live file via openLiveEvent (in memory), anything else via selectBoard.
   $("event-tree").addEventListener("click", (e) => {
     const btn = e.target.closest(".ev-var");
@@ -9095,20 +9265,9 @@ function checkOddsBlock(opt, changed, restructure) {
       el("span", { class: "qs-mech-d", text: quest.mechanics === "hardcoded" ? `objective ${quest.objective} · read-only in the planner`
         : quest.mechanics === "data" ? "lives in game data · read-only in the planner" : "no mechanics yet" }));
 
-    const tiles = plan.categories.map((cat) => {
-      const tile = el("button", { type: "button", class: "qs-status", "aria-label": `${cat}: ${STATUS_LABEL[quest.statuses[cat]]}. Tap to cycle, hold to pick` },
-        el("span", { class: "qs-cat", text: cat }),
-        el("span", { class: "qs-val" }, el("span", { class: "qm-dot " + quest.statuses[cat] }), STATUS_LABEL[quest.statuses[cat]]));      let timer = null, held = false;
-      const stop = () => { clearTimeout(timer); timer = null; };
-      tile.addEventListener("pointerdown", () => { held = false; stop(); timer = setTimeout(() => { held = true; timer = null; openStatusPicker(entry, quest, cat); }, LONG_PRESS_MS); });
-      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) tile.addEventListener(ev, stop);
-      tile.addEventListener("contextmenu", (e) => e.preventDefault());
-      tile.addEventListener("click", () => {
-        if (held) { held = false; return; }
-        setStatus(entry, quest, cat, planCycleStatus(quest.statuses[cat]));
-      });
-      return tile;
-    });
+    const tiles = plan.categories.map((cat) => statusTile(cat, quest.statuses[cat],
+      () => setStatus(entry, quest, cat, planCycleStatus(quest.statuses[cat])),
+      () => openStatusPicker(`${cat} · ${quest.title}`, quest.statuses[cat], (s) => setStatus(entry, quest, cat, s))));
 
     const draftIds = draftEventIds();
     if (planSyncSeen(plan, new Set(liveEvents), draftIds)) queuePlanSave(entry, `${plan.name} · event states resolved`);
@@ -9362,18 +9521,39 @@ function checkOddsBlock(opt, changed, restructure) {
     queuePlanSave(entry, `${quest.title} · ${cat} set to ${value}`);
     rerender();
   }
-  function openStatusPicker(entry, quest, cat) {
+  // Status picker dialog: onPick(status) runs only for a status other than `current`.
+  function openStatusPicker(caption, current, onPick) {
     const dlg = $("q-pick");
     const opts = PLAN_STATUSES.map((s) => {
-      const b = el("button", { type: "button", class: "qs-opt" + (quest.statuses[cat] === s ? " on" : "") },
+      const b = el("button", { type: "button", class: "qs-opt" + (current === s ? " on" : "") },
         el("span", { class: "qm-dot " + s }), STATUS_LABEL[s]);
-      b.addEventListener("click", () => { dlg.close(); if (s !== quest.statuses[cat]) setStatus(entry, quest, cat, s); });
+      b.addEventListener("click", () => { dlg.close(); if (s !== current) onPick(s); });
       return b;
     });
     const cancel = el("button", { type: "button", class: "q-btn", text: "Cancel" });
     cancel.addEventListener("click", () => dlg.close());
-    dlg.replaceChildren(el("p", { class: "qs-cap", text: `${cat} · ${quest.title}` }), el("div", { class: "qs-opts" }, ...opts), el("div", { class: "q-actions" }, cancel));
+    dlg.replaceChildren(el("p", { class: "qs-cap", text: caption }), el("div", { class: "qs-opts" }, ...opts), el("div", { class: "q-actions" }, cancel));
     dlg.showModal();
+  }
+  // A status tile: tap runs onCycle, a LONG_PRESS_MS hold runs onPick. One hold timer for every tile, so a tile
+  // rebuilt mid-press (cancelStatusHold) can't fire its picker on a plain tap.
+  let holdTimer = null, holdFired = false;
+  const cancelStatusHold = () => { clearTimeout(holdTimer); holdTimer = null; };
+  function statusTile(cat, value, onCycle, onPick) {
+    const tile = el("button", { type: "button", class: "qs-status", "aria-label": `${cat}: ${STATUS_LABEL[value]}. Tap to cycle, hold to pick` },
+      el("span", { class: "qs-cat", text: cat }),
+      el("span", { class: "qs-val" }, el("span", { class: "qm-dot " + value }), STATUS_LABEL[value]));
+    tile.addEventListener("pointerdown", () => {
+      holdFired = false; cancelStatusHold();
+      holdTimer = setTimeout(() => { holdFired = true; holdTimer = null; if (tile.isConnected) onPick(); }, LONG_PRESS_MS);
+    });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) tile.addEventListener(ev, cancelStatusHold);
+    tile.addEventListener("contextmenu", (e) => e.preventDefault());
+    tile.addEventListener("click", () => {
+      if (holdFired) { holdFired = false; return; }
+      onCycle();
+    });
+    return tile;
   }
   // Dragging the grab strip down past SWIPE_PX closes the sheet; the sheet follows the finger meanwhile.
   const SWIPE_PX = 80;
