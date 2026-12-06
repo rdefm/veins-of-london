@@ -65,6 +65,9 @@ header.top .title { display: grid; gap: 6px; min-width: 0 }
 .ev-vars { display: grid; gap: 1px; padding: 0 0 6px 18px }
 .ev-var { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px; color: var(--fg); cursor: pointer; min-height: 32px }
 .ev-var:hover { background: var(--sunk) }
+.ev-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; align-items: start }
+.ev-var-del { background: none; border: 1px solid transparent; border-radius: 6px; min-width: 32px; min-height: 32px; cursor: pointer; opacity: .55 }
+.ev-var-del:hover, .ev-var-del:focus-visible { opacity: 1; border-color: var(--line); background: var(--sunk) }
 .ev-var[aria-current="true"] { border-color: var(--accent); background: var(--sunk) }
 .ev-kind { font: 700 10px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--accent) }
 .ev-file { font: 12px var(--mono); overflow-wrap: anywhere }
@@ -4399,7 +4402,7 @@ function checkOddsBlock(opt, changed, restructure) {
   //   live = [{name, mtime}] of data/events/ (non-.json skipped) → kind "live", id = file stem
   //   proposals = proposal boards (+ mtime); a draft with `_liveSource` → "draft" under the source's stem, else
   //     "proposal" under draft.id (an unparseable one under its file stem); in-memory live boards are skipped
-  //   shotBoards = [{eventId, folder, mtime}] → "storyboard" under eventId
+  //   shotBoards = [{eventId, folder, mtime}] → "storyboard" under eventId (the variant also carries `folder`)
   //   registry = .scratch/events/registry.json parsed ({events: [{id, title}]}), null = empty
   // → [{id, title, registered, badges, lastEdit, variants: [{kind, value, file, mtime}]}] sorted by id; value is
   // what selecting the variant opens (a board eventId or LIVE_PREFIX + file). Variants go P S L D, then file name.
@@ -4427,7 +4430,10 @@ function checkOddsBlock(opt, changed, restructure) {
       const id = src ? fileStem(src) : p.draft && typeof p.draft.id === "string" && p.draft.id ? p.draft.id : fileStem(p.file);
       add(id, src ? "draft" : "proposal", p.eventId, p.file, p.mtime);
     }
-    for (const b of shotBoards) add(b.eventId, "storyboard", b.eventId, `${b.folder}/board.json`, b.mtime);
+    for (const b of shotBoards) {
+      add(b.eventId, "storyboard", b.eventId, `${b.folder}/board.json`, b.mtime);
+      ev(b.eventId).variants.at(-1).folder = b.folder;
+    }
     const rank = Object.fromEntries(VARIANT_KINDS.map(([k], i) => [k, i]));
     for (const e of events.values()) {
       e.variants.sort((a, b) => rank[a.kind] - rank[b.kind] || a.file.localeCompare(b.file));
@@ -4450,6 +4456,19 @@ function checkOddsBlock(opt, changed, restructure) {
     if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
     if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`;
     return new Date(mtime).toISOString().slice(0, 10);
+  }
+  // What deleting tree variant `v` removes: [{path, folder}] with repo-relative paths. A proposal / draft of live
+  // is its .md file; a storyboard its whole board folder under boardsDir (uploads in assets/reference-plates/
+  // stay); live its data/events/ JSON only (card art in assets/events/ stays).
+  function variantDeletePaths(v, boardsDir) {
+    const name = String((v.kind === "storyboard" ? v.folder : v.file) ?? "");
+    if (!name || name === "." || name === ".." || /[/\\]/.test(name)) throw new Error(`bad ${v.kind} variant file ${v.file}`);
+    switch (v.kind) {
+      case "proposal": case "draft": return [{ path: [...PROPOSALS_DIR, name].join("/"), folder: false }];
+      case "storyboard": return [{ path: [...boardsDir, name].join("/"), folder: true }];
+      case "live": return [{ path: [...LIVE_EVENTS_DIR, name].join("/"), folder: false }];
+      default: throw new Error(`unknown variant kind ${v.kind}`);
+    }
   }
   // Opening live event `file`: its existing working copy ({ existing: proposal file }) or a fresh import ({ made }).
   // files: [{name, md}] of the proposals folder; taken: its file names.
@@ -5928,11 +5947,12 @@ function checkOddsBlock(opt, changed, restructure) {
             ...e.badges.map((l) => el("span", { class: "ev-badge", text: l }))),
           el("span", { class: "ev-dots", "aria-label": REG_CATEGORIES.map((c) => `${c} ${STATUS_LABEL[st[c]]}`).join(", ") },
             ...REG_CATEGORIES.map((c) => el("span", { class: "qm-dot " + st[c], title: `${c}: ${STATUS_LABEL[st[c]]}` })))),
-        e.variants.length ? el("div", { class: "ev-vars" }, ...e.variants.map((v) => el("button", {
+        e.variants.length ? el("div", { class: "ev-vars" }, ...e.variants.map((v) => el("div", { class: "ev-row" }, el("button", {
           type: "button", class: "ev-var", "data-value": v.value, "aria-current": String(v.value === currentId),
           title: v.mtime != null ? new Date(v.mtime).toLocaleString() : "" },
           el("span", { class: "ev-kind", text: KIND_TEXT[v.kind] }), el("span", { class: "ev-file", text: v.file }),
-          el("span", { class: "ev-age", text: editAge(v.mtime, now) }))))
+          el("span", { class: "ev-age", text: editAge(v.mtime, now) })),
+          deleteVariantButton(v))))
           : el("div", { class: "ev-none", text: "No variants on disk yet." }),
         eventMeta(e, st));
       d.addEventListener("toggle", () => { if (d.open) treeOpen.add(e.id); else treeOpen.delete(e.id); });
@@ -5961,6 +5981,34 @@ function checkOddsBlock(opt, changed, restructure) {
     });
     return el("div", { class: "ev-meta" }, el("div", { class: "qs-tiles" }, ...tiles), title, notes,
       n ? el("p", { class: "ev-hint", text: "Delete event: delete its variants first." }) : null, del);
+  }
+  // The in-memory board a tree variant opens, or null.
+  const variantBoard = (v) => boards.find((b) => b.eventId === v.value
+    && (v.kind === "storyboard" ? b.kind !== "proposal" : v.kind === "live" ? !!b.liveOnly : b.kind === "proposal" && !b.liveOnly)) || null;
+  // The 🗑 control on one variant line of the tree.
+  function deleteVariantButton(v) {
+    const btn = el("button", { type: "button", class: "ev-var-del", title: `Delete this ${KIND_TEXT[v.kind]}`, "aria-label": `Delete ${KIND_TEXT[v.kind]} ${v.file}`, text: "🗑" });
+    btn.addEventListener("click", () => deleteVariant(v));
+    return btn;
+  }
+  // Hard-deletes a variant's files (git is the undo) after a confirm listing them; the event itself stays.
+  async function deleteVariant(v) {
+    let paths;
+    try { paths = variantDeletePaths(v, BOARDS_DIR); } catch (err) { $("tree-msg").textContent = `Can't delete: ${err.message}`; return; }
+    const b = variantBoard(v);
+    const unsaved = b && isDirty(b) ? `⚠ ${v.file} has unsaved edits; they will be lost.\n\n` : "";
+    const list = paths.map((p) => `  ${p.path}${p.folder ? "/  (folder and everything in it)" : ""}`).join("\n");
+    if (!confirm(`${unsaved}Delete this ${KIND_TEXT[v.kind]}? This removes:\n\n${list}\n\nGit is the only undo.`)) return;
+    let msg;
+    try {
+      for (const p of paths) await (p.folder ? needStorage().removeFolder(p.path) : needStorage().remove(p.path));
+      msg = `Deleted ${paths.map((p) => p.path).join(", ")}.`;
+      // Its in-memory copy goes too, so loadAll neither keeps unsaved edits nor reopens it; the view falls back.
+      if (b) { boards = boards.filter((x) => x !== b); undoLog = undoLog.filter((x) => x !== b); }
+      if (v.value === currentId) currentId = null;
+    } catch (err) { msg = `Couldn't delete: ${err && err.message}`; }
+    await loadAll();
+    $("tree-msg").textContent = msg;
   }
   // Runs a registry edit, shows its error (if any) or `okMsg` under the tree, and re-renders the tree.
   // true when it was written (or had nothing to change).

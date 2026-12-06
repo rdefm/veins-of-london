@@ -30,7 +30,7 @@ const {
   cardImageName, freeImageName, freeResultImageName, setCardImage, eventImageDir, SHOT_FIELDS, serialiseBoard, setShotField, shotFieldText, addShot, deleteShot, PLATE_FIELDS, plateUsedBy, addPlate, deletePlate, setPlateField, setShotCards, setCardShot, newShotBoard,
   LIVE_EVENTS_DIR, proposalFileName, importBoard, blankBoard, duplicateBoard, boardCardLabel, promoteDraft, serialiseEvent,
   promoteForWrite, promoteSummary, shotBoardFor, boardCut, shotOnPath, workingCopyFor, liveHash, liveDrifted,
-  eventTree, eventOf, editAge, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate,
+  eventTree, eventOf, editAge, variantDeletePaths, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate,
   OBS_ORES, obsIds, effectiveObservation, setCardObserve, addObservation, renameObservation, observationUses, deleteObservation, addObservationBlock, deleteObservationBlock, setObservationMiss, addObservationTier, deleteObservationTier, setObservationTier,
   parseItemCatalogue, itemChoices, optionTags, autoOfferItems, setExcludeItem, setOptionTag, conditionCells, optionMechanicsRows, setMechItemControl,
   itemEffectKind, setItemEffectKind, setEffectTag, setNextCheck, nonAlertEffects, alertMode, setAlertMode, setAlertCover, addAlertOp, removeAlertOp, alertWarnings, coverItems, setCoverText, setAlertEffects, setOtherEffects, setRaidEffects, newRaidOp, setRaidDepth, setGuardCount, nonManagedEffects, isRaidOp, securityCond, securityRead, setSecurityGate, siteWarnings, isFightOp, parseEnemyCatalogue, newFightOp, addFightGroup, removeFightGroup, setFightGroupSource, setFightGroupCount, setFightGroupLevel, setFightKitMode, setFightItem, setFightDest, setFightEffects, fightWarnings, draftHasSite, fightDests, siteScan,
@@ -48,7 +48,7 @@ const {
     " cardImageName, freeImageName, freeResultImageName, setCardImage, eventImageDir, SHOT_FIELDS, serialiseBoard, setShotField, shotFieldText, addShot, deleteShot, PLATE_FIELDS, plateUsedBy, addPlate, deletePlate, setPlateField, setShotCards, setCardShot, newShotBoard," +
     " LIVE_EVENTS_DIR, proposalFileName, importBoard, blankBoard, duplicateBoard, boardCardLabel, promoteDraft, serialiseEvent," +
     " promoteForWrite, promoteSummary, shotBoardFor, boardCut, shotOnPath, workingCopyFor, liveHash, liveDrifted," +
-    " eventTree, eventOf, editAge, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate, OBS_ORES, obsIds, effectiveObservation, setCardObserve, addObservation, renameObservation, observationUses, deleteObservation, addObservationBlock, deleteObservationBlock, setObservationMiss, addObservationTier, deleteObservationTier, setObservationTier," +
+    " eventTree, eventOf, editAge, variantDeletePaths, openOrImport, liveBoard, importMd, lintEvent, lintDraft, nothingFires, inboundRefs, inboundWarnings, promoteGate, OBS_ORES, obsIds, effectiveObservation, setCardObserve, addObservation, renameObservation, observationUses, deleteObservation, addObservationBlock, deleteObservationBlock, setObservationMiss, addObservationTier, deleteObservationTier, setObservationTier," +
     " pickEntries, setPickOn, setPickObservation, setPickReason, addPickOre, deletePickOre, addPickTier, deletePickTier, setPickAtLeast, allLinks, obsLevels, pickQualifying, observedHolds };"
 )();
 
@@ -520,7 +520,7 @@ test("writableProposal: only .scratch/writing-revamp, never data/events", () => 
   assert.strictEqual(writableProposal([".scratch", "writing-revamp", "..", "..", "data", "events"]), false);
 });
 
-test("data/events is named once, read by import, and written only by Promote after a confirm", () => {
+test("data/events is named once, read by import, written only by Promote and deleted only by Delete variant, each after a confirm", () => {
   const named = html.match(/\[\s*["']data["']\s*,\s*["']events["']/g) || [];
   assert.strictEqual(named.length, 1, "data/events dir path named outside LIVE_EVENTS_DIR");
   assert.deepStrictEqual(LIVE_EVENTS_DIR, ["data", "events"]);
@@ -531,8 +531,14 @@ test("data/events is named once, read by import, and written only by Promote aft
   const uses = rest.match(/[^\n]*LIVE_EVENTS_DIR[^\n]*/g).filter((l) => !/const LIVE_EVENTS_DIR =/.test(l));
   for (const l of uses) {
     assert(!/writeFile|create:\s*true|LIVE_EVENTS_DIR\s*,\s*true/.test(l), "LIVE_EVENTS_DIR used for writing: " + l.trim());
-    assert(/fileNames\(LIVE_EVENTS_DIR,|readText\(\[\.\.\.LIVE_EVENTS_DIR,|listDirEntries\(LIVE_EVENTS_DIR\)/.test(l), "unexpected LIVE_EVENTS_DIR use: " + l.trim());
+    assert(/fileNames\(LIVE_EVENTS_DIR,|readText\(\[\.\.\.LIVE_EVENTS_DIR,|listDirEntries\(LIVE_EVENTS_DIR\)|case "live": return \[\{ path: \[\.\.\.LIVE_EVENTS_DIR, \w+\]\.join\("\/"\)/.test(l), "unexpected LIVE_EVENTS_DIR use: " + l.trim());
   }
+  // The only caller of variantDeletePaths removes after a confirm.
+  assert.strictEqual((html.match(/variantDeletePaths\(/g) || []).length, 2, "variantDeletePaths defined and called once");
+  const ds = html.indexOf("async function deleteVariant("), de = html.indexOf("\n  }\n", ds);
+  assert(ds !== -1 && de !== -1, "deleteVariant not found");
+  const del = html.slice(ds, de);
+  assert(del.indexOf("variantDeletePaths(") < del.indexOf("confirm(") && del.indexOf("confirm(") < del.indexOf(".remove("), "delete removes only after a confirm");
   assert.strictEqual((promote.match(/writeFile\(\[\.\.\.LIVE_EVENTS_DIR,/g) || []).length, 1, "promoteBoard writes the live event once");
   assert(promote.indexOf("confirm(") !== -1 && promote.indexOf("confirm(") < promote.indexOf("writeFile("), "promote writes only after a confirm");
   assert(!/create:\s*true/.test(promote), "promote never creates directories");
@@ -848,6 +854,27 @@ test("eventOf: the event id a picker selection belongs to", () => {
   assert.strictEqual(eventOf(tree, "live:intro.json"), "intro");
   assert.strictEqual(eventOf(tree, "buyer"), "buyer");
   assert.strictEqual(eventOf(tree, "proposal:nope.md"), null);
+});
+
+test("variantDeletePaths: proposal/draft = .md file, storyboard = board folder only, live = event JSON only", () => {
+  const text = JSON.stringify({ id: "intro", cards: [{ type: "narration", text: "Hi." }] });
+  const draft = importBoard("intro.json", text, []);
+  const dp = parseProposal(draft.file, draft.md);
+  const pp = parseProposal("b-proposal.md", blankBoard("buyer", [], []).md);
+  const tree = eventTree([{ name: "intro.json", mtime: 1 }], [dp, pp], [{ eventId: "buyer", folder: "buyer-art", mtime: 1 }], null);
+  const paths = Object.fromEntries(tree.flatMap((e) => e.variants).map((v) => [v.kind, variantDeletePaths(v, [".scratch", "event-art"])]));
+  assert.deepStrictEqual(paths, {
+    proposal: [{ path: ".scratch/writing-revamp/b-proposal.md", folder: false }],
+    draft: [{ path: `.scratch/writing-revamp/${draft.file}`, folder: false }],
+    storyboard: [{ path: ".scratch/event-art/buyer-art", folder: true }],
+    live: [{ path: "data/events/intro.json", folder: false }],
+  });
+  // Never assets: no card art, no reference plates.
+  assert(!Object.values(paths).flat().some((p) => p.path.startsWith("assets/")));
+  // A file name that would escape its folder is refused.
+  for (const v of [{ kind: "live", file: "../x.json" }, { kind: "storyboard", folder: "" }, { kind: "proposal", file: "" }, { kind: "storyboard", folder: ".." }, { kind: "storyboard", folder: "a/b" }])
+    assert.throws(() => variantDeletePaths(v, [".scratch", "event-art"]));
+  assert.throws(() => variantDeletePaths({ kind: "nope", file: "x" }, []), /unknown variant kind/);
 });
 
 test("editAge: short relative last-edit text", () => {
