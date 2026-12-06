@@ -56,8 +56,8 @@ func new_game_state() -> Dictionary:
 		"mapEvents": { "queue": [], "playing": false, "pacingMode": MapEvents.DEFAULT_PACING_MODE },
 		# selectedContactId drills into one conversation, set only via
 		# PhoneNav.select_conversation() (always a real id), same way
-		# selectedAxis drills into a Ticker axis. revealFromIndex is that
-		# function's staged-reveal handoff; null = unopened. bizbriefView is
+		# selectedAxis drills into a Ticker axis. revealFromIndex is the open
+		# thread's "shown up to" index (PhoneNav.mark_thread_seen()); null = unopened. bizbriefView is
 		# BizBrief's open sub-view (PhoneNav.open_short_pay()), null = tabs.
 			# moveBookTarget is { owner, move } for the Profile Move Book to
 			# open expanded (PhoneNav.open_move_book()), consumed on build.

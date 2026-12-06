@@ -164,6 +164,50 @@ second line")
 		viewport.free()
 	)
 
+	# Live tree: the staged reveal only runs inside one. A reply rebuilds the
+	# open thread; its answer waits behind typing dots, and the state's reveal
+	# point moves past both so no later build replays them.
+	await run_case("a_reply_reveals_once_then_rebuilds_and_reloads_render_it_instantly", func():
+		var tree := Engine.get_main_loop() as SceneTree
+		await tree.process_frame
+
+		GameState.reset()
+		Messages.append("des", "them", "Old.")
+		PhoneNav.select_conversation("des")
+		var viewport := Control.new()
+		viewport.size = Vector2(390, 844)
+		tree.root.add_child(viewport)
+		var phone := PhoneScreen.new()
+		viewport.add_child(phone)
+		await tree.process_frame
+
+		Messages.append("des", "player", "Reply.")
+		Messages.append("des", "them", "Answer.")
+		EventBus.flush_now()
+		await tree.process_frame
+		assert_true(phone.find_child("TypingDots", true, false) != null, "the answer waits behind typing dots within the visit")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 3, "the reveal point covers the reply and the answer")
+		phone.free()
+
+		phone = PhoneScreen.new()
+		viewport.add_child(phone)
+		await tree.process_frame
+		assert_true(phone.find_child("TypingDots", true, false) == null, "a fresh phone screen plays no typing dots")
+		var texts := NodeQuery.label_texts(phone)
+		assert_true(texts.has("Reply.") and texts.has("Answer."), "already-shown messages render at once")
+		phone.free()
+
+		var parsed: Dictionary = JSON.parse_string(JSON.stringify(SaveManager._saveable_state()))
+		assert_true(SaveManager._load_save_dict(parsed)["ok"])
+		assert_eq(GameState.state["phoneNav"]["selectedContactId"], "des", "sanity: the save was mid-conversation")
+		phone = PhoneScreen.new()
+		viewport.add_child(phone)
+		await tree.process_frame
+		assert_true(phone.find_child("TypingDots", true, false) == null, "a loaded save replays nothing already shown")
+		assert_true(NodeQuery.label_texts(phone).has("Answer."), "the answer renders at once after load")
+		viewport.free()
+	)
+
 	# 83-contacts-archie-james-sms-port: Archie/James aren't Collective doors
 	# -- their conversation action bar must not fall through to the generic
 	# build_trade_action() (the Collective faction lane). Archie keeps his

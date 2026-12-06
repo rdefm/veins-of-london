@@ -75,6 +75,36 @@ static func select_conversation(contact_id: String) -> void:
 	EventBus.mark_changed()
 
 
+# Where the open thread's staged reveal starts: messages before it were
+# already shown. Unset (no select_conversation) means all shown.
+static func reveal_from(contact_id: String) -> int:
+	var thread: Array = GameState.state["messages"].get(contact_id, [])
+	var seen: Variant = GameState.state["phoneNav"].get("revealFromIndex")
+	return thread.size() if seen == null else clampi(int(seen), 0, thread.size())
+
+
+# The open thread's messages as of now count as shown: revealFromIndex moves
+# to the thread's end and the thread reads as read, so no later build,
+# reload or inbox reopen replays them. No state_changed, since the Messages
+# app calls it while building, as it starts revealing the new messages.
+static func mark_thread_seen(contact_id: String) -> void:
+	var thread: Array = GameState.state["messages"].get(contact_id, [])
+	GameState.state["phoneNav"]["revealFromIndex"] = thread.size()
+	for msg in thread:
+		msg["read"] = true
+
+
+# Pulls the open thread's reveal point back inside its thread, for a kept
+# phoneNav over a restored, shorter thread (Rewind): every message still
+# there was shown, and the next one to arrive reveals in stages.
+static func clamp_reveal_point() -> void:
+	var nav: Dictionary = GameState.state["phoneNav"]
+	if nav["selectedContactId"] == null or nav.get("revealFromIndex") == null:
+		return
+	var thread: Array = GameState.state["messages"].get(nav["selectedContactId"], [])
+	nav["revealFromIndex"] = mini(int(nav["revealFromIndex"]), thread.size())
+
+
 static func back_to_messages() -> void:
 	GameState.state["phoneNav"]["app"] = "messages"
 	GameState.state["phoneNav"]["selectedContactId"] = null

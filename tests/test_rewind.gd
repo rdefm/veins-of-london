@@ -93,6 +93,23 @@ func run() -> void:
 		assert_true(Rewind.has_block_start(), "can rewind to the same block again")
 	)
 
+	run_case("block_rewind_pulls_an_open_threads_reveal_point_inside_the_restored_thread", func():
+		GameState.reset()
+		Crafting.inventory_add("rewind", 1, 2)
+		Messages.append("des", "them", "Old.")
+		Messages.mark_read("des")
+		TimeSystem.advance_time_block()
+		PhoneNav.select_conversation("des")
+		Messages.append("des", "player", "Reply.")
+		Messages.append("des", "them", "Answer.")
+		PhoneNav.mark_thread_seen("des")
+		assert_true(Rewind.rewind_to_block_start()["ok"], "rewound")
+		assert_eq(GameState.state["phoneNav"]["selectedContactId"], "des", "sanity: the thread stays open")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 1, "the reveal point sits at the restored thread's end")
+		Messages.append("des", "them", "After.")
+		assert_eq(PhoneNav.reveal_from("des"), 1, "a message arriving after the rewind is revealed")
+	)
+
 	run_case("block_rewind_restores_the_muscle_roster_exactly", func():
 		GameState.reset()
 		Crafting.inventory_add("rewind", 1, 2)

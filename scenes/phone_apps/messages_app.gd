@@ -1,7 +1,8 @@
 # Conversation index and single-conversation view. Detail mounts its own full-height root on the shell
 # (the shared scroll body is hidden) so the action bar sits below a
-# scrolling thread; messages unread when the conversation was opened are
-# revealed one bubble at a time; an incoming reply to a player message sent
+# scrolling thread; messages past state.phoneNav.revealFromIndex are
+# revealed one bubble at a time, and PhoneNav.mark_thread_seen moves that
+# point on so they never replay; an incoming reply to a player message sent
 # in the same pass waits behind a three-dot typing bubble (ui-vision.md §10
 # Messages row) that a tap on the thread skips (Messages.shows_typing).
 # The thread is set in Inter so it reads as its own app.
@@ -17,7 +18,6 @@ const _TYPING_DOT_PULSE := 0.25
 const _TYPING_DOT_DIM := 0.3
 const _TAP_SLOP := 12.0
 
-var _reveal_from_index: Dictionary = {}
 var _conversation_root: Control = null
 var _bold: FontVariation = null
 var _skip_wait := false
@@ -29,9 +29,6 @@ func build(content: VBoxContainer) -> void:
 	if contact_id == null:
 		_build_index(content)
 		return
-	if not _reveal_from_index.has(contact_id):
-		var reveal_from_index = GameState.state["phoneNav"].get("revealFromIndex")
-		_reveal_from_index[contact_id] = reveal_from_index if reveal_from_index != null else 0
 	_build_conversation(content, contact_id)
 
 
@@ -187,7 +184,8 @@ func _build_conversation(content: VBoxContainer, contact_id: String) -> void:
 	margin.add_child(box)
 
 	var thread: Array = GameState.state["messages"].get(contact_id, [])
-	var reveal_from: int = mini(_reveal_from_index.get(contact_id, thread.size()), thread.size())
+	# Everything before the reveal point renders at once; only what follows is revealed.
+	var reveal_from := PhoneNav.reveal_from(contact_id)
 	for i in range(reveal_from):
 		box.add_child(_bubble(thread[i]["text"], thread[i]["from"] == "player"))
 
@@ -195,7 +193,7 @@ func _build_conversation(content: VBoxContainer, contact_id: String) -> void:
 	ContactCards.apply_phone_os_chrome(_conversation_root)
 
 	if reveal_from < thread.size():
-		_reveal_from_index[contact_id] = thread.size()
+		PhoneNav.mark_thread_seen(contact_id)
 		if shell.is_inside_tree():
 			_reveal_remaining(box, thread, reveal_from)
 		else:

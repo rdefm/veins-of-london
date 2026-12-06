@@ -25,8 +25,12 @@ static func append(contact_id: String, from: String, text: String) -> void:
 		# incoming ("them") messages ever carry the unread dot.
 		"read": from == "player",
 	})
+	var nav: Dictionary = GameState.state["phoneNav"]
 	while thread.size() > CAP:
 		thread.remove_at(0)
+		# The open thread's reveal point indexes this array, so it shifts too.
+		if nav["selectedContactId"] == contact_id and nav.get("revealFromIndex") != null:
+			nav["revealFromIndex"] = maxi(int(nav["revealFromIndex"]) - 1, 0)
 	EventBus.mark_changed()
 
 

@@ -85,6 +85,51 @@ func run() -> void:
 		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 1, "nothing unread -- the whole thread renders instantly")
 	)
 
+	run_case("mark_thread_seen_moves_the_reveal_point_past_a_reply_and_its_answer", func():
+		GameState.reset()
+		Messages.append("des", "them", "Old.")
+		Messages.mark_read("des")
+		PhoneNav.select_conversation("des")
+		Messages.append("des", "player", "Reply.")
+		Messages.append("des", "them", "Answer.")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 1, "sanity: the reply and answer are still to be shown")
+
+		PhoneNav.mark_thread_seen("des")
+
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 3, "the reveal point covers the reply and the answer")
+		assert_true(not Messages.has_unread("des"), "shown messages read as read")
+		PhoneNav.back_to_messages()
+		PhoneNav.select_conversation("des")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 3, "reopening from the inbox reveals nothing already shown")
+	)
+
+	run_case("reopening_from_the_inbox_reveals_only_messages_that_arrived_since", func():
+		GameState.reset()
+		Messages.append("des", "them", "Old.")
+		PhoneNav.select_conversation("des")
+		PhoneNav.mark_thread_seen("des")
+		PhoneNav.back_to_messages()
+		Messages.append("des", "them", "New.")
+
+		PhoneNav.select_conversation("des")
+
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 1, "only the new message is revealed")
+	)
+
+	run_case("a_capped_thread_shifts_its_reveal_point_with_the_evicted_messages", func():
+		GameState.reset()
+		for i in range(Messages.CAP):
+			Messages.append("des", "them", "M%d" % i)
+		PhoneNav.select_conversation("des")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], 0)
+		PhoneNav.mark_thread_seen("des")
+		Messages.append("des", "player", "Reply.")
+		Messages.append("des", "them", "Answer.")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], Messages.CAP - 2, "the reply and answer still sit past the reveal point")
+		Messages.append("james", "them", "Elsewhere.")
+		assert_eq(GameState.state["phoneNav"]["revealFromIndex"], Messages.CAP - 2, "another contact's thread leaves it alone")
+	)
+
 	# Ticket 12: route_home() is the shared "route to phone home" helper
 	# every retired-`home`-screen call site uses (unlike nav_bar.gd's own
 	# Phone-tab button, which has its own no-op-when-already-home path).
