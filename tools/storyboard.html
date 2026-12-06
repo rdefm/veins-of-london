@@ -85,6 +85,14 @@ header.top .title { display: grid; gap: 6px; min-width: 0 }
 .ev-msg { margin: 4px 0 0; font-size: 12px; color: var(--muted) }
 .ev-msg:empty { display: none }
 .ev-err { margin: 6px 0 0; font-size: 12px; color: var(--warn) }
+.ev-find { display: grid; gap: 6px; margin-top: 6px }
+.ev-search { position: relative }
+.ev-search .ev-in { padding-right: 36px; min-height: 36px }
+.ev-search input::-webkit-search-cancel-button { display: none }
+.ev-q-clear { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); min-width: 32px; min-height: 32px; background: none; border: 0; color: var(--muted); cursor: pointer }
+.ev-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.ev-filters select { min-width: 0; min-height: 32px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: 12px var(--body) }
+.ev-filters #ev-f-sort { grid-column: 1 / -1 }
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr) }
   .tree-box { position: static }
@@ -575,6 +583,17 @@ button.qs-flow { width: 100%; border: 0; color: var(--fg); font: inherit; font-s
   <details class="tree-box" id="tree-box" open hidden>
     <summary class="eyebrow" id="tree-sum">Events</summary>
     <p class="ev-err" id="tree-err" role="alert" hidden></p>
+    <div class="ev-find" role="search">
+      <div class="ev-search">
+        <input type="search" class="ev-in" id="ev-q" placeholder="Search events, notes, files" aria-label="Search events" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="ev-q-clear" id="ev-q-clear" aria-label="Clear search" title="Clear search (Esc)" hidden>✕</button>
+      </div>
+      <div class="ev-filters">
+        <select id="ev-f-status" aria-label="Filter by status"><option value="">Any status</option></select>
+        <select id="ev-f-kind" aria-label="Filter by variant kind"><option value="">Any variant</option></select>
+        <select id="ev-f-sort" aria-label="Sort events"><option value="id">Sort: id</option><option value="recent">Sort: recent edit</option></select>
+      </div>
+    </div>
     <div class="ev-new-box">
       <button type="button" class="tb" id="ev-new">New event</button>
       <form id="ev-new-form" class="ev-new-form" hidden>
@@ -2430,6 +2449,52 @@ function checkOddsBlock(opt, changed, restructure) {
     if (i < 0) return { error: `${id} isn't in the registry.` };
     reg.events.splice(i, 1);
     return { error: null };
+  }
+  // Event search + filters + sort over eventTree output, for any event list (the event tree, pickers).
+  //   tree = eventTree(...) entries; reg = the registry (notes and statuses come from it)
+  //   opts = {query, status: "<category|any>:<status>" or "", kind: badge letter P/S/L/D or "", sort: "id" | "recent"}
+  // query: case-insensitive substring of id, title, notes or any variant's file name. status "any:review" matches an
+  // event with any category at review. → [{event, expand}] in sort order; expand = matched by a file name only.
+  const EVENT_SORTS = ["id", "recent"];
+  // Variant badge letters, as VARIANT_KINDS in the draft model gives them.
+  const EVENT_KIND_LETTERS = ["P", "S", "L", "D"];
+  // Stored filter (JSON or anything else) → a clean opts object.
+  function eventFilterOpts(raw) {
+    const o = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const str = (v) => (typeof v === "string" ? v : "");
+    const [cat, val] = str(o.status).split(":");
+    return {
+      query: str(o.query),
+      status: (cat === "any" || REG_CATEGORIES.includes(cat)) && PLAN_STATUSES.includes(val) ? `${cat}:${val}` : "",
+      kind: EVENT_KIND_LETTERS.includes(o.kind) ? o.kind : "",
+      sort: EVENT_SORTS.includes(o.sort) ? o.sort : "id",
+    };
+  }
+  function eventFilter(tree, reg, opts) {
+    const { query, status, kind, sort } = eventFilterOpts(opts);
+    const q = query.trim().toLowerCase();
+    const has = (s) => String(s ?? "").toLowerCase().includes(q);
+    const [cat, val] = status.split(":");
+    const out = [];
+    for (const e of tree) {
+      if (kind && !e.badges.includes(kind)) continue;
+      if (status) {
+        const st = regStatuses(reg, e.id);
+        if (!(cat === "any" ? REG_CATEGORIES.some((c) => st[c] === val) : st[cat] === val)) continue;
+      }
+      let expand = false;
+      if (q) {
+        const direct = has(e.id) || has(e.title) || has(regText(reg, e.id, "title")) || has(regText(reg, e.id, "notes"));
+        if (!direct) {
+          if (!e.variants.some((v) => has(v.file))) continue;
+          expand = true;
+        }
+      }
+      out.push({ event: e, expand });
+    }
+    if (sort === "recent") out.sort((a, b) => (b.event.lastEdit ?? -Infinity) - (a.event.lastEdit ?? -Infinity) || a.event.id.localeCompare(b.event.id));
+    else out.sort((a, b) => a.event.id.localeCompare(b.event.id));
+    return out;
   }
   /* ---------- End planning model ---------- */
   class StaleError extends Error {
@@ -5916,6 +5981,31 @@ function checkOddsBlock(opt, changed, restructure) {
   const KIND_TEXT = Object.fromEntries(VARIANT_KINDS.map(([k, , label]) => [k, label]));
   const treeOpen = new Set();
   let treeKey = "", treeCur = null;
+  // Search text, filters and sort of the tree (remembered per browser). treeShut: auto-expanded events folded by hand.
+  const TREE_FILTER_KEY = "vein-sb-tree-filter";
+  let treeFilter = (() => { try { return eventFilterOpts(JSON.parse(localStorage.getItem(TREE_FILTER_KEY))); } catch { return eventFilterOpts(null); } })();
+  const treeShut = new Set();
+  function setTreeFilter(patch) {
+    if ("query" in patch && patch.query !== treeFilter.query) treeShut.clear();
+    treeFilter = eventFilterOpts({ ...treeFilter, ...patch });
+    try { localStorage.setItem(TREE_FILTER_KEY, JSON.stringify(treeFilter)); } catch {}
+    renderPicker();
+  }
+  // The filter controls, filled on first render (status labels are defined further down the script).
+  let treeFindReady = false;
+  function syncTreeFind() {
+    if (!treeFindReady) {
+      treeFindReady = true;
+      $("ev-f-status").append(...["any", ...REG_CATEGORIES].flatMap((c) => PLAN_STATUSES.map((s) =>
+        el("option", { value: `${c}:${s}`, text: `${c === "any" ? "any category" : c}: ${STATUS_LABEL[s]}` }))));
+      $("ev-f-kind").append(...VARIANT_KINDS.map(([, l, label]) => el("option", { value: l, text: `Has ${l} · ${label}` })));
+    }
+    if ($("ev-q").value !== treeFilter.query && document.activeElement !== $("ev-q")) $("ev-q").value = treeFilter.query;
+    $("ev-q-clear").hidden = !treeFilter.query;
+    $("ev-f-status").value = treeFilter.status;
+    $("ev-f-kind").value = treeFilter.kind;
+    $("ev-f-sort").value = treeFilter.sort;
+  }
   function currentTree() {
     const shots = boards.filter((b) => b.kind !== "proposal").map((b) => ({ eventId: b.eventId, ...(shotInfo.get(b.eventId) || { folder: b.eventId, mtime: null }) }));
     return eventTree(liveEntries, boards.filter((b) => b.kind === "proposal"), shots, eventRegistry);
@@ -5930,18 +6020,23 @@ function checkOddsBlock(opt, changed, restructure) {
     const a = document.activeElement;
     if (a && $("event-tree").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
     const now = Date.now();
-    const key = JSON.stringify([tree, currentId, [...treeOpen], Math.floor(now / 60000), eventRegistry, registryError]);
+    const key = JSON.stringify([tree, currentId, [...treeOpen], [...treeShut], treeFilter, Math.floor(now / 60000), eventRegistry, registryError]);
     if (key === treeKey) return;
     treeKey = key;
+    syncTreeFind();
+    const shown = eventFilter(tree, eventRegistry, treeFilter);
+    const filtered = !!(treeFilter.query.trim() || treeFilter.status || treeFilter.kind);
     $("tree-box").hidden = !root;
-    $("tree-sum").textContent = `Events (${tree.length})`;
+    $("tree-sum").textContent = filtered ? `Events (${shown.length} of ${tree.length})` : `Events (${tree.length})`;
     $("tree-err").hidden = !registryError;
     $("tree-err").textContent = registryError || "";
     cancelStatusHold();
     if (!tree.length) { $("event-tree").replaceChildren(el("div", { class: "ev-none", text: "No events yet." })); return; }
-    $("event-tree").replaceChildren(...tree.map((e) => {
+    if (!shown.length) { $("event-tree").replaceChildren(el("div", { class: "ev-none", text: "No matches." })); return; }
+    $("event-tree").replaceChildren(...shown.map(({ event: e, expand }) => {
       const st = regStatuses(eventRegistry, e.id);
-      const d = el("details", { class: "ev" + (e.id === cur ? " cur" : ""), "data-event": e.id, open: treeOpen.has(e.id) },
+      const auto = expand && !treeShut.has(e.id);
+      const d = el("details", { class: "ev" + (e.id === cur ? " cur" : ""), "data-event": e.id, open: treeOpen.has(e.id) || auto },
         el("summary", {}, el("span", { class: "ev-id", text: e.id }), el("span", { class: "ev-title", text: e.title }),
           el("span", { class: "ev-badges", "aria-label": e.variants.map((v) => KIND_TEXT[v.kind]).join(", ") || "no variants" },
             ...e.badges.map((l) => el("span", { class: "ev-badge", text: l }))),
@@ -5955,7 +6050,11 @@ function checkOddsBlock(opt, changed, restructure) {
           deleteVariantButton(v))))
           : el("div", { class: "ev-none", text: "No variants on disk yet." }),
         eventMeta(e, st));
-      d.addEventListener("toggle", () => { if (d.open) treeOpen.add(e.id); else treeOpen.delete(e.id); });
+      // An auto-expanded event stays out of treeOpen; folding it by hand keeps it folded for this search.
+      d.addEventListener("toggle", () => {
+        if (d.open) { if (!auto) treeOpen.add(e.id); treeShut.delete(e.id); }
+        else { treeOpen.delete(e.id); if (expand) treeShut.add(e.id); }
+      });
       return d;
     }));
   }
@@ -8299,7 +8398,7 @@ function checkOddsBlock(opt, changed, restructure) {
       verdictBlock(`${b.eventId}__board`, "Your verdict", [["approve", phase === "drafts" ? "Approve drafts" : "Approve storyboard"], ["revise", "Another round"]]));
   }
 
-  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || a.isContentEditable || (a.tagName === "INPUT" && a.type === "text")); };
+  const typing = () => { const a = document.activeElement; return !!a && (a.tagName === "TEXTAREA" || a.isContentEditable || (a.tagName === "INPUT" && (a.type === "text" || a.type === "search"))); };
   /* ---------- Prose pack mode (view + sandbox; read-only) ---------- */
   const PROSE_DIR = ["data", "board_prose"];
   const PROSE_ORES = ["time", "physics", "life", "fate", "emotion"];
@@ -8716,6 +8815,17 @@ function checkOddsBlock(opt, changed, restructure) {
     closeNewEvent();
     treeOpen.add(id); treeKey = ""; renderPicker();
   });
+  // Tree search filters as you type; Esc or ✕ clears it.
+  $("ev-q").addEventListener("input", (e) => setTreeFilter({ query: e.target.value }));
+  $("ev-q").addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !e.target.value) return;
+    e.preventDefault(); e.stopPropagation();
+    e.target.value = ""; setTreeFilter({ query: "" });
+  });
+  $("ev-q-clear").addEventListener("click", () => { $("ev-q").value = ""; setTreeFilter({ query: "" }); $("ev-q").focus(); });
+  $("ev-f-status").addEventListener("change", (e) => setTreeFilter({ status: e.target.value }));
+  $("ev-f-kind").addEventListener("change", (e) => setTreeFilter({ kind: e.target.value }));
+  $("ev-f-sort").addEventListener("change", (e) => setTreeFilter({ sort: e.target.value }));
   // Clicking a variant in the event tree opens it: a live file via openLiveEvent (in memory), anything else via selectBoard.
   $("event-tree").addEventListener("click", (e) => {
     const btn = e.target.closest(".ev-var");

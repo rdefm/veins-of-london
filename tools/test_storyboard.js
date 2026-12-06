@@ -3417,7 +3417,7 @@ const PM = new Function(html.slice(planStart, planEnd) + [
   "  PLAN_STATUSES, PLAN_CATEGORIES, planSetStatus, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
   "  planFindQuest, planWouldLoop, planNewQuestId, planAddRoot, planAddFollower, planSetFollows, planInsertAfter, planInsertBefore, planDeleteQuest, planDeleteInfo, planSetEdge,",
   "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent,",
-  "  REG_CATEGORIES, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent };"].join("\n"))();
+  "  REG_CATEGORIES, parseRegistry, serialiseRegistry, regFind, regStatuses, regText, regSetStatus, regSetText, regAddEvent, regRemoveEvent, eventFilter, eventFilterOpts, EVENT_KIND_LETTERS };"].join("\n"))();
 
 function samplePlan() {
   const p = PM.newQuestline({ name: "Collective Act 2", page: "collective", order: 2, premise: "Hakim is off.", notes: "n" });
@@ -3917,6 +3917,75 @@ test("registry: add a bare event (valid, unique id) and remove only a variant-le
   assert.strictEqual(reg.events.length, 2);
   assert.strictEqual(PM.regRemoveEvent(reg, "buyer", 0).error, null);
   assert.deepStrictEqual(reg.events.map((e) => e.id), ["pigeon_heist"]);
+});
+
+// ---- Event search / filters / sort ----
+function filterFixture() {
+  const reg = PM.parseRegistry(JSON.stringify({ events: [
+    { id: "buyer", title: "The Buyer", notes: "fence in Camden", statuses: { writing: "review", art: "todo", implemented: "done", qa: "na" } },
+    { id: "pigeon_heist", title: "", notes: "", statuses: { writing: "done", art: "review", implemented: "todo", qa: "todo" } },
+  ] }));
+  const tree = eventTree(
+    [{ name: "intro.json", mtime: 300 }, { name: "mile_end_yard.json", mtime: 100 }],
+    [{ eventId: "p1", file: "buyer-v2.md", draft: { id: "buyer" }, mtime: 200 }],
+    [], reg);
+  return { reg, tree };
+}
+const ids = (rows) => rows.map((r) => r.event.id);
+
+test("eventFilter: empty query and no filters lists every event by id, nothing expanded", () => {
+  const { reg, tree } = filterFixture();
+  const rows = PM.eventFilter(tree, reg, { query: "  " });
+  assert.deepStrictEqual(ids(rows), ["buyer", "intro", "mile_end_yard", "pigeon_heist"]);
+  assert(rows.every((r) => !r.expand));
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, null)), ids(rows));
+});
+
+test("eventFilter: case-insensitive substring of id, title and notes; direct hits don't expand", () => {
+  const { reg, tree } = filterFixture();
+  assert.deepStrictEqual(PM.eventFilter(tree, reg, { query: "MILE" }).map((r) => [r.event.id, r.expand]), [["mile_end_yard", false]]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { query: "the bu" })), ["buyer"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { query: "camden" })), ["buyer"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { query: "zzz" })), []);
+});
+
+test("eventFilter: a match only through a variant file name expands that event", () => {
+  const { reg, tree } = filterFixture();
+  assert.deepStrictEqual(PM.eventFilter(tree, reg, { query: "v2.md" }).map((r) => [r.event.id, r.expand]), [["buyer", true]]);
+  // "buyer" also hits the id, so no expand.
+  assert.deepStrictEqual(PM.eventFilter(tree, reg, { query: "buyer" }).map((r) => [r.event.id, r.expand]), [["buyer", false]]);
+});
+
+test("eventFilter: status filter by category or any category", () => {
+  const { reg, tree } = filterFixture();
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "writing:review" })), ["buyer"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "any:review" })), ["buyer", "pigeon_heist"]);
+  // Unregistered events read all todo.
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { status: "qa:todo" })), ["intro", "mile_end_yard", "pigeon_heist"]);
+  // An unknown status is ignored.
+  assert.strictEqual(PM.eventFilter(tree, reg, { status: "writing:nope" }).length, 4);
+});
+
+test("eventFilter: has-variant-kind filter, recent sort, and filters combined", () => {
+  const { reg, tree } = filterFixture();
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { kind: "L" })), ["intro", "mile_end_yard"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { kind: "P" })), ["buyer"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { sort: "recent" })), ["intro", "buyer", "mile_end_yard", "pigeon_heist"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { query: "e", kind: "L", sort: "recent" })), ["mile_end_yard"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { query: "i", status: "any:todo", kind: "L", sort: "recent" })), ["intro", "mile_end_yard"]);
+  assert.deepStrictEqual(ids(PM.eventFilter(tree, reg, { query: "mile", status: "writing:review" })), []);
+});
+
+test("eventFilter: kind letters match the badges eventTree gives", () => {
+  const tree = eventTree([{ name: "a.json", mtime: 1 }], [{ eventId: "p", file: "a.md", draft: { id: "a" } }, { eventId: "d", file: "b.md", draft: { _liveSource: "a.json" } }],
+    [{ eventId: "a", folder: "a", mtime: 1 }], null);
+  assert.deepStrictEqual(tree[0].badges, PM.EVENT_KIND_LETTERS);
+});
+
+test("eventFilterOpts: cleans a stored filter", () => {
+  assert.deepStrictEqual(PM.eventFilterOpts(null), { query: "", status: "", kind: "", sort: "id" });
+  assert.deepStrictEqual(PM.eventFilterOpts({ query: "x", status: "art:done", kind: "S", sort: "recent" }), { query: "x", status: "art:done", kind: "S", sort: "recent" });
+  assert.deepStrictEqual(PM.eventFilterOpts({ query: 3, status: "nope:done", kind: "Q", sort: "size" }), { query: "", status: "", kind: "", sort: "id" });
 });
 
 test("registry: the page reads and writes it only through the version-checked read-modify-write", () => {
