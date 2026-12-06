@@ -1,6 +1,6 @@
 # 04 — Delete a variant
 
-**What to build:** Each variant line in the event tree has a delete (🗑) control. It opens a confirm dialog listing exactly which paths will be removed; on confirm they are hard-deleted (git is the undo) and the tree refreshes. The event itself stays, even if it now has no variants.
+**What to build:** Each variant line in the event tree has a delete (🗑) control. It opens a confirm dialog listing exactly which paths will be removed; on confirm they are hard-deleted (git is the undo) and the tree refreshes. The event itself stays, even if it now has no variants. (Decided: only a registered event stays; an unregistered one disappears with its last variant.)
 
 What gets deleted:
 - **proposal / draft of live** — its `.md` file (whole file, including any prose outside the JSON block)
