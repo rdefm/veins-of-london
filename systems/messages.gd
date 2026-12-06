@@ -102,6 +102,19 @@ static func typing_seconds(text: String) -> float:
 	return lerpf(float(cfg["minSeconds"]), float(cfg["maxSeconds"]), t)
 
 
+# Whether the bubble at `index`, revealed in a pass starting at `start_index`,
+# gets a typing bubble first: only an incoming message following a player
+# message sent earlier in the same pass (ui-vision.md §10 Messages row).
+# Messages already waiting when the thread opens render at once.
+static func shows_typing(thread: Array, start_index: int, index: int) -> bool:
+	if thread[index]["from"] == "player":
+		return false
+	for j in range(start_index, index):
+		if thread[j]["from"] == "player":
+			return true
+	return false
+
+
 static func queue_pending(contact_id: String, kind: String, text: String, payload: Dictionary = {}) -> void:
 	append(contact_id, "them", text)
 	var id := str(Time.get_ticks_usec()) + str(Rng.randi_range(1000, 999999))

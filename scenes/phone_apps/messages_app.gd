@@ -1,8 +1,9 @@
 # Conversation index and single-conversation view. Detail mounts its own full-height root on the shell
 # (the shared scroll body is hidden) so the action bar sits below a
 # scrolling thread; messages unread when the conversation was opened are
-# revealed one bubble at a time, each incoming one after a three-dot typing
-# bubble (ui-vision.md §10 Messages row) that a tap on the thread skips.
+# revealed one bubble at a time; an incoming reply to a player message sent
+# in the same pass waits behind a three-dot typing bubble (ui-vision.md §10
+# Messages row) that a tap on the thread skips (Messages.shows_typing).
 # The thread is set in Inter so it reads as its own app.
 class_name MessagesApp
 extends PhoneApp
@@ -207,7 +208,7 @@ func _reveal_remaining(box: VBoxContainer, thread: Array, start_index: int) -> v
 		if not _alive(box):
 			return
 		var from_player: bool = thread[i]["from"] == "player"
-		if not from_player:
+		if Messages.shows_typing(thread, start_index, i):
 			var typing := _typing_bubble()
 			box.add_child(typing)
 			ContactCards.apply_phone_os_chrome(typing)

@@ -179,3 +179,20 @@ func run() -> void:
 		var mid := Messages.typing_seconds("x".repeat(full / 2))
 		assert_true(mid > lo and mid < hi, "a mid-length text falls between the bounds")
 	)
+
+	run_case("shows_typing_only_for_replies_to_a_player_message_in_the_same_pass", func():
+		var thread := [
+			{ "from": "them", "text": "old" },
+			{ "from": "them", "text": "waiting 1" },
+			{ "from": "them", "text": "waiting 2" },
+			{ "from": "player", "text": "reply" },
+			{ "from": "them", "text": "answer" },
+			{ "from": "them", "text": "follow-up" },
+		]
+		assert_true(not Messages.shows_typing(thread, 1, 1), "a waiting message on open renders instantly")
+		assert_true(not Messages.shows_typing(thread, 1, 2), "later waiting messages render instantly too")
+		assert_true(not Messages.shows_typing(thread, 3, 3), "the player's own message never types")
+		assert_true(Messages.shows_typing(thread, 3, 4), "a reply to the player's message types")
+		assert_true(Messages.shows_typing(thread, 3, 5), "a second reply in the same pass types too")
+		assert_true(not Messages.shows_typing(thread, 4, 4), "a reply whose player message was already shown renders instantly")
+	)
