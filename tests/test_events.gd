@@ -3151,7 +3151,7 @@ func run() -> void:
 					LessonSession.resume()
 			Events.advance()
 		var pearls: int = Crafting.inventory_qty("timePearl")
-		assert_eq(pearls, 1, "prologue_james_meeting: the guided first craft yields a timePearl")
+		assert_true(pearls >= 1, "prologue_james_meeting: the guided first craft yields a timePearl (the Lab bonus roll may add one)")
 		assert_true(GameState.state["flags"]["metJames"], "prologue_james_meeting: metJames")
 		assert_true(Lab.is_known("timePearl"), "prologue_james_meeting: grants timePearl")
 		assert_true(GameState.state["flags"]["craftingUnlocked"], "prologue_james_meeting: knowing timePearl completes the crafting checkpoint")

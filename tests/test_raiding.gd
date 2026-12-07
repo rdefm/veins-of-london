@@ -189,10 +189,29 @@ func run() -> void:
 		GameState.reset()
 		var vein := _faction_vein_of_growth(10, "life", "none", "collective")
 		GameState.state["world"]["sites"] = [Fixtures.site_with_vein("s1", vein)]
-		var expected: int = Cultivating.prune_yield(vein, 24)
+		var lo: int = Cultivating.prune_yield_min(vein, 24)
+		var hi: int = Cultivating.prune_yield_max(vein, 24)
 		Raiding.loot_vein("s1", false, 24)
-		assert_eq(GameState.state["player"]["orichalchum"].get("life", 0), expected, "pays prune yield for cleared points")
+		var gained: int = GameState.state["player"]["orichalchum"].get("life", 0)
+		assert_true(gained >= lo and gained <= hi, "pays rolled prune yield for cleared points")
 		assert_eq(GameState.state["world"]["sites"][0]["factionVein"]["growth"], 0, "growth floored at 0")
+	)
+
+	run_case("loot_vein_default_is_a_hard_prune", func():
+		GameState.reset()
+		var vein := _faction_vein_of_growth(80, "life", "none", "collective")
+		GameState.state["world"]["sites"] = [Fixtures.site_with_vein("s1", vein)]
+		var depth: int = GameData.VEIN_GROWTH["pruneHardDepth"]
+		var lo: int = Cultivating.prune_yield_min(vein, depth)
+		var hi: int = Cultivating.prune_yield_max(vein, depth)
+		var growth_after: int = Cultivating.prune_resulting_growth(vein, depth)
+		var ore_before: int = GameState.state["player"]["orichalchum"].get("life", 0)
+
+		Raiding.loot_vein("s1", false)
+
+		var gained: int = GameState.state["player"]["orichalchum"]["life"] - ore_before
+		assert_true(gained >= lo and gained <= hi, "loot %d within hard-prune range %d-%d" % [gained, lo, hi])
+		assert_eq(vein["growth"], growth_after, "growth drops as a hard prune would")
 	)
 
 	run_case("loot_vein_grants_ore_and_leaves_ownership_with_the_faction", func():
@@ -203,8 +222,7 @@ func run() -> void:
 
 		Raiding.loot_vein("s1", false)
 
-		assert_eq(GameState.state["player"]["orichalchum"]["life"], ore_before + 8, "default loot grants ~8 ore")
-		assert_eq(GameState.state["world"]["sites"][0]["factionVein"]["growth"], 27, "default loot drains growth by raidLootDefaultDepth")
+		assert_true(GameState.state["player"]["orichalchum"]["life"] > ore_before, "loot grants ore")
 		var site: Dictionary = GameState.state["world"]["sites"][0]
 		assert_true(site["factionVein"] != null, "ownership should stay with the faction")
 		assert_eq(GameState.state["player"]["veins"].size(), 0, "no player vein should be created")

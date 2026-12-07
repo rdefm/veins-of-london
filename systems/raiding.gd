@@ -89,11 +89,10 @@ static func claim_vein(site_id: String) -> void:
 	EventBus.mark_changed()
 
 
-# One-time ore payoff -- ownership stays with the faction. Lowers the vein's
-# growth by `depth` (< 0 = GameData.RAID_LOOT_DEFAULT_DEPTH), floored at 0, and
-# pays Cultivating.prune_yield() for it. Relation hit only applies when `caught` is true (a clean
-# entry leaves relation untouched). No-op if the site has no
-# factionVein.
+# One-time ore payoff -- ownership stays with the faction. A hard harvest of
+# the vein (R§3.4: pruneHardDepth, hard bonus, yield roll); `depth` >= 0
+# overrides the depth. Relation hit only applies when `caught` is true (a clean
+# entry leaves relation untouched). No-op if the site has no factionVein.
 static func loot_vein(site_id: String, caught: bool, depth: int = -1) -> void:
 	var site: Variant = Sites.find_site(site_id)
 	if site == null or site["factionVein"] == null:
@@ -101,9 +100,12 @@ static func loot_vein(site_id: String, caught: bool, depth: int = -1) -> void:
 
 	var vein: Dictionary = site["factionVein"]
 	clear_wary(site_id)
-	var loot_depth: int = GameData.RAID_LOOT_DEFAULT_DEPTH if depth < 0 else depth
-	var qty: int = Cultivating.prune_yield(vein, loot_depth)
+	var loot_depth: int = int(GameData.VEIN_GROWTH["pruneHardDepth"]) if depth < 0 else depth
+	var qty: int = Cultivating.roll_prune_yield(vein, loot_depth, ActiveEffects.lady_active())
+	var growth_before: int = vein["growth"]
 	vein["growth"] = Cultivating.prune_resulting_growth(vein, loot_depth)
+	vein["rampantDays"] = 0
+	Cultivating.apply_growth_change(vein, growth_before)
 	var ore: Dictionary = GameState.state["player"]["orichalchum"]
 	ore[vein["oreType"]] = ore.get(vein["oreType"], 0) + qty
 	Intel.gain(Shares.PLAYER, vein["factionId"], Intel.SOURCE_RAID)
