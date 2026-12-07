@@ -1,6 +1,9 @@
 extends Control
 
 const MorningAccountsSystem := preload("res://systems/morning_accounts.gd")
+# Screens put a node in this group while an action's own animation must finish
+# before the sky plays over it.
+const HOLD_GROUP := "holds_time_transition"
 
 var pending: Array[Dictionary] = []
 var active := false
@@ -102,6 +105,8 @@ func _process(delta: float) -> void:
 		return
 	safe_elapsed += step
 	if safe_elapsed < float(GameData.DAILY_CYCLE["outcomeHoldSeconds"]):
+		return
+	if is_inside_tree() and get_tree().get_first_node_in_group(HOLD_GROUP) != null:
 		return
 	current = pending.pop_front()
 	elapsed = 0.0

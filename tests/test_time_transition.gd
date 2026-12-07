@@ -232,6 +232,24 @@ func run() -> void:
 		assert_eq(presses.size(), 1)
 		host.free()
 	)
+	await run_case("action_animation_holds_the_sky_then_it_starts_without_a_second_hold", func():
+		GameState.reset()
+		GameState.state["currentScreen"] = "hq"
+		var tree: SceneTree = Engine.get_main_loop()
+		var overlay := Overlay.new()
+		tree.root.add_child(overlay)
+		overlay.set_process(false)
+		var animation := Node.new()
+		animation.add_to_group(Overlay.HOLD_GROUP)
+		tree.root.add_child(animation)
+		TimeSystem.advance_time_block()
+		UiSim.advance(overlay, 3)
+		assert_true(not overlay.active)
+		animation.free()
+		overlay._process(0.05)
+		assert_true(overlay.active)
+		overlay.free()
+	)
 	run_case("low_processor_mode_is_overridden_off_on_android", func():
 		var key := "application/run/low_processor_mode.android"
 		assert_true(ProjectSettings.has_setting(key))

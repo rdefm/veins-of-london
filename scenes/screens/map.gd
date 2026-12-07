@@ -1,6 +1,7 @@
 class_name MapScreen
 extends Control
 
+const TimeTransition := preload("res://scenes/components/time_transition.gd")
 const SHEET_HEIGHT := 480.0
 const MENU_BUTTON_MARGIN := 8.0
 const BUBBLE_MODE_DISTRICT := "district"
@@ -219,6 +220,7 @@ func _focus_ring_animation(vein_id: String) -> void:
 	blocker.color = Color(MapPalette.colour("scrim"), 0.35)
 	UI.anchor_full_rect(blocker)
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	blocker.add_to_group(TimeTransition.HOLD_GROUP)
 	add_child(blocker)
 	_map_canvas.ring_animation_finished.connect(func(finished_id: String):
 		if finished_id == vein_id:
