@@ -3413,7 +3413,7 @@ const planStart = html.indexOf("/* ---------- Planning model (pure) ---------- *
 assert(planStart !== -1 && planEnd !== -1, "could not locate planning model markers in storyboard.html");
 const PM = new Function(html.slice(planStart, planEnd) + [
   "return { planSlug, planUniqueId, newQuestline, newPlanQuest, serialisePlan, parsePlan, validatePlan, validatePlans,",
-  "  checkQuestlineFields, planRollups, planQuestStatuses, planCycleStatus, planCanDelete, planGroups, planLayout, planFilter, PLAN_NODE,",
+  "  checkQuestlineFields, eventImplemented, planRollups, planQuestStatuses, planCycleStatus, planCanDelete, planGroups, planLayout, planFilter, PLAN_NODE,",
   "  PLAN_STATUSES, planIdLocked, planSetQuestId, planFollowers, makePlanHistory,",
   "  planFindQuest, planWouldLoop, planNewQuestId, planAddRoot, planAddFollower, planSetFollows, planInsertAfter, planInsertBefore, planDeleteQuest, planDeleteInfo, planSetEdge,",
   "  planEventState, planSyncSeen, planAddEvent, planMoveEvent, planRemoveEvent,",
@@ -3512,6 +3512,29 @@ test("roll-ups count done (or Y) over the plan's events that need the category, 
   assert.deepStrictEqual(PM.planRollups(p, null).map((r) => [r.done, r.total]), [[0, 3], [0, 3], [0, 3], [0, 3], [0, 3]]);
   assert.strictEqual(PM.planCycleStatus("done"), "na");
   assert.strictEqual(PM.planCycleStatus("todo"), "doing");
+});
+
+test("eventImplemented: live file plus the id as a whole word in some other file", () => {
+  const texts = {
+    "data/events/opener.json": '{"id":"opener"}',
+    "data/events/lonely.json": '{"id":"lonely"}',
+    "data/events/other.json": '{"then":"opener","x":"lonely_two"}',
+    "systems/story.gd": 'start("opener") # ghost',
+  };
+  const live = ["opener.json", "lonely.json", "other.json"];
+  assert.deepStrictEqual(PM.eventImplemented("opener", live, texts), { implemented: true, foundIn: ["data/events/other.json", "systems/story.gd"] });
+  assert.deepStrictEqual(PM.eventImplemented("lonely", live, texts), { implemented: false, foundIn: [] }, "self-reference and longer words ignored");
+  assert.deepStrictEqual(PM.eventImplemented("ghost", live, texts), { implemented: false, foundIn: ["systems/story.gd"] }, "no live file");
+});
+
+test("implemented joins the roll-ups and the status filter once known", () => {
+  const isImpl = (id) => id === "handler_meet";
+  assert.deepStrictEqual(PM.planRollups(samplePlan(), null, isImpl).at(-1), { category: "implemented", done: 1, total: 2 });
+  const tree = ["handler_meet", "handler_mid"].map((id) => ({ id, title: "", badges: [], variants: [] }));
+  const shown = (status, fn) => PM.eventFilter(tree, null, { status }, fn).map((r) => r.event.id);
+  assert.deepStrictEqual(shown("implemented:Y", isImpl), ["handler_meet"]);
+  assert.deepStrictEqual(shown("implemented:N", isImpl), ["handler_mid"]);
+  assert.strictEqual(shown("implemented:Y", null).length, 2, "nothing hidden before the scan lands");
 });
 
 test("questline fields: id from name, uniqueness, page and order checks", () => {

@@ -394,6 +394,8 @@ button.qs-ev-t:not(:disabled) { cursor: pointer }
 .qs-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
 .qs-ev-tiles { flex-basis: 100%; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px }
 .qs-ev-tiles .qs-status { min-height: 44px; padding: 6px 8px }
+.impl { flex-basis: 100%; font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+.impl summary { cursor: pointer; padding: 6px 0 }
 .qs-status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; text-align: left; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 .qs-cat { font-size: 12px; color: var(--muted) }
 .qs-val { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--mono) }
@@ -2076,9 +2078,28 @@ function checkOddsBlock(opt, changed, restructure) {
   }
   // A registry status that counts as finished: done, or Y for a Y/N category.
   const planStatusDone = (s) => s === "done" || s === "Y";
+  // Implemented is a text search of data/ and systems/, never stored: a live file data/events/<id>.json plus the
+  // id as a whole word in some other file. It misses ids built at runtime and counts ids in comments, so foundIn
+  // is shown for a human to check. texts = {path: text} → Map word → paths holding it.
+  function implementedIndex(texts) {
+    const index = new Map();
+    for (const path of Object.keys(texts).sort())
+      for (const word of new Set(texts[path].match(/[A-Za-z0-9_]+/g))) {
+        if (!index.has(word)) index.set(word, []);
+        index.get(word).push(path);
+      }
+    return index;
+  }
+  // liveFiles = the file names in data/events/. → {implemented, foundIn}
+  function implementedOf(id, liveFiles, index) {
+    const foundIn = (index.get(id) || []).filter((p) => p !== `data/events/${id}.json`);
+    return { implemented: liveFiles.includes(`${id}.json`) && foundIn.length > 0, foundIn };
+  }
+  const eventImplemented = (id, liveFiles, texts) => implementedOf(id, liveFiles, implementedIndex(texts));
   // Per registry category: how many of the plan's events (each id once) are done out of those that need it
-  // (n/a events don't count). reg = the event registry (null reads every status as its default).
-  function planRollups(plan, reg) {
+  // (n/a events don't count). reg = the event registry (null reads every status as its default). With
+  // isImplemented (id → bool) an "implemented" tally over all the events follows.
+  function planRollups(plan, reg, isImplemented) {
     const ids = [...new Set(plan.quests.flatMap((q) => q.events.map((e) => e.id)))];
     const sts = ids.map((id) => regStatuses(reg, id));
     return REG_CATEGORIES.map((category) => {
@@ -2089,7 +2110,7 @@ function checkOddsBlock(opt, changed, restructure) {
         if (planStatusDone(st[category])) done++;
       }
       return { category, done, total };
-    });
+    }).concat(isImplemented ? [{ category: "implemented", done: ids.filter((id) => isImplemented(id)).length, total: ids.length }] : []);
   }
   // A quest's status per registry category, from its events': the least advanced one, n/a events ignored; n/a when
   // every event is n/a; the category's default (todo / N) when the quest has no events.
@@ -2483,12 +2504,14 @@ function checkOddsBlock(opt, changed, restructure) {
     const [cat, val] = str(o.status).split(":");
     return {
       query: str(o.query),
-      status: (cat === "any" ? PLAN_STATUSES.includes(val) : REG_CATEGORIES.includes(cat) && regValues(cat).includes(val)) ? `${cat}:${val}` : "",
+      status: (cat === "any" ? PLAN_STATUSES.includes(val) : cat === "implemented" ? YN_STATUSES.includes(val)
+        : REG_CATEGORIES.includes(cat) && regValues(cat).includes(val)) ? `${cat}:${val}` : "",
       kind: EVENT_KIND_LETTERS.includes(o.kind) ? o.kind : "",
       sort: EVENT_SORTS.includes(o.sort) ? o.sort : "id",
     };
   }
-  function eventFilter(tree, reg, opts) {
+  // isImplemented (id → bool): absent while the scan is still running, when an implemented filter hides nothing.
+  function eventFilter(tree, reg, opts, isImplemented) {
     const { query, status, kind, sort } = eventFilterOpts(opts);
     const q = query.trim().toLowerCase();
     const has = (s) => String(s ?? "").toLowerCase().includes(q);
@@ -2496,7 +2519,9 @@ function checkOddsBlock(opt, changed, restructure) {
     const out = [];
     for (const e of tree) {
       if (kind && !e.badges.includes(kind)) continue;
-      if (status) {
+      if (cat === "implemented") {
+        if (isImplemented && (isImplemented(e.id) ? "Y" : "N") !== val) continue;
+      } else if (status) {
         const st = regStatuses(reg, e.id);
         if (!(cat === "any" ? REG_CATEGORIES.some((c) => !REG_YN_CATEGORIES.includes(c) && st[c] === val) : st[cat] === val)) continue;
       }
@@ -5899,6 +5924,57 @@ function checkOddsBlock(opt, changed, restructure) {
     const want = currentId && boards.some((b) => b.eventId === currentId) ? currentId
       : (boards.some((b) => b.eventId === remembered()) ? remembered() : boards[0]?.eventId || null);
     selectBoard(want, want === currentId);
+    scanImplemented(); // not awaited: the views fill it in when it lands
+  }
+  // ---- Implemented scan ------------------------------------------------
+  let implState = null; // {live: data/events/ file names, index, stamp}; null until the first scan lands
+  let scanSeq = 0;
+  const scanCache = new Map(); // path → {mtime, text}, so a reload only re-reads changed files
+  async function scanImplemented() {
+    const seq = ++scanSeq, texts = {};
+    const live = liveEntries.map((e) => e.name);
+    const walk = async (dir) => {
+      const entries = await listDirEntries(dir);
+      await Promise.all(entries.map(async ({ name, kind, mtime }) => {
+        if (kind === "directory") return walk([...dir, name]);
+        if (!/\.(json|gd|md)$/.test(name)) return;
+        const path = [...dir, name].join("/");
+        let hit = scanCache.get(path);
+        if (!hit || mtime == null || hit.mtime !== mtime) {
+          const text = await readText([...dir, name]);
+          if (text == null) return;
+          scanCache.set(path, hit = { mtime, text });
+        }
+        texts[path] = hit.text;
+      }));
+    };
+    // A failed list or read keeps the last result rather than reporting a false N.
+    try { await walk(["data"]); await walk(["systems"]); } catch { return; }
+    if (seq !== scanSeq) return;
+    const stamp = JSON.stringify([live, Object.keys(texts).sort().map((p) => [p, scanCache.get(p).mtime])]);
+    if (implState && implState.stamp === stamp) return;
+    implState = { live, index: implementedIndex(texts), stamp };
+    renderPicker();
+    showImplemented();
+  }
+  // Re-renders the Quests tab with the new scan, after the field being typed in loses focus.
+  function showImplemented() {
+    if (!onQuestsTab()) return;
+    if (typing()) document.activeElement.addEventListener("blur", () => setTimeout(showImplemented), { once: true });
+    else rerender();
+  }
+  const implOpen = new Set(); // event ids whose found-in list is unfolded, kept across re-renders
+  const implementedFor = (id) => implementedOf(id, implState.live, implState.index);
+  const isImplementedFn = () => (implState ? (id) => implementedFor(id).implemented : null);
+  // Read-only Implemented line for one event, unfolding to the files its id was found in.
+  function implementedNote(id) {
+    if (!implState) return el("div", { class: "impl", text: "Implemented: checking…" });
+    const { implemented, foundIn } = implementedFor(id);
+    const note = el("details", { class: "impl", open: implOpen.has(id) },
+      el("summary", { text: `Implemented: ${implemented ? "Y" : "N"} · id found in ${foundIn.length} file${foundIn.length === 1 ? "" : "s"}` }),
+      ...foundIn.map((p) => el("div", { class: "mono", text: p })));
+    note.addEventListener("toggle", () => { if (note.open) implOpen.add(id); else implOpen.delete(id); });
+    return note;
   }
   async function sha256Of(file) {
     try {
@@ -6022,7 +6098,8 @@ function checkOddsBlock(opt, changed, restructure) {
     if (!treeFindReady) {
       treeFindReady = true;
       $("ev-f-status").append(...["any", ...REG_CATEGORIES].flatMap((c) => (c === "any" ? PLAN_STATUSES : regValues(c)).map((s) =>
-        el("option", { value: `${c}:${s}`, text: `${c === "any" ? "any category" : c}: ${STATUS_LABEL[s]}` }))));
+        el("option", { value: `${c}:${s}`, text: `${c === "any" ? "any category" : c}: ${STATUS_LABEL[s]}` }))),
+        ...YN_STATUSES.map((s) => el("option", { value: `implemented:${s}`, text: `implemented: ${s}` })));
       $("ev-f-kind").append(...VARIANT_KINDS.map(([, l, label]) => el("option", { value: l, text: `Has ${l} · ${label}` })));
     }
     if ($("ev-q").value !== treeFilter.query && document.activeElement !== $("ev-q")) $("ev-q").value = treeFilter.query;
@@ -6045,11 +6122,11 @@ function checkOddsBlock(opt, changed, restructure) {
     const a = document.activeElement;
     if (a && $("event-tree").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
     const now = Date.now();
-    const key = JSON.stringify([tree, currentId, [...treeOpen], [...treeShut], treeFilter, Math.floor(now / 60000), eventRegistry, registryError]);
+    const key = JSON.stringify([tree, currentId, [...treeOpen], [...treeShut], treeFilter, Math.floor(now / 60000), eventRegistry, registryError, implState && implState.stamp]);
     if (key === treeKey) return;
     treeKey = key;
     syncTreeFind();
-    const shown = eventFilter(tree, eventRegistry, treeFilter);
+    const shown = eventFilter(tree, eventRegistry, treeFilter, isImplementedFn());
     const filtered = !!(treeFilter.query.trim() || treeFilter.status || treeFilter.kind);
     $("tree-box").hidden = !root;
     $("tree-sum").textContent = filtered ? `Events (${shown.length} of ${tree.length})` : `Events (${tree.length})`;
@@ -6108,7 +6185,7 @@ function checkOddsBlock(opt, changed, restructure) {
       const now = currentTree().find((x) => x.id === e.id);
       registryEdit((reg) => regRemoveEvent(reg, e.id, now ? now.variants.length : 0), `Deleted ${e.id}.`);
     });
-    return el("div", { class: "ev-meta" }, el("div", { class: "qs-tiles" }, ...tiles), title, notes,
+    return el("div", { class: "ev-meta" }, el("div", { class: "qs-tiles" }, ...tiles), implementedNote(e.id), title, notes,
       n ? el("p", { class: "ev-hint", text: "Delete event: delete its variants first." }) : null, del);
   }
   // The in-memory board a tree variant opens, or null.
@@ -9073,7 +9150,7 @@ function checkOddsBlock(opt, changed, restructure) {
 
   function rollBars(plan) {
     const box = el("div", { class: "q-rolls" });
-    for (const r of planRollups(plan, eventRegistry)) {
+    for (const r of planRollups(plan, eventRegistry, isImplementedFn())) {
       box.append(el("div", { class: "q-roll", title: `${r.category} ${r.done}/${r.total} done` },
         el("span", { text: `${r.category[0].toUpperCase()} ${r.done}/${r.total}` }),
         el("div", { class: "q-bar" }, el("i", { style: `width:${r.total ? Math.round((100 * r.done) / r.total) : 0}%` }))));
@@ -9308,7 +9385,7 @@ function checkOddsBlock(opt, changed, restructure) {
         el("div", { class: "q-head" },
           el("div", {}, el("h1", { text: plan.name }), el("span", { class: "qm-meta", text: `${plan.page} · act ${plan.order} · ${plan.quests.length} quests` })),
           el("div", { class: "q-actions" }, undo, add)),
-        el("div", { class: "qm-pills" }, ...planRollups(plan, eventRegistry).map((r) => el("span", { class: "qm-pill", text: `${r.category} ${r.done}/${r.total}` }))),
+        el("div", { class: "qm-pills" }, ...planRollups(plan, eventRegistry, isImplementedFn()).map((r) => el("span", { class: "qm-pill", text: `${r.category} ${r.done}/${r.total}` }))),
         filterSelect(plan, entry)),
       questMap(plan, entry),
       el("div", { class: "qm-legend" }, ...["◌ placeholder", "⚙︎ hard-coded", "● data", "- - choice", "map scrolls sideways ▸"].map((t) => el("span", { text: t }))),
@@ -9485,7 +9562,7 @@ function checkOddsBlock(opt, changed, restructure) {
       rm.innerHTML = CLOSE_SVG.replace('width="20" height="20"', 'width="16" height="16"');
       rm.addEventListener("click", () => editEvents(`${ev.id} removed`, () => planRemoveEvent(quest, ev.id)));
       const row = el("div", { class: "qs-ev", "data-ev": ev.id }, grip, open, el("span", { class: "qs-chip " + state, text: state }), create, rm,
-        el("div", { class: "qs-tiles qs-ev-tiles" }, ...eventStatusTiles(ev.id)));
+        el("div", { class: "qs-tiles qs-ev-tiles" }, ...eventStatusTiles(ev.id)), implementedNote(ev.id));
       grip.addEventListener("pointerdown", (e) => dragEvent(e, row, i, (to) => editEvents(`${ev.id} moved`, () => planMoveEvent(quest, i, to))));
       return row;
     });
