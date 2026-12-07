@@ -2778,9 +2778,7 @@
     },
     { "key": "s_resume", "type": "tension", "label": null, "speaker": null, "text": "You give it a count of ten, and listen.", "goto": [{ "if": { "all": [{ "reinforcements": true }, { "flag": "sReinfOpen" }] }, "card": "s_reinf" }], "observe": null },
     { "key": "s_resume2", "type": "tension", "label": null, "speaker": null, "text": "Then you get on with it.", "goto": [{ "if": { "flag": "sAt_till" }, "card": "s_till" }, { "if": { "flag": "sAt_back" }, "card": "s_back" }, { "if": { "flag": "sAt_stairs" }, "card": "s_stairs_in" }, { "if": { "flag": "sAt_yard" }, "card": "s_yard" }, { "if": { "flag": "sAt_door" }, "card": "s_door" }, { "if": { "flag": "sAt_flap" }, "card": "s_flap" }, { "if": { "flag": "sAt_cellar" }, "card": "s_cellar" }], "observe": null },
-    {
-      "key": "s_room", "type": "tension", "label": null, "speaker": null, "text": "The cellar: one bulb, old brick, barrels, and a vein humming in the floor you can feel through your shoes.", "goto": [{ "if": { "security": { "feature": "guards", "atLeast": 1 } }, "card": "s_room_guarded" }, { "card": "s_room_empty" }], "observe": "cellar"
-    },
+    { "key": "s_room", "type": "tension", "label": null, "speaker": null, "text": "The cellar: one bulb, old brick, barrels, and a vein humming in the floor you can feel through your shoes.", "goto": [{ "if": { "security": { "feature": "guards", "atLeast": 1 } }, "card": "s_room_guarded" }, { "card": "s_room_empty" }], "observe": "cellar" },
     {
       "key": "s_room_guarded", "type": "choice", "label": null, "speaker": null, "text": "Oh, and the guards are looking at you.",
       "choices": [
@@ -2848,7 +2846,12 @@
     {
       "key": "s_room_empty", "type": "choice", "label": null, "speaker": null, "text": "Nobody's posted down here.",
       "choices": [
-        { "label": "Walk to the vein", "effects": [], "result_text": "You walk across to the vein.", "goto": "s_claim_route" }
+        {
+          "label": "Walk to the vein",
+          "effects": [],
+          "result_text": "You walk across to the vein.",
+          "goto": "s_claim_route"
+        }
       ],
       "observe": "cellar"
     },
