@@ -36,6 +36,7 @@ var _revealed_rolls := {}  # "obsId|ore|natural|bonus" keys already animated thi
 var _fade_options: Array = []  # option indices a read just unlocked; held invisible until the sheet closes
 var _fade_nodes: Array = []  # the controls built for _fade_options on the current card
 var _context_modal: Control
+var _mod_modal: Control  # a sheet row's ? modal
 var _pick_choice := -1  # pick option the Observe sheet is open for, -1 when it's a plain read
 var _shown_rolls := {}  # "card|option" -> last revealed roll built, to pulse a change
 var _context_choice := -1 # option index whose ? modal is open, -1 when closed
@@ -348,6 +349,7 @@ func _close_observation_sheet() -> void:
 	_reveal_unlocked_options()
 
 func _dismiss_observation_sheet() -> void:
+	_close_mod_modal()
 	_stop_reveal()
 	_pick_choice = -1
 	if is_instance_valid(_obs_sheet):
@@ -467,7 +469,7 @@ func _play_reveal() -> void:
 	var reduced := _reduced_motion()
 	_obs_tween = create_tween()
 	for step in _reveal_steps:
-		var roll_line: Button = step["roll_line"]
+		var roll_line: Label = step["roll_line"]
 		var text: Control = step["text"]
 		if not reduced:
 			_obs_tween.tween_method(func(_t: float): roll_line.text = "Rolled %d" % randi_range(1, 100), 0.0, 1.0, REVEAL_SPIN_SECONDS)
@@ -507,13 +509,6 @@ static func roll_line_text(row: Dictionary) -> String:
 		return "Rolled %d · needed %d+   %s" % [row["roll"], row["needed"], pips]
 	return "Rolled %d %s %d = %d · needed %d+   %s" % [row["natural"], "+" if row["bonus"] > 0 else "−", absi(row["bonus"]), row["roll"], row["needed"], pips]
 
-# The bonuses added to the roll, one per line ("Sense  +3").
-static func mods_breakdown_text(row: Dictionary) -> String:
-	if row["mods"].is_empty():
-		return GameData.EVENT_CHECKS["noModifiers"]
-	return "
-".join(row["mods"].map(func(m: Dictionary) -> String: return "%s  %+d" % [m["label"], roundi(float(m["delta"]) * 100.0)]))
-
 func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 	var ore: String = row["ore"]
 	var box := UI.hbox(8)
@@ -528,17 +523,10 @@ func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 	var col := UI.vbox(2)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(col)
-	var breakdown := UI.muted_label(mods_breakdown_text(row))
-	breakdown.name = "ModBreakdown"
-	breakdown.visible = false
-	breakdown.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var roll_line := UI.button(roll_line_text(row), func(): breakdown.visible = not breakdown.visible)
+	var roll_line := UI.label(roll_line_text(row))
 	roll_line.name = "RollLine"
-	roll_line.flat = true
-	roll_line.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	roll_line.clip_text = false
+	roll_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(roll_line)
-	col.add_child(breakdown)
 	var text := UI.label(row["text"]) if row["hit"] else UI.muted_label(row["text"])
 	text.name = "RowText"
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -547,7 +535,68 @@ func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 		_reveal_steps.append({"roll_line": roll_line, "text": text, "final": roll_line.text})
 		roll_line.text = "Rolled --"
 		text.modulate.a = 0.0
+	var q := _build_round_button(GameData.OBSERVATION["modGlyph"], func(): _open_mod_modal(row))
+	q.name = "ModButton_%s" % ore
+	box.add_child(q)
 	return box
+
+# The modal behind a row's ?: roll, target, then each modifier and where it
+# comes from (R§3.9d "Display").
+func _open_mod_modal(row: Dictionary) -> void:
+	_skip_reveal()
+	_close_mod_modal()
+	var modal := _build_modal("ModModal", _close_mod_modal)
+	_mod_modal = modal["root"]
+	var content: VBoxContainer = modal["content"]
+	content.add_child(UI.heading(GameData.OBSERVATION["modTitle"] % String(row["ore"]).capitalize(), 16))
+	content.add_child(UI.label(GameData.OBSERVATION["modRoll"] % [row["natural"], row["needed"]]))
+	for mod: Dictionary in row["mods"]:
+		var line := UI.label(GameData.OBSERVATION["modLine"] % [mod["label"], roundi(float(mod["delta"]) * 100.0)])
+		line.name = "ModLine"
+		content.add_child(line)
+		var explanation := Observation.mod_explanation(mod)
+		if explanation != "":
+			var why := UI.muted_label(explanation)
+			why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			content.add_child(why)
+	if row["mods"].is_empty():
+		content.add_child(UI.label(GameData.EVENT_CHECKS["noModifiers"]))
+	var close := UI.button("Close", _close_mod_modal)
+	_style_action_button(close)
+	content.add_child(close)
+	add_child(_mod_modal)
+
+func _close_mod_modal() -> void:
+	if is_instance_valid(_mod_modal):
+		_mod_modal.queue_free()
+	_mod_modal = null
+
+# A dimmed full-screen layer with a centred card; tapping outside calls `close`.
+# Returns {root, content}; the caller adds `root` to the tree.
+func _build_modal(node_name: String, close: Callable) -> Dictionary:
+	var root := Control.new()
+	root.name = node_name
+	UI.anchor_full_rect(root)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed:
+			close.call()
+	)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor_full_rect(dim)
+	root.add_child(dim)
+	var centre := CenterContainer.new()
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.anchor_full_rect(centre)
+	root.add_child(centre)
+	var panel := UI.card()
+	var sheet: PanelContainer = panel["panel"]
+	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
+	sheet.custom_minimum_size.x = minf(_screen_width() - 48.0, CONTEXT_MODAL_MAX_WIDTH)
+	centre.add_child(sheet)
+	return {"root": root, "content": panel["content"]}
 
 func _close_item_menu() -> void:
 	if is_instance_valid(_item_menu):
@@ -649,8 +698,12 @@ func _option_row(left: Control, choice_index: int) -> Control:
 	return row
 
 func _build_context_button(choice_index: int) -> Button:
-	var q := UI.button(GameData.EVENT_CHECKS["contextGlyph"], func(): _open_context_modal(choice_index))
+	var q := _build_round_button(GameData.EVENT_CHECKS["contextGlyph"], func(): _open_context_modal(choice_index))
 	q.name = "ContextButton"
+	return q
+
+func _build_round_button(glyph: String, on_press: Callable) -> Button:
+	var q := UI.button(glyph, on_press)
 	q.clip_text = false
 	q.custom_minimum_size = Vector2(CONTEXT_BUTTON_SIZE, CONTEXT_BUTTON_SIZE)
 	q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -755,29 +808,9 @@ func _restore_context_modal() -> void:
 		_context_choice = -1
 		return
 
-	_context_modal = Control.new()
-	_context_modal.name = "ContextModal"
-	UI.anchor_full_rect(_context_modal)
-	_context_modal.mouse_filter = Control.MOUSE_FILTER_STOP
-	_context_modal.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton and ev.pressed:
-			_close_context_modal()
-	)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor_full_rect(dim)
-	_context_modal.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.anchor_full_rect(centre)
-	_context_modal.add_child(centre)
-
-	var panel := UI.card()
-	var sheet: PanelContainer = panel["panel"]
-	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	sheet.custom_minimum_size.x = minf(_screen_width() - 48.0, CONTEXT_MODAL_MAX_WIDTH)
-	var content: VBoxContainer = panel["content"]
+	var modal := _build_modal("ContextModal", _close_context_modal)
+	_context_modal = modal["root"]
+	var content: VBoxContainer = modal["content"]
 	content.add_child(UI.heading(choice["label"], 16))
 	if locked:
 		var unmet: Array = Events.unmet_requirement_lines(_context_choice)
@@ -799,7 +832,6 @@ func _restore_context_modal() -> void:
 	var close := UI.button("Close", _close_context_modal)
 	_style_action_button(close)
 	content.add_child(close)
-	centre.add_child(sheet)
 	add_child(_context_modal)
 
 func _build_continue_button(text: String) -> Button:

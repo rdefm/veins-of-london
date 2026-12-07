@@ -8,7 +8,7 @@ extends RefCounted
 
 
 # Raid-factor mods for a vein raid's observation reads and raidFactors checks,
-# as [{label, delta}] (zero deltas dropped): intel on the owning faction
+# as [{key, label, delta}] (zero deltas dropped): intel on the owning faction
 # (negative under disinformation), Network tip, grudge, hired muscle (§3.9d).
 static func raid_factor_mods(vein: Dictionary) -> Array:
 	var labels: Dictionary = GameData.OBSERVATION["raidLabels"]
@@ -17,27 +17,29 @@ static func raid_factor_mods(vein: Dictionary) -> Array:
 	if vein.has("factionId"):
 		var faction_id: String = vein["factionId"]
 		var misled: bool = Intel.disinformation(Shares.PLAYER, faction_id) != ""
-		_add_factor(out, labels["disinformation"] if misled else labels["intel"], Intel.raid_odds_shift(Shares.PLAYER, faction_id))
-	_add_factor(out, labels["tip"], NetworkHandler.claim_bonus(site_id))
-	_add_factor(out, labels["grudge"], Grudges.raid_odds_bonus(site_id))
-	_add_factor(out, labels["muscle"], Perks.muscle_odds_bonus())
+		var intel_key := "disinformation" if misled else "intel"
+		_add_factor(out, intel_key, labels[intel_key], Intel.raid_odds_shift(Shares.PLAYER, faction_id))
+	_add_factor(out, "tip", labels["tip"], NetworkHandler.claim_bonus(site_id))
+	_add_factor(out, "grudge", labels["grudge"], Grudges.raid_odds_bonus(site_id))
+	_add_factor(out, "muscle", labels["muscle"], Perks.muscle_odds_bonus())
 	return out
 
 
-# Raid-factor mods for a stockpile raid's reads, as [{label, delta}]: intel on
+# Raid-factor mods for a stockpile raid's reads, as [{key, label, delta}]: intel on
 # the owning faction (negative under disinformation), hired muscle.
 static func stockpile_factor_mods(faction_id: String) -> Array:
 	var labels: Dictionary = GameData.OBSERVATION["raidLabels"]
 	var out: Array = []
 	var misled: bool = Intel.disinformation(Shares.PLAYER, faction_id) != ""
-	_add_factor(out, labels["disinformation"] if misled else labels["intel"], Intel.raid_odds_shift(Shares.PLAYER, faction_id))
-	_add_factor(out, labels["muscle"], Perks.muscle_odds_bonus())
+	var intel_key := "disinformation" if misled else "intel"
+	_add_factor(out, intel_key, labels[intel_key], Intel.raid_odds_shift(Shares.PLAYER, faction_id))
+	_add_factor(out, "muscle", labels["muscle"], Perks.muscle_odds_bonus())
 	return out
 
 
-static func _add_factor(out: Array, label: String, delta: float) -> void:
+static func _add_factor(out: Array, key: String, label: String, delta: float) -> void:
 	if delta != 0.0:
-		out.append({ "label": label, "delta": delta })
+		out.append({ "key": key, "label": label, "delta": delta })
 
 
 # ── claim / loot resolution ─────────────────────────────────────────────

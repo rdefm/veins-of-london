@@ -9,6 +9,9 @@ extends "res://tests/test_base.gd"
 # guards is_inside_tree() specifically so this pattern stays safe here too.
 
 
+func _label_texts(root: Node) -> Array:
+	return root.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+
 func _fresh_screen() -> EventScreen:
 	var screen := EventScreen.new()
 	screen._ready()
@@ -1007,10 +1010,22 @@ func run() -> void:
 		assert_true("●" in kids[1].find_child("RollLine", true, false).text, "pip filled on hit")
 		assert_true("○" in kids[0].find_child("RollLine", true, false).text, "pip empty on miss")
 		assert_eq(kids[0].find_child("RowText", true, false).text, "Physics miss.", "miss text")
-		var breakdown: Label = kids[1].find_child("ModBreakdown", true, false)
-		assert_true(not breakdown.visible, "breakdown hidden until tapped")
-		kids[1].find_child("RollLine", true, false).pressed.emit()
-		assert_true(breakdown.visible, "tapping the roll line shows the breakdown")
+		assert_true(kids[1].find_child("ModBreakdown", true, false) == null, "no hidden breakdown")
+		assert_true(kids[1].find_child("RollLine", true, false) is Label, "roll line is not tappable")
+		for ore in ["physics", "time"]:
+			assert_true(sheet.find_child("ModButton_%s" % ore, true, false) != null, "? on each row")
+		kids[1].find_child("ModButton_time", true, false).pressed.emit()
+		var texts := _label_texts(screen._mod_modal)
+		var row: Dictionary = Observation.rows("o")[1]
+		assert_true(texts.has(GameData.OBSERVATION["modRoll"] % [row["natural"], row["needed"]]), "roll and target")
+		assert_true(texts.has(GameData.EVENT_CHECKS["noModifiers"]), "no-modifiers line")
+		screen._close_mod_modal()
+		assert_true(screen._mod_modal == null, "closes")
+		row["mods"] = [{ "key": "sense", "label": "Sense", "delta": 0.03 }]
+		screen._open_mod_modal(row)
+		texts = _label_texts(screen._mod_modal)
+		assert_true(texts.has("Sense  +3"), "name and signed value")
+		assert_true(texts.has(GameData.OBSERVATION["modExplain"]["sense"]), "explanation")
 		var before := JSON.stringify(GameState.state["event"]["observations"])
 		screen._close_observation_sheet()
 		screen._on_observe_picked()
@@ -1052,6 +1067,7 @@ func run() -> void:
 		assert_true(GameState.state["event"]["glimpseUsed"], "spent")
 		assert_eq(int(GameState.state["event"]["observations"]["o"]["rollCount"]), 2, "re-rolled")
 		assert_true(screen._obs_sheet.find_child("GlimpseButton_time", true, false) == null, "gone once used")
+		assert_true(screen._obs_sheet.find_child("ModButton_time", true, false) != null, "? on glimpsed sheet")
 		GameData.EVENTS = original_events
 		GameState.state["event"] = null
 		screen.free()

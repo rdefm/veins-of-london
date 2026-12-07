@@ -501,22 +501,22 @@ static func _stored(id: String) -> Dictionary:
 	return event_state.get("observations", {}).get(id, {})
 
 
-# Σmods for one ore of an observation, as [{label, delta}] (zero deltas dropped):
+# Σmods for one ore of an observation, as [{key, label, delta}] (zero deltas dropped):
 # Sense, the observation's own mods, then the kit (loaded-Lens ore-roll bonus,
 # Be A Lady, Fate Lens all-rolls bonus, Prophet's Breath), then raid-factor mods.
 static func _mods(def: Dictionary, ore: String) -> Array:
 	var out: Array = []
 	var sense: float = float(GameData.OBSERVATION["sensePerLevel"]) * (int(GameState.state["player"]["senseSkill"]) - 1)
-	_add_mod(out, GameData.OBSERVATION["senseLabel"], sense)
-	_add_mod(out, GameData.MIND_PERKS["observationLabel"], Mind.observation_bonus())
+	_add_mod(out, "sense", GameData.OBSERVATION["senseLabel"], sense)
+	_add_mod(out, "mind", GameData.MIND_PERKS["observationLabel"], Mind.observation_bonus())
 	for mod in def.get("mods", []):
-		_add_mod(out, mod.get("label", ""), Events._mod_delta(mod))
-	_add_mod(out, GameData.OBSERVATION["attunementLabel"], Dial.attunement_bonus(ore))
-	_add_mod(out, GameData.EVENT_CHECKS["ladyLabel"], float(GameData.EVENT_CHECKS["ladyBonusPerLevel"]) * ActiveEffects.lady_level())
-	_add_mod(out, Lenses.fate_label(), Lenses.fate_all_rolls_bonus())
+		_add_mod(out, "scene", mod.get("label", ""), Events._mod_delta(mod))
+	_add_mod(out, "attunement", GameData.OBSERVATION["attunementLabel"], Dial.attunement_bonus(ore))
+	_add_mod(out, "lady", GameData.EVENT_CHECKS["ladyLabel"], float(GameData.EVENT_CHECKS["ladyBonusPerLevel"]) * ActiveEffects.lady_level())
+	_add_mod(out, "fateLens", Lenses.fate_label(), Lenses.fate_all_rolls_bonus())
 	if ore == "time" and ActiveEffects.prophets_breath_active():
-		_add_mod(out, GameData.OBSERVATION["breathLabel"], float(GameData.OBSERVATION["breathBonus"]))
-	_add_mod(out, GameData.ACTIVE_EFFECTS[ActiveEffects.HAPPY_ACCIDENT]["label"], ActiveEffects.happy_observation_bonus())
+		_add_mod(out, "breath", GameData.OBSERVATION["breathLabel"], float(GameData.OBSERVATION["breathBonus"]))
+	_add_mod(out, "happyAccident", GameData.ACTIVE_EFFECTS[ActiveEffects.HAPPY_ACCIDENT]["label"], ActiveEffects.happy_observation_bonus())
 	out.append_array(raid_mods())
 	return out
 
@@ -538,9 +538,14 @@ static func raid_mods() -> Array:
 	return Raiding.raid_factor_mods(site["factionVein"])
 
 
-static func _add_mod(out: Array, label: String, delta: float) -> void:
+static func _add_mod(out: Array, key: String, label: String, delta: float) -> void:
 	if delta != 0.0:
-		out.append({ "label": label, "delta": delta })
+		out.append({ "key": key, "label": label, "delta": delta })
+
+
+# A mod's explanation line (observation.modExplain by its key), "" if it has none.
+static func mod_explanation(mod: Dictionary) -> String:
+	return String(GameData.OBSERVATION["modExplain"].get(mod.get("key", ""), ""))
 
 
 # Sum of a mods list's deltas.

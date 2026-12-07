@@ -50,6 +50,17 @@ func _cleanup() -> void:
 
 
 func run() -> void:
+	run_case("every_observation_mod_source_has_an_explanation", func():
+		var keys: Array = ["intel", "disinformation"]
+		var pattern := RegEx.create_from_string("_add_(?:mod|factor)\\(out, \"(\\w+)\"")
+		for path in ["res://systems/observation.gd", "res://systems/raiding.gd"]:
+			for found in pattern.search_all(FileAccess.get_file_as_string(path)):
+				keys.append(found.get_string(1))
+		assert_true(keys.size() >= 13, "sources found")
+		for key in keys:
+			assert_true(Observation.mod_explanation({ "key": key }) != "", "modExplain.%s" % key)
+	)
+
 	run_case("observation_in_effect_inherits_and_null_clears", func():
 		GameState.reset()
 		_install({ "o": { "blocks": { "time": { "tiers": [_tier("a", ALWAYS)], "miss": "m" } } } },
