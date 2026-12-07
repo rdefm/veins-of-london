@@ -58,7 +58,7 @@ func _sync_session() -> void:
 # Low-processor mode paces frames by sleeping; it is off while the sky plays so
 # frame pacing stays even, and back to the project setting when idle.
 func _apply_idle_power() -> void:
-	OS.low_processor_usage_mode = not active and bool(ProjectSettings.get_setting("application/run/low_processor_mode", false))
+	OS.low_processor_usage_mode = not active and bool(ProjectSettings.get_setting_with_override("application/run/low_processor_mode"))
 
 
 func _exit_tree() -> void:

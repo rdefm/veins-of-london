@@ -232,6 +232,11 @@ func run() -> void:
 		assert_eq(presses.size(), 1)
 		host.free()
 	)
+	run_case("low_processor_mode_is_overridden_off_on_android", func():
+		var key := "application/run/low_processor_mode.android"
+		assert_true(ProjectSettings.has_setting(key))
+		assert_true(not bool(ProjectSettings.get_setting(key)))
+	)
 	run_case("low_processor_mode_is_off_only_while_the_sky_plays", func():
 		var overlay := _overlay()
 		TimeSystem.advance_time_block()
@@ -240,6 +245,6 @@ func run() -> void:
 		assert_true(not OS.low_processor_usage_mode, "even frame pacing during playback")
 		UiSim.advance(overlay, 2.0)
 		assert_true(not overlay.active)
-		assert_eq(OS.low_processor_usage_mode, bool(ProjectSettings.get_setting("application/run/low_processor_mode", false)))
+		assert_eq(OS.low_processor_usage_mode, bool(ProjectSettings.get_setting_with_override("application/run/low_processor_mode")))
 		overlay.free()
 	)
