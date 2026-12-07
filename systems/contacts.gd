@@ -42,6 +42,7 @@ static func recruit(contact_id: String) -> Dictionary:
 		return { "ok": false, "reason": "Cannot recruit yet." }
 	var c: Dictionary = GameState.state["contacts"][contact_id]
 	c["recruited"] = true
+	_award_start_xp(contact_id)
 	Dial.grant_contact_dial(contact_id)
 	Notify.push("%s is now working with you. Assign them to a room via HQ." % display_name(contact_id), Notify.CATEGORY_SUCCESS)
 	EventBus.mark_changed()
@@ -54,9 +55,18 @@ static func force_recruit(contact_id: String) -> void:
 	var contacts: Dictionary = GameState.state["contacts"]
 	if not contacts.has(contact_id):
 		return
-	contacts[contact_id]["recruited"] = true
+	if not contacts[contact_id]["recruited"]:
+		contacts[contact_id]["recruited"] = true
+		_award_start_xp(contact_id)
 	Dial.grant_contact_dial(contact_id)
 	EventBus.mark_changed()
+
+
+# The skill XP a contact joins with (constants.json startXp, R§3.10).
+static func _award_start_xp(contact_id: String) -> void:
+	var start: Dictionary = GameData.CONTACTS_DEFAULTS.get(contact_id, {}).get("startXp", {})
+	for skill in start:
+		award_contact_xp(contact_id, skill, int(start[skill]))
 
 
 # Room-free contacts (constants.json roomFreeRoles) may hold a staff role without a room.

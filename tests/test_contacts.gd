@@ -363,6 +363,34 @@ func run() -> void:
 		assert_eq(Contacts.display_name("owen"), "Owen")
 	)
 
+	run_case("recruiting_owen_applies_his_starting_cultivating_xp_once", func():
+		GameState.reset()
+		var owen: Dictionary = GameState.state["contacts"]["owen"]
+		assert_eq(owen["cultivatingXP"], 0, "nothing before he joins")
+		Contacts.force_recruit("owen")
+		assert_eq(owen["cultivatingXP"], 40)
+		assert_eq(owen["cultivatingSkill"], 1)
+		assert_eq(owen["craftingXP"], 0)
+		Contacts.force_recruit("owen")
+		assert_eq(owen["cultivatingXP"], 40, "a repeat recruit adds nothing")
+	)
+
+	run_case("loading_a_save_with_owen_already_recruited_adds_no_starting_xp", func():
+		GameState.reset()
+		var save: Dictionary = GameState.state.duplicate(true)
+		save["contacts"]["owen"]["recruited"] = true
+		save["contacts"]["owen"]["cultivatingXP"] = 6
+		var out: Dictionary = SaveManager.backfill_defaults(save)
+		assert_eq(out["contacts"]["owen"]["cultivatingXP"], 6)
+	)
+
+	run_case("a_contact_without_starting_xp_joins_with_none", func():
+		GameState.reset()
+		Contacts.force_recruit("james")
+		assert_eq(GameState.state["contacts"]["james"]["cultivatingXP"], 0)
+		assert_eq(GameState.state["contacts"]["james"]["craftingXP"], 0)
+	)
+
 	run_case("owen_contact_xp_never_levels_past_his_skill_cap_of_3", func():
 		GameState.reset()
 		Contacts.award_contact_xp("owen", "cultivating", 1000000)
