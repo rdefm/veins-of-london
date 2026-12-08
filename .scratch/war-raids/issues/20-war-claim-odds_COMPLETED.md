@@ -17,9 +17,9 @@ All base chances and modifier strengths are data, scalable up or down, and marke
 
 **Status:** ready-for-agent
 
-- [ ] Per-faction base claim chance and modifier strengths in data; no numbers in code
-- [ ] Each of the four factors raises the claim chance in the stated direction; final chance clamped 5–95%
-- [ ] War raids no longer use the terroir tier roll; non-war raids and shortfall steals behave as before
-- [ ] Same odds for raids on the player and on factions; Firm still returns to veins it stripped
-- [ ] Tests per factor, the clamp, and the unchanged non-war path
-- [ ] REFERENCE.md updated, values marked TBD
+- [x] Per-faction base claim chance and modifier strengths in data; no numbers in code
+- [x] Each of the four factors raises the claim chance in the stated direction; final chance clamped 5–95%
+- [x] War raids no longer use the terroir tier roll; non-war raids and shortfall steals behave as before
+- [x] Same odds for raids on the player and on factions; Firm still returns to veins it stripped
+- [x] Tests per factor, the clamp, and the unchanged non-war path
+- [x] REFERENCE.md updated, values marked TBD
