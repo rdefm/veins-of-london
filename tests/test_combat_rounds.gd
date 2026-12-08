@@ -3197,6 +3197,20 @@ func run() -> void:
 		assert_eq(combat["outcome"], "win")
 	)
 
+	run_case("an_escaped_faction_guard_is_not_injured", func():
+		GameState.reset()
+		var faction_id: String = GameState.state["factions"].keys()[0]
+		var holder: Dictionary = GameState.state["factions"][faction_id]["stockpile"]
+		Muscle.faction_guards_at(holder)[0] = 1
+		var combat := {
+			"combatants": [{ "side": CombatRounds.SIDE_ENEMY, "koed": true, "escaped": true, "rid": 1 }],
+			"enemies": [{ "rid": 1, "factionId": faction_id, "level": 1, "place": {} }],
+		}
+		assert_eq(Combat._settle_faction_guards(combat), 1, "still gone from this raid")
+		assert_eq(int(Muscle.faction_guards_at(holder)[0]), 1, "keeps its post")
+		assert_eq(Muscle.faction_state(faction_id)["injured"], [])
+	)
+
 	run_case("a_hurt_guard_wormholes_out_alone_and_unhurt", func():
 		var combat := _start_kit_guard({ "wormhole": { "1": 1 } }, 5)
 		assert_eq(combat["combatants"][1]["plan"][0]["move"], "wormhole")

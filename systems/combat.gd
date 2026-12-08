@@ -723,12 +723,13 @@ static func _tag_faction_guard(entry: Dictionary, faction_id: String, place: Dic
 # A raid fight's faction guards, once it ends: each one that fell is out for
 # injuryDays (leaving its vein's posts, the stockpile or the Reserve it came
 # from) and, for a Reserve responder, drops from the event's responder pool.
-# Returns how many posted (non-Reserve) guards fell.
+# One gone through a Wormhole counts the same for this raid but isn't hurt
+# and stays where it was. Returns how many posted (non-Reserve) guards fell.
 static func _settle_faction_guards(combat: Dictionary) -> int:
 	var fallen: Dictionary = {}
 	for c in combat.get("combatants", []):
 		if c["side"] == CombatRounds.SIDE_ENEMY and c["koed"] and c.has("rid"):
-			fallen[int(c["rid"])] = true
+			fallen[int(c["rid"])] = c.get("escaped", false)
 	var posted_down := 0
 	for entry in combat.get("enemies", []) + combat.get("enemyQueue", []):
 		if not entry.has("factionId") or not fallen.has(int(entry.get("rid", -1))):
@@ -736,8 +737,10 @@ static func _settle_faction_guards(combat: Dictionary) -> int:
 		var faction_id := str(entry["factionId"])
 		var level := int(entry["level"])
 		var place: Dictionary = entry["place"]
+		var escaped: bool = fallen[int(entry["rid"])]
 		if place.has("reserve"):
-			Muscle.faction_injure(faction_id, level, Muscle.faction_reserve(faction_id))
+			if not escaped:
+				Muscle.faction_injure(faction_id, level, Muscle.faction_reserve(faction_id))
 			Events.drop_reinforcement_level(level)
 			continue
 		var holder: Dictionary = GameState.state["factions"][faction_id]["stockpile"]
@@ -745,7 +748,8 @@ static func _settle_faction_guards(combat: Dictionary) -> int:
 			var site: Variant = Sites.find_site(str(place["siteId"]))
 			holder = site["factionVein"] if site != null and site["factionVein"] != null else {}
 		if not holder.is_empty():
-			Muscle.faction_injure(faction_id, level, Muscle.faction_guards_at(holder))
+			if not escaped:
+				Muscle.faction_injure(faction_id, level, Muscle.faction_guards_at(holder))
 			posted_down += 1
 	return posted_down
 
