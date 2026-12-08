@@ -325,6 +325,7 @@ var FACTION_CONCLAVE: Dictionary = {}
 
 # Big raid day warning lead, intel levels and lines, R§3.1 "Raid-day warning".
 var RAID_FORECAST: Dictionary = {}
+var HQ_RAID: Dictionary = {}
 
 # Intel meter max, level thresholds (in unlock order), gains per source and
 # daily decay, R§3.1 "Intel".
@@ -602,6 +603,7 @@ const MANIFEST: Array[Dictionary] = [
 		{"field": "TURF", "key": "turf", "type": TYPE_DICTIONARY},
 		{"field": "FACTION_FLOOR", "key": "factionFloor", "type": TYPE_DICTIONARY},
 		{"field": "FACTION_WAR", "key": "factionWar", "type": TYPE_DICTIONARY},
+		{"field": "HQ_RAID", "key": "hqRaid", "type": TYPE_DICTIONARY},
 		{"field": "RAID_FORECAST", "key": "raidForecast", "type": TYPE_DICTIONARY},
 		{"field": "FACTION_CONCLAVE", "key": "factionConclave", "type": TYPE_DICTIONARY},
 		{"field": "INTEL", "key": "intel", "type": TYPE_DICTIONARY},

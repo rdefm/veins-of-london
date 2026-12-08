@@ -265,7 +265,7 @@
     "primaryOre": "emotion",
     "secondaryOre": "fate",
     "aggressionPersonality": 0.84,
-    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 7, "raidsPerRaidDay": 3, "squad": { "size": 2, "levelOffset": 0 }, "hqSquad": { "size": 6, "levelOffset": 1 }, "claimPolicy": { "policy": "loot", "chance": 0.0 }, "prepDays": 0, "ambushChance": 0.0, "hqRaidAfterRaids": 4 },
+    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 7, "raidsPerRaidDay": 3, "squad": { "size": 2, "levelOffset": 0 }, "hqSquad": { "size": 6, "levelOffset": 1, "oddsBonus": 0.2, "noticeDays": 2 }, "claimPolicy": { "policy": "loot", "chance": 0.0 }, "prepDays": 0, "ambushChance": 0.0, "hqRaidAfterRaids": 4 },
     "weariness": { "acceptPeace": 45, "offerPeace": 70 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [

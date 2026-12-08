@@ -518,7 +518,7 @@ static func apply_rivalry_resolution() -> void:
 		FactionAI.report_pair_move(attempt["attackerId"], attempt["defenderId"], attempt["move"], district_id, outcome["success"])
 	for entry in queued:
 		if entry.get("move", "") == FactionAI.MOVE_STOCKPILE_RAID:
-			Raiding.resolve_faction_stockpile_raid(entry["attackerId"], entry["targetId"], str(entry.get("warnedBy", "")))
+			Raiding.resolve_faction_stockpile_raid(entry["attackerId"], entry["targetId"], str(entry.get("warnedBy", "")), entry.get("hq", false))
 
 
 # The losing side of a rolled attempt loses 1 guard to injury: the raided

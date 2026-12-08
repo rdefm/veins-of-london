@@ -61,14 +61,65 @@ static func roll_daily_raid() -> void:
 		_apply_raid_loss()
 
 
+# A war enemy's HQ raid (R§3.1 "HQ raid"): the home raid with their hqSquad.
+# It takes over an ordinary raid still pending.
+static func land_hq_raid(faction_id: String) -> void:
+	var home: Dictionary = GameState.state["home"]
+	home["lastRaidDay"] = GameState.state["world"]["day"]
+	FactionAI.note_hostile_act(faction_id, Shares.PLAYER)
+	FactionAI.log_activity(faction_id, GameData.HQ_RAID["log"], { "target": Shares.PLAYER, "move": FactionAI.MOVE_STOCKPILE_RAID })
+	if home["security"].has(ALARM_SECURITY_ID):
+		home["pendingRaidBy"] = faction_id
+		_queue_pending_raid(hq_raid_text("warning", faction_id))
+	else:
+		_resolve_undefended(faction_id)
+	EventBus.mark_changed()
+
+
+# A data hqRaid line naming the faction.
+static func hq_raid_text(line_id: String, faction_id: String) -> String:
+	return String(GameData.HQ_RAID[line_id]).format({ "faction": GameData.FACTIONS[faction_id]["shortName"] })
+
+
+# A raid nobody defends: the guards' repel roll, else the ore loss. A
+# faction's squad burns its attack kit and is named.
+static func _resolve_undefended(faction_id: String) -> void:
+	if faction_id != "":
+		FactionSim.log_kit_burn(faction_id, "attack", "raid")
+	if _guards_repel_pending_raid():
+		if faction_id != "":
+			Notify.push(hq_raid_text("repelled", faction_id), Notify.CATEGORY_SUCCESS)
+			FactionAI.note_fight_lost(faction_id, Shares.PLAYER)
+		return
+	if faction_id != "":
+		Notify.push(hq_raid_text("got_in", faction_id), Notify.CATEGORY_DANGER)
+	_lose_to(faction_id)
+
+
+# The faction whose squad the pending raid is, or "" for ordinary raiders.
+static func pending_raid_by() -> String:
+	return str(GameState.state["home"].get("pendingRaidBy", ""))
+
+
+# A raid that got in; a faction's haul counts toward war weariness.
+static func _lose_to(faction_id: String) -> void:
+	var lost := _apply_raid_loss()
+	if faction_id == "":
+		return
+	var value := 0.0
+	for ore_type in lost:
+		value += float(Market.line_total("ore", Market.quote("ore", ore_type), int(lost[ore_type])))
+	FactionAI.note_loss(Shares.PLAYER, faction_id, value)
+
+
 # Shared by the no-alarm immediate path and the alarm path's missed-window
 # fallback (_expire_pending_raid() below).
-static func _apply_raid_loss() -> void:
+static func _apply_raid_loss() -> Dictionary:
 	var player: Dictionary = GameState.state["player"]
 	var stored: Dictionary = player["orichalchum"]
 	var total: int = _sum_ore(stored)
 	if total <= 0:
-		return
+		return {}
 
 	var ratio: float = 0.25 if has_room("safeRoom") else 0.50
 	ratio *= float(100 - Cultivating.raid_loss_cut_pct(GameState.state["home"])) / 100.0  # Deadweight
@@ -86,6 +137,7 @@ static func _apply_raid_loss() -> void:
 	var summary: String = ", ".join(parts) if not parts.is_empty() else "nothing"
 	Notify.push("Home raided. Lost %s." % summary, Notify.CATEGORY_DANGER)
 	EventBus.mark_changed()
+	return lost
 
 
 # The HQ ore readout's "Apply Deadweight" entry (ADR 0007): spends one
@@ -104,10 +156,10 @@ static func apply_deadweight(tier: int) -> Dictionary:
 
 # With Alarm System installed, a raid queues a pending flag instead of
 # resolving immediately; the player has until next daily_tick to Defend.
-static func _queue_pending_raid() -> void:
+static func _queue_pending_raid(warning: String = PENDING_RAID_WARNING) -> void:
 	var home: Dictionary = GameState.state["home"]
 	home["pendingRaid"] = true
-	var notification := Notify.push(PENDING_RAID_WARNING, Notify.CATEGORY_WARNING, { "homeRaid": true })
+	var notification := Notify.push(warning, Notify.CATEGORY_WARNING, { "homeRaid": true })
 	home["pendingRaidNotificationId"] = notification["id"]
 
 
@@ -147,11 +199,11 @@ static func _expire_pending_raid() -> void:
 	var home: Dictionary = GameState.state["home"]
 	if not home["pendingRaid"]:
 		return
+	var attacker := pending_raid_by()
 	home["pendingRaid"] = false
 	home["pendingRaidNotificationId"] = null
-	if _guards_repel_pending_raid():
-		return
-	_apply_raid_loss()
+	home.erase("pendingRaidBy")
+	_resolve_undefended(attacker)
 
 
 # Scopes to HQ's currently-pending raid so a stale warning can't reactivate
@@ -170,9 +222,11 @@ static func trigger_defend(ally_ids: Array = []) -> bool:
 	var home: Dictionary = GameState.state["home"]
 	if not home["pendingRaid"]:
 		return false
+	var attacker := pending_raid_by()
 	home["pendingRaid"] = false
 	home["pendingRaidNotificationId"] = null
-	Combat.start_home_alarm_defend_combat(ally_ids)
+	home.erase("pendingRaidBy")
+	Combat.start_home_alarm_defend_combat(ally_ids, attacker)
 	return true
 
 
@@ -187,10 +241,16 @@ static func prepare_defend() -> bool:
 
 # Called by Combat's home_alarm_defend exit: a win costs nothing, anything
 # else resolves exactly as an undefended raid.
-static func resolve_defend_outcome(won: bool) -> void:
+static func resolve_defend_outcome(won: bool, attacker_id: String = "", raider_items_used: Dictionary = {}) -> void:
+	if attacker_id != "":
+		FactionSim.settle_raider_kit(attacker_id, raider_items_used)
 	if won:
+		if attacker_id != "":
+			FactionAI.note_fight_lost(attacker_id, Shares.PLAYER)
 		return
-	_apply_raid_loss()
+	if attacker_id != "":
+		FactionAI.note_fight_lost(Shares.PLAYER, attacker_id)
+	_lose_to(attacker_id)
 
 
 # Owned-home utilities per ADR 0006: the tier's hardcoded ownedDailyCost.

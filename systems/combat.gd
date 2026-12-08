@@ -624,7 +624,9 @@ static func _scripted_roster(script: Dictionary) -> Dictionary:
 
 # Called by Home.trigger_defend(): same raider, no onWin (Home resolves it).
 # HQ guards join and spend home.guardKit (guard-kit spec §HQ guard kit).
-static func start_home_alarm_defend_combat(ally_ids: Array = []) -> void:
+# attacker_id (a war enemy's HQ raid) fields their hqSquad and attack kit
+# in place of the lone raider.
+static func start_home_alarm_defend_combat(ally_ids: Array = [], attacker_id: String = "") -> void:
 	var log_lines := ["They're in the flat. You've got your hands. This is happening."]
 	var allies: Array = []
 	for contact_id in ally_ids:
@@ -635,8 +637,20 @@ static func start_home_alarm_defend_combat(ally_ids: Array = []) -> void:
 	_add_guard_allies(allies, Muscle.POST_HOME, log_lines)
 	_add_responder_allies(allies, Muscle.POST_HOME, log_lines)
 	var guard_kit := { "items": GuardKit.hq_active_units().duplicate(true), "used": {} }
-	_start_combat(CONTEXT_HOME_ALARM_DEFEND, null, [_home_raider_enemy(enemy_level("homeAlarmDefend"))], log_lines,
-		"", allies, null, {}, guard_kit)
+	var enemies: Array = []
+	var raider_kit: Dictionary = {}
+	if attacker_id == "":
+		enemies = [_home_raider_enemy(enemy_level("homeAlarmDefend"))]
+	else:
+		var squad: Dictionary = FactionAI.war_doctrine(attacker_id)["hqSquad"]
+		var levels: Array = []
+		levels.resize(int(squad["size"]))
+		levels.fill(clampi(enemy_level("homeAlarmDefend") + int(squad["levelOffset"]), 1, CombatRounds.level_max()))
+		enemies = generate_raid_enemy(null, 1, 1, "", levels)
+		raider_kit = FactionSim.raider_kit(attacker_id, "attack", enemies.size())
+	_start_combat(CONTEXT_HOME_ALARM_DEFEND, null, enemies, log_lines, "", allies, null, raider_kit, guard_kit)
+	if attacker_id != "":
+		GameState.state["combat"]["hqRaidBy"] = attacker_id
 
 
 static func _home_raider_enemy(level: int, hp_mult: float = 1.0) -> Dictionary:
@@ -1895,6 +1909,7 @@ static func exit_combat() -> Dictionary:
 	TimingLog.end(TimingLog.KIND_FIGHT, context)
 	var raider_items_used: Dictionary = combat.get("raiderKit", {}).get("used", {})
 	var stockpile_faction_id: String = combat.get("stockpileFactionId", "")
+	var hq_raid_by: String = combat.get("hqRaidBy", "")
 	var ambush_faction_id: String = combat.get("ambushFactionId", "")
 	var ambush_raid: Dictionary = combat.get("ambushRaid", {})
 	var script_resume := -1
@@ -1969,7 +1984,7 @@ static func exit_combat() -> Dictionary:
 	if context == CONTEXT_HOME_RAID:
 		return resolve_home_raid(outcome)
 	if context == CONTEXT_HOME_ALARM_DEFEND:
-		return _exit_home_alarm_defend(outcome)
+		return _exit_home_alarm_defend(outcome, hq_raid_by, raider_items_used)
 	if context == CONTEXT_EVENT_RAID:
 		if stockpile_faction_id != "":
 			Raiding.resolve_stockpile_fight(stockpile_faction_id, outcome == "win", raider_items_used)
@@ -2035,8 +2050,8 @@ static func resolve_home_raid(outcome) -> Dictionary:
 
 # Home owns the consequence (nothing on a win, the undefended-raid loss
 # otherwise); no debrief event either way, routes home.
-static func _exit_home_alarm_defend(outcome) -> Dictionary:
-	Home.resolve_defend_outcome(outcome == "win")
+static func _exit_home_alarm_defend(outcome, attacker_id: String, raider_items_used: Dictionary) -> Dictionary:
+	Home.resolve_defend_outcome(outcome == "win", attacker_id, raider_items_used)
 	_route_phone_home()
 	return { "nextScreen": "phone" }
 

@@ -24,10 +24,11 @@ static func _base_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if Home.has_pending_raid():
 		var notification_id: Variant = GameState.state["home"].get("pendingRaidNotificationId")
+		var attacker_id := Home.pending_raid_by()
 		rows.append({
 			"id": "home:%s" % str(notification_id),
 			"kind": "home",
-			"title": "HQ",
+			"title": "HQ" if attacker_id == "" else Home.hq_raid_text("alarmTitle", attacker_id),
 			"district": "Home",
 			"deadline": _deadline_label(),
 			"consequence": "If undefended: carried calc may be stolen.",

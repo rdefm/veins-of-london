@@ -379,7 +379,10 @@ static func foe_label(prep: Dictionary) -> String:
 		KIND_VEIN_DEFEND:
 			var attacker := str(args.get("attackerId", ""))
 			return "Raiders" if attacker == "" else "%s raiders" % GameData.FACTIONS[attacker]["shortName"]
-		KIND_HQ_DEFEND, KIND_HOME_RAID:
+		KIND_HQ_DEFEND:
+			var attacker_id := Home.pending_raid_by()
+			return "Raider" if attacker_id == "" else "%s raiders" % GameData.FACTIONS[attacker_id]["shortName"]
+		KIND_HOME_RAID:
 			return "Raider"
 		KIND_FACTION_AMBUSH:
 			return "%s squad" % GameData.FACTIONS[str(args["factionId"])]["shortName"]

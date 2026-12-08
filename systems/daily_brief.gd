@@ -163,7 +163,7 @@ static func _ambush_forewarning_rows(rows: Array[Dictionary]) -> void:
 	rows.append(_row("ambushForewarning", "ambush:%d" % int(GameState.state["world"]["day"]), values, { "to": "map" }, 0))
 
 
-# One row per big raid day the player has a source for (RaidForecast).
+# One row per big raid day or HQ raid the player has a source for (RaidForecast).
 static func _raid_day_rows(rows: Array[Dictionary]) -> void:
 	for raid in RaidForecast.visible_raids():
 		var values := {
@@ -174,6 +174,10 @@ static func _raid_day_rows(rows: Array[Dictionary]) -> void:
 		var template_id := "raidDay" if raid["veinIds"].is_empty() else "raidDayTargets"
 		var key := "raidDay:%s:%d" % [raid["factionId"], raid["day"]]
 		rows.append(_row(template_id, key, values, { "to": "map" }, int(raid["day"]) - int(GameState.state["world"]["day"])))
+	for raid in RaidForecast.visible_hq_raids():
+		var values := { "faction": GameData.FACTIONS[raid["factionId"]]["shortName"], "day": Calendar.format_day(raid["day"]) }
+		var key := "hqRaid:%s:%d" % [raid["factionId"], raid["day"]]
+		rows.append(_row("hqRaidDay", key, values, { "to": "map" }, int(raid["day"]) - int(GameState.state["world"]["day"])))
 
 
 static func _guard_shortfall_rows(rows: Array[Dictionary]) -> void:

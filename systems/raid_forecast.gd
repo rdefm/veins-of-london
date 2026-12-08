@@ -2,8 +2,8 @@ class_name RaidForecast
 extends RefCounted
 
 # R§3.1 "Raid-day warning": which upcoming big raid days (FactionAI.
-# upcoming_big_raids) the player can see coming, and the one message each
-# sends. Data in constants.json raidForecast.
+# upcoming_big_raids) and HQ raids the player can see coming, and the one
+# message each sends. Data in constants.json raidForecast.
 
 
 static func _cfg() -> Dictionary:
@@ -32,6 +32,29 @@ static func visible_raids() -> Array:
 	return raids
 
 
+# Scheduled HQ raids some source shows, as upcoming_hq_raids entries.
+static func visible_hq_raids() -> Array:
+	return FactionAI.upcoming_hq_raids().filter(func(r: Dictionary) -> bool: return _has_source(r["factionId"]))
+
+
+static func _sender(faction_id: String) -> Array:
+	var inside := KeyMembers.inside_man(faction_id)
+	if inside != "":
+		return [inside, "insideMan"]
+	return [_cfg()["fallbackContact"], "archie"]
+
+
+# One message per scheduled HQ raid (war plan hqRaidTold).
+static func _send_hq_warnings() -> void:
+	for raid in visible_hq_raids():
+		var plan := FactionAI.war_plan(raid["factionId"], Shares.PLAYER)
+		if plan.has("hqRaidTold"):
+			continue
+		plan["hqRaidTold"] = true
+		var sender := _sender(raid["factionId"])
+		_text(sender[0], "%sHq" % sender[1], raid["factionId"], int(raid["day"]), [])
+
+
 # One raidForecast.targetEntry (district, ore, vein level) per given player vein.
 static func places_text(vein_ids: Array) -> String:
 	var entries := PackedStringArray()
@@ -50,6 +73,7 @@ static func places_text(vein_ids: Array) -> String:
 # the day moves, is put on hold or comes back. war plan raidDayTold =
 # { day (-1 = on hold), sender }.
 static func send_warnings() -> void:
+	_send_hq_warnings()
 	var upcoming := {}
 	for raid in FactionAI.upcoming_big_raids():
 		upcoming[raid["factionId"]] = raid
@@ -68,10 +92,9 @@ static func send_warnings() -> void:
 		if not plan.has(key):
 			if not visible.has(faction_id):
 				continue
-			var inside := KeyMembers.inside_man(faction_id)
-			var sender: String = inside if inside != "" else _cfg()["fallbackContact"]
-			plan[key] = { "day": day, "sender": sender }
-			_text(sender, "insideMan" if inside != "" else "archie", faction_id, day, shown)
+			var sender := _sender(faction_id)
+			plan[key] = { "day": day, "sender": sender[0] }
+			_text(sender[0], sender[1], faction_id, day, shown)
 		elif int(plan[key]["day"]) != day:
 			var line_id := "moved"
 			if day < 0:

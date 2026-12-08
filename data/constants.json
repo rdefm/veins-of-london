@@ -712,6 +712,13 @@
     "factionBuying": { "cashFloor": 2000, "budgetShare": 0.05, "reductionAbove": 40, "disinformationMode": "overestimate", "priority": ["reduction", "privacy", "disinformation", "boost"] },
     "privateReason": "\"They've paid for quiet. I can't sell you that one for now.\""
   },
+  "hqRaid": {
+    "warning": "Alarm's going off at HQ. The {faction}, and they've brought everyone. Defend today.",
+    "log": "Sent a crew round to your HQ.",
+    "repelled": "Your guards saw the {faction} off at HQ.",
+    "got_in": "That was the {faction} at your HQ.",
+    "alarmTitle": "HQ · {faction} in force"
+  },
   "raidForecast": {
     "leadDays": 3,
     "intelLevel": "stockpileLocation",
@@ -724,7 +731,9 @@
       "moved": "Change of plan. That raid on your veins is {day} now.",
       "off": "That raid on your veins is on hold. I'll shout if it's back.",
       "backOn": "That raid on your veins is back on, {day}.",
-      "targets": "On the list: {places}."
+      "targets": "On the list: {places}.",
+      "insideManHq": "My lot are going for your place, {day}. Mob handed.",
+      "archieHq": "Heard something. {faction} are coming for your HQ, {day}. In numbers."
     }
   },
   "factionWar": {

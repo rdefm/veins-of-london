@@ -483,8 +483,9 @@ static func faction_stockpile_loot_share(attacker_id: String, defender_id: Strin
 # and the pair relation hit (pairRelationHit), and the stockpile relocates. A haul worth at least
 # headlineValue is a Ticker headline. A no-op unless constants.json
 # factionRivalry is on and the attacker still knows the stockpile's location.
-# A partner's warning (warned_by) cuts the odds (Partners.warned_odds_cut).
-static func resolve_faction_stockpile_raid(attacker_id: String, defender_id: String, warned_by: String = "") -> void:
+# A partner's warning (warned_by) cuts the odds (Partners.warned_odds_cut);
+# an HQ force (hq) adds the attacker's hqSquad.oddsBonus.
+static func resolve_faction_stockpile_raid(attacker_id: String, defender_id: String, warned_by: String = "", hq: bool = false) -> void:
 	if not GameData.FACTION_RIVALRY or not faction_can_raid_stockpile(attacker_id, defender_id):
 		return
 	var cfg := _stockpile_cfg()
@@ -492,6 +493,8 @@ static func resolve_faction_stockpile_raid(attacker_id: String, defender_id: Str
 	FactionSim.log_kit_burn(attacker_id, "attack", "stockpileRaid")
 	FactionSim.log_kit_burn(defender_id, "defend", "stockpileRaid")
 	var odds: float = Factions.stockpile_rivalry_chance(attacker_id, defender_id) - Partners.warned_odds_cut(warned_by)
+	if hq:
+		odds += float(FactionAI.war_doctrine(attacker_id)["hqSquad"]["oddsBonus"])
 	var success := Rng.chance(clampf(odds, 0.0, 1.0))
 	var guards := FactionSim.stockpile_guards(defender_id)
 	if success and guards > 0 and Rng.chance(guard_repel_chance(FactionSim.stockpile_guard_weight(defender_id))):
@@ -782,6 +785,8 @@ static func _apply_raid_loot(vein: Dictionary, faction_id: String, faction_name:
 # burns the attacker's attack kit (spec §Consumption); a queued one burns
 # only if it later expires or is left undefended.
 static func apply_raid_resolution() -> void:
+	for faction_id in FactionAI.take_due_hq_raids():
+		Home.land_hq_raid(faction_id)
 	_expire_pending_defend_raids()
 
 	for attempt in queued_raid_attempts():

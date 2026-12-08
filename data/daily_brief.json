@@ -128,6 +128,12 @@
       "consequence": "Expected at {places}.",
       "actionLabel": "Open map"
     },
+    "hqRaidDay": {
+      "tier": "urgent", "kind": "raidDay",
+      "label": "{faction} HQ raid · {day}",
+      "consequence": "Expected in force at your place.",
+      "actionLabel": "Open map"
+    },
     "contractAtRisk": {
       "tier": "urgent", "kind": "contractAtRisk",
       "label": "{buyer} order short by {shortfall}",
