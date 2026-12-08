@@ -18,6 +18,9 @@ const KIND_MUGGING := "mugging"
 const KIND_ARCHIE_DEAL_MUGGING := "archie_deal_mugging"
 const KIND_STREET_MUGGING := "street_mugging"
 const KIND_FACTION_AMBUSH := "faction_ambush"
+# A planned ambush seen coming (R§3.1d): Fight takes it on, avoid_ambush() goes
+# round it. args: the faction_ambush args plus { veinId, attackerId }.
+const KIND_FORESEEN_AMBUSH := "foreseen_ambush"
 const KIND_HOME_RAID := "home_raid"
 const KIND_SPAR := "spar"
 # An event's start_fight op; args: { groups, winCard, loseCard, allyIds, situational, kit }.
@@ -86,6 +89,16 @@ static func cancel() -> bool:
 	return true
 
 
+# Swaps a foreseen ambush for the defence it was guarding. The raid keeps its
+# mark, so cancelling that defence offers the choice again.
+static func avoid_ambush() -> bool:
+	var prep := pending()
+	if str(prep.get("kind", "")) != KIND_FORESEEN_AMBUSH:
+		return false
+	request(KIND_VEIN_DEFEND, { "veinId": prep["args"]["veinId"], "attackerId": prep["args"]["attackerId"] })
+	return true
+
+
 # Fight: clears the prep, then runs the encounter's own entry. { ok, reason? };
 # a refused entry (e.g. no blocks left) leaves the prep screen for the caller's
 # previous screen.
@@ -119,7 +132,7 @@ static func _dispatch(kind: String, args: Dictionary) -> Dictionary:
 			Combat.start_archie_deal_mugging()
 		KIND_STREET_MUGGING:
 			Combat.start_street_mugging()
-		KIND_FACTION_AMBUSH:
+		KIND_FACTION_AMBUSH, KIND_FORESEEN_AMBUSH:
 			Combat.start_faction_ambush(str(args["factionId"]), str(args.get("district", "")), args.get("raid", {}))
 		KIND_HOME_RAID:
 			Combat.start_home_raid_combat(args)
@@ -384,7 +397,7 @@ static func foe_label(prep: Dictionary) -> String:
 			return "Raider" if attacker_id == "" else "%s raiders" % GameData.FACTIONS[attacker_id]["shortName"]
 		KIND_HOME_RAID:
 			return "Raider"
-		KIND_FACTION_AMBUSH:
+		KIND_FACTION_AMBUSH, KIND_FORESEEN_AMBUSH:
 			return "%s squad" % GameData.FACTIONS[str(args["factionId"])]["shortName"]
 		KIND_DEBUG:
 			return "Raid guards"
@@ -408,7 +421,7 @@ static func title(prep: Dictionary) -> String:
 	match str(prep.get("kind", "")):
 		KIND_VEIN_RAID, KIND_STOCKPILE_RAID:
 			return "Raid"
-		KIND_VEIN_DEFEND, KIND_HQ_DEFEND:
+		KIND_VEIN_DEFEND, KIND_HQ_DEFEND, KIND_FORESEEN_AMBUSH:
 			return "Defend"
 		KIND_DEBUG:
 			return "Debug fight"

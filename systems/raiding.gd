@@ -979,19 +979,24 @@ static func maybe_prepare_defend(district_id: String) -> bool:
 
 
 # The Defend buttons' entry: parks vein_id's queued raid in preparation. A
-# planned ambush (R§3.1d) parks its forced fight instead, unless Prophet's
-# Breath lets the player go round it.
+# planned ambush (R§3.1d) parks its forced fight instead, or under Prophet's
+# Breath the choice to take it on or go round it.
 static func prepare_defend(vein_id: String) -> bool:
 	var i := _pending_defend_index(vein_id)
 	if i == -1 or Cultivating.find_vein(vein_id) == null:
 		return false
 	var outcome: Dictionary = GameState.state["world"]["pendingDefendRaids"][i]
-	if outcome.get("ambush", false) and not ActiveEffects.prophets_breath_active():
-		CombatPrep.request(CombatPrep.KIND_FACTION_AMBUSH, {
+	if outcome.get("ambush", false):
+		var args := {
 			"factionId": outcome["attackerId"],
 			"district": Cultivating.find_vein(vein_id)["district"],
 			"raid": { "veinId": vein_id, "notificationId": str(outcome.get("notificationId", "")) },
-		})
+		}
+		if not ActiveEffects.prophets_breath_active():
+			CombatPrep.request(CombatPrep.KIND_FACTION_AMBUSH, args)
+			return true
+		args.merge({ "veinId": vein_id, "attackerId": str(outcome["attackerId"]) })
+		CombatPrep.request(CombatPrep.KIND_FORESEEN_AMBUSH, args)
 		return true
 	CombatPrep.request(CombatPrep.KIND_VEIN_DEFEND, { "veinId": vein_id, "attackerId": str(outcome.get("attackerId", "")) })
 	return true

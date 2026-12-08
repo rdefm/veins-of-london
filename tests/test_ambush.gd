@@ -62,6 +62,11 @@ static func _planned() -> Dictionary:
 	return vein
 
 
+static func _breathe() -> void:
+	Crafting.inventory_add(ActiveEffects.PROPHETS_BREATH, 1, 1)
+	ActiveEffects.use(ActiveEffects.PROPHETS_BREATH)
+
+
 # Defends the planned raid and ends the ambush fight with `result`.
 static func _fight_planned(result: String) -> void:
 	RaidAlarms.defend("vein:n_ambush")
@@ -292,14 +297,61 @@ func run() -> void:
 		assert_true(Cultivating.find_vein(vein["id"]) == null, "vein taken")
 	)
 
-	run_case("prophets_breath_warns_of_and_skips_a_planned_ambush", func():
+	run_case("prophets_breath_warns_of_a_planned_ambush_and_offers_the_choice", func():
 		_planned()
 		assert_true(not RaidAlarms.summary_rows()[0]["ambushWarning"], "no warning without it")
-		Crafting.inventory_add(ActiveEffects.PROPHETS_BREATH, 1, 1)
-		ActiveEffects.use(ActiveEffects.PROPHETS_BREATH)
+		_breathe()
 		assert_true(RaidAlarms.summary_rows()[0]["ambushWarning"])
 		RaidAlarms.defend("vein:n_ambush")
+		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_FORESEEN_AMBUSH)
+		assert_true(not CombatPrep.pending()["forced"])
+	)
+
+	run_case("avoiding_a_foreseen_ambush_prepares_the_defence_and_is_offered_again", func():
+		_planned()
+		_breathe()
+		var return_screen: String = GameState.state["currentScreen"]
+		RaidAlarms.defend("vein:n_ambush")
+		assert_true(CombatPrep.avoid_ambush())
 		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_VEIN_DEFEND)
+		assert_true(CombatPrep.cancel())
+		assert_eq(GameState.state["currentScreen"], return_screen)
+		assert_eq(RaidAlarms.count(), 1)
+		RaidAlarms.defend("vein:n_ambush")
+		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_FORESEEN_AMBUSH)
+	)
+
+	run_case("taking_on_a_foreseen_ambush_and_winning_clears_it", func():
+		_planned()
+		_breathe()
+		_fight_planned("win")
+		assert_eq(RaidAlarms.count(), 1)
+		assert_true(not GameState.state["world"]["pendingDefendRaids"][0].has("ambush"))
+	)
+
+	run_case("taking_on_a_foreseen_ambush_and_losing_resolves_the_raid", func():
+		var vein := _planned()
+		_breathe()
+		_fight_planned("loss")
+		assert_eq(GameState.state["world"]["pendingDefendRaids"], [])
+		assert_true(Cultivating.find_vein(vein["id"]) == null, "vein taken")
+	)
+
+	run_case("backing_out_of_a_foreseen_ambush_changes_nothing", func():
+		_planned()
+		_breathe()
+		var world: Dictionary = GameState.deep_copy(GameState.state["world"])
+		RaidAlarms.defend("vein:n_ambush")
+		assert_true(CombatPrep.cancel())
+		assert_eq(GameState.state["world"], world)
+		assert_eq(GameState.state["combatPrep"], null)
+	)
+
+	run_case("arriving_in_the_district_offers_the_foreseen_choice", func():
+		var vein := _planned()
+		_breathe()
+		assert_true(Raiding.maybe_prepare_defend(vein["district"]))
+		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_FORESEEN_AMBUSH)
 	)
 
 	run_case("a_queued_war_raid_carries_the_ambush_mark_to_the_raid_attempt", func():

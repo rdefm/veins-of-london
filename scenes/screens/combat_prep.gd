@@ -13,7 +13,8 @@ const MUTED := Color("#a6a7ab")
 const BUTTON_BG := Color("#3b3b40")
 
 var _picking_slot := -1
-# Set while Fight commits so the sheet keeps its content for Main's exit-upward hand-off.
+# Set while Fight or Avoid replaces this sheet: it keeps its content (Main's
+# exit-upward hand-off) and leaves the art prefetch to whatever follows.
 var _committing := false
 
 
@@ -27,7 +28,7 @@ func _ready() -> void:
 		CombatStage.prefetch_art(CombatPrep.likely_location_keys(prep))
 
 
-# A prep left without a fight collects its art prefetch; on Fight the stage does.
+# A prep abandoned collects its art prefetch; otherwise the successor does.
 func _exit_tree() -> void:
 	if not _committing:
 		TexturePrefetch.release_all()
@@ -85,6 +86,8 @@ func _build_header(layout: VBoxContainer, prep: Dictionary) -> void:
 	headings.add_child(_label("Get ready", 22, TEXT))
 	# PROSE-REVIEW: prep screen notes.
 	var note := "No way out of this one." if prep["forced"] else "Nothing is spent until you fight."
+	if str(prep["kind"]) == CombatPrep.KIND_FORESEEN_AMBUSH:
+		note = "Prophet's Breath shows you the ambush before they've finished setting it. You can walk round it, if you like."
 	content.add_child(_label(note, 12, MUTED))
 
 
@@ -247,8 +250,15 @@ func _unit_line(unit: Dictionary) -> Control:
 func _build_footer(layout: VBoxContainer, prep: Dictionary) -> void:
 	var panel := _surface(SURFACE, 12)
 	layout.add_child(panel)
-	var actions := UI.hbox(8)
+	# A foreseen ambush has three answers, stacked so no label is clipped.
+	var foreseen := str(prep["kind"]) == CombatPrep.KIND_FORESEEN_AMBUSH
+	var actions: BoxContainer = UI.vbox(8) if foreseen else UI.hbox(8)
 	panel.add_child(actions)
+	if foreseen:
+		actions.add_child(_button("Avoid the ambush", _on_avoid, UI.action_colour(), 48))
+		actions.add_child(_button("Take them on", _on_fight, BUTTON_BG, 48))
+		actions.add_child(_button("Cancel", _on_cancel, Color.TRANSPARENT, 44))
+		return
 	if not prep["forced"]:
 		actions.add_child(_button("Cancel", _on_cancel, Color.TRANSPARENT, 44))
 	var fight := _button("Fight", _on_fight, UI.action_colour(), 48)
@@ -258,6 +268,11 @@ func _build_footer(layout: VBoxContainer, prep: Dictionary) -> void:
 
 func _on_cancel() -> void:
 	CombatPrep.cancel()
+
+
+func _on_avoid() -> void:
+	_committing = true
+	CombatPrep.avoid_ambush()
 
 
 func _on_fight() -> void:
