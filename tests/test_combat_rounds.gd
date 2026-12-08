@@ -169,6 +169,18 @@ func _strikes_at_player() -> Array:
 	return [[{ "move": "strike", "target": CombatRounds.PLAYER_INDEX }, { "move": "strike", "target": CombatRounds.PLAYER_INDEX }]]
 
 
+# A seeded fight against `count` slow striking muggers sharing `items` as
+# their raider kit, with or without Archie alongside.
+func _start_raiders(items: Dictionary, count: int, with_ally: bool) -> Dictionary:
+	GameState.reset()
+	var muggers: Array = range(count).map(func(_i): return _slow_mugger(200))
+	var allies: Array = [Contacts.build_combat_ally("archie")] if with_ally else []
+	Combat._start_round_combat(Combat.CONTEXT_EVENT_MUGGING, null, muggers, [], "", allies, null,
+		{ "seed": 1, "fog": false, "enemyPlans": muggers.map(func(_m): return _strikes_at_player()) },
+		{ "raiderKit": { "items": items.duplicate(true), "used": {} } })
+	return GameState.state["combat"]
+
+
 # A seeded street mugging against `count` guarding muggers, any past the
 # third waiting in enemyQueue.
 func _start_reinforced(count: int) -> Dictionary:
@@ -2967,7 +2979,7 @@ func run() -> void:
 		pool["reserved"] = {}
 		combat["combatants"][1]["plan"][0] = { "move": "strike", "target": CombatRounds.PLAYER_INDEX, "part": 0 }
 		combat["combatants"][CombatRounds.PLAYER_INDEX]["guard"] = CombatRounds.OPEN
-		CombatRounds._commit_kit_item(combat, 1, [])
+		CombatRounds._commit_kit_item(combat, 1, { "patients": [], "crowd": false })
 		assert_eq(combat["combatants"][1]["plan"][0]["move"], "stutter", "open target: Stutter beats Blast")
 	)
 
@@ -3018,6 +3030,92 @@ func run() -> void:
 		assert_eq(combat["round"], 2)
 		assert_eq(combat["raiderKit"]["used"], {}, "never spent")
 		assert_eq(combat["combatants"][2]["plan"][0]["move"], "blast", "back in the pool for round 2's commit")
+	)
+
+	run_case("raider_kit_time_pearl_freezes_the_friendly_side", func():
+		var combat := _start_raiders({ "timePearl": { "1": 1 } }, 1, true)
+		assert_eq(combat["combatants"][2]["plan"][0]["move"], "timePearl")
+		var beats: Array = Combat.choose_move("guard")["beats"]
+		assert_eq(_first(beats, "timePearl")["affected"], [0, 1], "player and ally")
+		assert_eq(int(combat["combatants"][2]["actionsLost"]), 0, "not its own side")
+		assert_eq(combat["raiderKit"]["used"], { "timePearl": { "1": 1 } })
+	)
+
+	run_case("raider_kit_black_hole_hurts_the_friendly_side_once_per_round", func():
+		GameState.reset()
+		var hp: int = GameState.state["player"]["hp"]
+		var combat := _start_raiders({ "blackHole": { "1": 2 } }, 2, true)
+		assert_eq(combat["combatants"][2]["plan"][0]["move"], "blackHole")
+		assert_eq(combat["combatants"][3]["plan"][0]["move"], "strike", "one crowd item per squad per round")
+		Combat.choose_move("guard")
+		assert_true(GameState.state["player"]["hp"] < hp, "the pull lands on the player")
+		assert_eq(int(combat["combatants"][3]["hp"]), 200)
+	)
+
+	run_case("raider_kit_crowd_items_need_two_opponents", func():
+		var combat := _start_raiders({ "timePearl": { "1": 1 } }, 1, false)
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "strike")
+	)
+
+	run_case("raider_kit_powder_adds_a_strike_for_the_enemy", func():
+		var combat := _start_raiders({ "enhancementPowder": { "5": 1 } }, 1, false)
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "enhancementPowder")
+		Combat.choose_move("guard")
+		var enemy: Dictionary = combat["combatants"][1]
+		assert_true(bool(enemy["powderUsed"]))
+		assert_eq(enemy["plan"].size(), CombatRounds.actions_per_round(enemy) + 1)
+		assert_eq(enemy["nextPlan"].size(), CombatRounds.actions_per_round(enemy) + 1, "tier 5 lasts two rounds")
+		_finish_round(combat, 1)
+		assert_eq(enemy["plan"].size(), CombatRounds.actions_per_round(enemy) + 1)
+		assert_eq(combat["raiderKit"]["used"], { "enhancementPowder": { "5": 1 } })
+	)
+
+	run_case("raider_kit_be_a_lady_covers_the_enemy_in_round_one", func():
+		var combat := _start_raiders({ "beALady": { "4": 1 } }, 1, false)
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "beALady")
+		Combat.choose_move("guard")
+		assert_eq(int(combat["combatants"][1]["ladyTier"]), 4)
+		assert_eq(int(combat["combatants"][1]["ladyUntil"]), 2)
+		assert_eq(int(combat["combatants"][0]["ladyUntil"]), 0)
+	)
+
+	run_case("raider_kit_blast_outranks_powder_and_lady", func():
+		var combat := _start_raiders({ "beALady": { "1": 1 }, "enhancementPowder": { "1": 1 }, "blast": { "1": 1 } }, 1, false)
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "blast")
+	)
+
+	run_case("a_guard_kit_crowd_item_and_powder_apply_to_the_guard_side", func():
+		for recipe_key in ["timePearl", "blackHole", "enhancementPowder"]:
+			GameState.reset()
+			var hired: Dictionary = Contacts.build_combat_ally("archie")
+			hired["guardAlly"] = true
+			Combat._start_round_combat(Combat.CONTEXT_EVENT_MUGGING, null, [_slow_mugger(200), _slow_mugger(200)], [], "",
+				[hired], null, { "seed": 1, "fog": false, "enemyPlans": [_strikes_at_player(), _strikes_at_player()] },
+				{ "guardKit": { "items": { recipe_key: { "1": 1 } }, "used": {} } })
+			var combat: Dictionary = GameState.state["combat"]
+			assert_eq(combat["combatants"][1]["plan"][0]["move"], recipe_key)
+			Combat.choose_move("guard")
+			assert_eq(combat["guardKit"]["used"], { recipe_key: { "1": 1 } })
+			if recipe_key == "enhancementPowder":
+				assert_true(bool(combat["combatants"][1]["powderUsed"]))
+			else:
+				assert_eq(int(combat["combatants"][0]["actionsLost"]), 0, "never its own side")
+				var used := _first(combat["log"], recipe_key)
+				assert_eq(used.get("affected"), [2, 3], "the enemies")
+	)
+
+	run_case("a_guard_uses_a_stocked_be_a_lady_in_round_one", func():
+		_seeded()
+		GameState.state["player"]["veins"].append({ "id": "gv", "district": "battersea", "security": "warded",
+			"guardKit": { "beALady": { "2": 1 } } })
+		seat_guards("gv", 1)
+		Combat.start_defend_vein("gv", 2)
+		var combat: Dictionary = GameState.state["combat"]
+		var guard: int = CombatRounds.PLAYER_INDEX + 1
+		assert_eq(combat["combatants"][guard]["plan"][0]["move"], "beALady")
+		Combat.choose_move("guard")
+		assert_eq(int(combat["combatants"][guard]["ladyTier"]), 2)
+		assert_eq(combat["guardKit"]["used"], { "beALady": { "2": 1 } })
 	)
 
 	run_case("a_guard_plans_its_kit_items_and_the_vein_kit_settles_as_before", func():
