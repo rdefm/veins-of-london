@@ -38,6 +38,10 @@ static func _archie_count() -> int:
 	return GameState.state["messages"].get("archie", []).size()
 
 
+static func _last_archie() -> String:
+	return GameState.state["messages"]["archie"][-1]["text"]
+
+
 static func _brief_rows() -> Array:
 	return DailyBrief.items().filter(func(r: Dictionary) -> bool: return r["kind"] == "raidDay")
 
@@ -88,6 +92,27 @@ func run() -> void:
 		var before := _archie_count()
 		_set_intel("intelLevel")
 		assert_eq(_archie_count(), before + 1)
+	)
+
+	run_case("follow_ups_when_the_raid_is_held_back_on_and_moved", func():
+		_war(_lead())
+		Intel.set_raid_warnings(Shares.PLAYER, 14)
+		RaidForecast.send_warnings()
+		var before := _archie_count()
+		GameState.state["factions"]["firm"]["resources"] = 0
+		RaidForecast.send_warnings()
+		RaidForecast.send_warnings()
+		assert_eq(_archie_count(), before + 1, "on hold, once")
+		assert_true(_last_archie().contains(GameData.RAID_FORECAST["lines"]["off"]))
+		GameState.state["factions"]["firm"]["resources"] = 100000
+		GameState.state["world"]["day"] = _land_day()
+		RaidForecast.send_warnings()
+		assert_eq(_archie_count(), before + 2)
+		assert_true(_last_archie().contains("back on"))
+		GameState.state["world"]["day"] = _land_day() + 1
+		RaidForecast.send_warnings()
+		assert_eq(_archie_count(), before + 3)
+		assert_true(_last_archie().contains("Change of plan"))
 	)
 
 	run_case("one_message_per_planned_raid_day", func():

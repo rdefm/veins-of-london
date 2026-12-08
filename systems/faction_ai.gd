@@ -1703,8 +1703,10 @@ static func _commit_war_raids(faction_id: String, moves: Array, day: int, big: b
 	if big:
 		var plan: Dictionary = _war()["plans"][key]
 		plan["lastBigRaidDay"] = day
-		plan["queuedRaidDayWarned"] = plan.get("raidDayWarned", false)
-		plan.erase("raidDayWarned")
+		plan.erase("queuedRaidDayTold")
+		if plan.has("raidDayTold"):
+			plan["queuedRaidDayTold"] = plan["raidDayTold"]
+			plan.erase("raidDayTold")
 	for move in moves:
 		GameState.state["factions"][faction_id]["resources"] -= int(move["cost"])
 		_queue_vein_raid(faction_id, Shares.PLAYER, move, big, true)
