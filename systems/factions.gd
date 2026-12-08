@@ -458,6 +458,8 @@ static func _vein_attempts(queued: Array) -> Array:
 		}
 		if entry.has("warnedBy"):
 			attempt["warnedBy"] = entry["warnedBy"]
+		if entry.get("warRaid", false):
+			attempt["warRaid"] = true
 		attempts.append(attempt)
 	return attempts
 
@@ -561,14 +563,35 @@ static func apply_rivalry_resolution() -> void:
 		var district_id: String = Sites.find_site(attempt["veinSiteId"])["district"]
 		if not outcome["success"]:
 			FactionAI.note_fight_lost(attempt["attackerId"], attempt["defenderId"])
+		var looted := false
 		if attempt["move"] == FactionAI.MOVE_SHORTFALL_STEAL:
 			resolve_steal_outcome(outcome)
+		elif outcome.get("warRaid", false) and outcome["success"]:
+			looted = not _resolve_war_outcome(outcome)
 		else:
 			resolve_rivalry_outcome(outcome)
-		FactionAI.report_pair_move(attempt["attackerId"], attempt["defenderId"], attempt["move"], district_id, outcome["success"])
+		FactionAI.report_pair_move(attempt["attackerId"], attempt["defenderId"], attempt["move"], district_id, outcome["success"], looted)
 	for entry in queued:
 		if entry.get("move", "") == FactionAI.MOVE_STOCKPILE_RAID:
 			Raiding.resolve_faction_stockpile_raid(entry["attackerId"], entry["targetId"], str(entry.get("warnedBy", "")), entry.get("hq", false))
+
+
+# A won war raid, by the attacker's claim policy (R§3.12 "War claim policy"):
+# takes the vein (then any war sell-off), else strips it. True if claimed.
+static func _resolve_war_outcome(outcome: Dictionary) -> bool:
+	var attacker_id: String = outcome["attackerId"]
+	var site: Dictionary = Sites.find_site(outcome["veinSiteId"])
+	var vein: Dictionary = site["factionVein"]
+	if vein["factionId"] != outcome["defenderId"]:
+		return false
+	var tiered := { "hospitability": vein.get("hospitability", { "tier": site.get("tier", "fair") }) }
+	if Raiding.rolls_war_claim(attacker_id, tiered):
+		resolve_rivalry_outcome(outcome)
+		sell_off_claimed_vein(site, attacker_id)
+		return true
+	resolve_steal_outcome(outcome)
+	FactionAI.note_war_loot(attacker_id, vein["id"], outcome["defenderId"])
+	return false
 
 
 # The losing side of a rolled attempt loses 1 guard to injury: the raided

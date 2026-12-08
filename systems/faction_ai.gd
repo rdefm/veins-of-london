@@ -763,7 +763,7 @@ static func _best_move(observer: String, target: String, band_id: String) -> Dic
 	var resources := int(GameState.state["factions"][observer]["resources"])
 	var best := {}
 	for move_id in _open_moves(observer, band_id):
-		if move_id == MOVE_VEIN_RAID and target == Shares.PLAYER and at_war(observer, target):
+		if move_id == MOVE_VEIN_RAID and at_war(observer, target):
 			continue # the war plan runs these raids
 		var candidate := _move_candidate(observer, target, move_id)
 		if candidate.is_empty() or int(candidate["cost"]) > resources or Perks.racket_blocks(observer, target, move_id):
@@ -1228,9 +1228,9 @@ static func _queue_vein_raid(observer: String, target: String, move: Dictionary,
 		entry["bigRaid"] = true
 	if war:
 		entry["warRaid"] = true
-		if big and war_doctrine(observer).has("prep"):
+		if target == Shares.PLAYER and big and war_doctrine(observer).has("prep"):
 			entry["levelBonus"] = int(war_doctrine(observer)["prep"]["levelBonus"])
-		if Ambush.plans_ambush(observer, move["veinId"], big):
+		if target == Shares.PLAYER and Ambush.plans_ambush(observer, move["veinId"], big):
 			entry["ambush"] = true
 	GameState.state["factionEscalation"]["queuedRaids"].append(entry)
 	if target == Shares.PLAYER:
@@ -1398,9 +1398,6 @@ static func _make_move(observer: String, target: String, move: Dictionary) -> vo
 			note_hostile_act(observer, target)
 			log_activity(observer, _ecfg()["log"][MOVE_HARASS]["player"], { "target": target, "move": MOVE_HARASS })
 		MOVE_VEIN_RAID:
-			# Raids on the player are counted by _commit_war_raids.
-			if target != Shares.PLAYER:
-				_count_war_raids(observer, target, 1)
 			_queue_vein_raid(observer, target, move)
 		MOVE_STOCKPILE_RAID:
 			_count_war_raids(observer, target, 1)
@@ -1582,16 +1579,18 @@ static func report_player_move(faction_id: String, move_id: String, district_id:
 	_explain_once(move_id)
 
 
-# A resolved faction-vs-faction move, logged on both sides. It restarts the
+# A resolved faction-vs-faction move, logged on both sides (a raid that
+# looted instead of taking the vein uses the Loot lines). It restarts the
 # pair's war clock.
-static func report_pair_move(attacker_id: String, defender_id: String, move_id: String, district_id: String, landed: bool) -> void:
+static func report_pair_move(attacker_id: String, defender_id: String, move_id: String, district_id: String, landed: bool, looted: bool = false) -> void:
 	note_hostile_act(attacker_id, defender_id)
 	var district_name: String = GameData.DISTRICTS[district_id]["name"]
 	var log_cfg: Dictionary = _ecfg()["log"][move_id]
 	var attacker_name: String = GameData.FACTIONS[attacker_id]["shortName"]
 	var defender_name: String = GameData.FACTIONS[defender_id]["shortName"]
-	log_activity(attacker_id, log_cfg["attackerHit" if landed else "attackerMiss"] % [defender_name, district_name])
-	log_activity(defender_id, log_cfg["defenderHit" if landed else "defenderMiss"] % [attacker_name, district_name])
+	var result := ("Loot" if looted else "Hit") if landed else "Miss"
+	log_activity(attacker_id, log_cfg["attacker" + result] % [defender_name, district_name])
+	log_activity(defender_id, log_cfg["defender" + result] % [attacker_name, district_name])
 
 
 # Every activity-log entry tagged as a move against the player, newest
@@ -1622,8 +1621,8 @@ static func planned_moves(horizon_days: int) -> Array:
 		queued["move"] = entry.get("move", MOVE_VEIN_RAID)
 		queued["day"] = day + 1
 		plans.append(queued)
-	for war in wars_of(Shares.PLAYER):
-		var raid := _planned_war_raid(war_enemy(war, Shares.PLAYER), day)
+	for side in _war_sides():
+		var raid := _planned_war_raid(side["attackerId"], side["targetId"], day)
 		if not raid.is_empty() and int(raid["day"]) - day <= horizon_days:
 			plans.append(raid)
 	var ids: Array = GameData.FACTIONS.keys()
@@ -1662,9 +1661,11 @@ static func _planned_move(observer: String, target: String, day: int) -> Diction
 # ── War plans ───────────────────────────────────────────────────────────
 # R§3.1 "War plans": factionWar.plans { warKey: { lastRaidDay, lastBigRaidDay
 # (-1 = none), lootedVeins? [veinId], raidsSinceHq?, hqRaidDay? } }, one per
-# live war. At war with the player a faction raids
-# their veins every warDoctrine.raidCadenceDays (factions.json), and every
-# raidDayIntervalDays hits several at once, paying moveCosts.veinRaid a vein.
+# live war; a faction pair's plan keeps those per attacker under sides
+# { factionId: {...} }. At war a faction raids the enemy's veins every
+# warDoctrine.raidCadenceDays (factions.json), and every raidDayIntervalDays
+# hits several at once, paying moveCosts.veinRaid a vein. Faction-vs-faction
+# plans need constants.json factionRivalry on.
 
 static func war_doctrine(faction_id: String) -> Dictionary:
 	return GameData.FACTIONS[faction_id]["warDoctrine"]
@@ -1678,10 +1679,42 @@ static func war_plan(party_a: String, party_b: String) -> Dictionary:
 	return _war()["plans"].get(war_key(party_a, party_b), {})
 
 
+# attacker's own record in its war plan against target; {} when not at war or
+# nothing is recorded yet.
+static func side_plan(attacker: String, target: String) -> Dictionary:
+	var plan := war_plan(attacker, target)
+	if target == Shares.PLAYER:
+		return plan
+	return plan.get("sides", {}).get(attacker, {})
+
+
+# side_plan() for writing: creates a faction pair's side; {} when no plan.
+static func _own_side(attacker: String, target: String) -> Dictionary:
+	var plan := war_plan(attacker, target)
+	if plan.is_empty() or target == Shares.PLAYER:
+		return plan
+	if not plan.has("sides"):
+		plan["sides"] = {}
+	if not plan["sides"].has(attacker):
+		plan["sides"][attacker] = new_war_plan()
+	return plan["sides"][attacker]
+
+
+# Every { war, attackerId, targetId } a war plan runs for.
+static func _war_sides() -> Array:
+	var sides := []
+	for war in wars():
+		for attacker in war["parties"]:
+			var target := war_enemy(war, attacker)
+			if attacker != Shares.PLAYER and (target == Shares.PLAYER or GameData.FACTION_RIVALRY):
+				sides.append({ "war": war, "attackerId": attacker, "targetId": target })
+	return sides
+
+
 # A vein a war raid looted; a claimPolicy.retargetLooted faction goes back
 # to it (_war_raid_candidate).
-static func note_war_loot(faction_id: String, vein_id: String) -> void:
-	var plan := war_plan(faction_id, Shares.PLAYER)
+static func note_war_loot(faction_id: String, vein_id: String, target: String = Shares.PLAYER) -> void:
+	var plan := _own_side(faction_id, target)
 	if plan.is_empty():
 		return
 	var looted: Array = plan.get("lootedVeins", [])
@@ -1693,30 +1726,32 @@ static func note_war_loot(faction_id: String, vein_id: String) -> void:
 static func _apply_war_raids() -> void:
 	var day: int = GameState.state["world"]["day"]
 	for war in wars_of(Shares.PLAYER):
-		var faction_id := war_enemy(war, Shares.PLAYER)
-		_schedule_hq_raid(faction_id, day)
-		if day >= _big_raid_due_day(war, faction_id):
-			var moves := _big_raid_moves(faction_id)
-			if not moves.is_empty():
-				_commit_war_raids(faction_id, moves, day, true)
-				continue
-		if _war_raid_due_day(faction_id, day) > day:
-			continue
-		var move := _war_raid_candidate(faction_id)
-		if not move.is_empty():
-			_commit_war_raids(faction_id, [move], day, false)
+		_schedule_hq_raid(war_enemy(war, Shares.PLAYER), day)
 	_queue_pair_hq_raids()
+	for side in _war_sides():
+		var attacker: String = side["attackerId"]
+		var target: String = side["targetId"]
+		if day >= _big_raid_due_day(side["war"], attacker):
+			var moves := _big_raid_moves(attacker, target)
+			if not moves.is_empty():
+				_commit_war_raids(attacker, target, moves, day, true)
+				continue
+		if _war_raid_due_day(attacker, target, day) > day:
+			continue
+		var move := _war_raid_candidate(attacker, target)
+		if not move.is_empty():
+			_commit_war_raids(attacker, target, [move], day, false)
 
 
 # R§3.1 "HQ raid": after hqRaidAfterRaids war raids on an enemy the faction
 # sends its hqSquad at their HQ.
 static func _hq_raid_due(faction_id: String, enemy: String) -> bool:
 	var after := int(war_doctrine(faction_id)["hqRaidAfterRaids"])
-	return after > 0 and int(war_plan(faction_id, enemy).get("raidsSinceHq", 0)) >= after
+	return after > 0 and int(side_plan(faction_id, enemy).get("raidsSinceHq", 0)) >= after
 
 
 static func _count_war_raids(faction_id: String, enemy: String, raids: int) -> void:
-	var plan := war_plan(faction_id, enemy)
+	var plan := _own_side(faction_id, enemy)
 	if int(war_doctrine(faction_id)["hqRaidAfterRaids"]) > 0 and not plan.is_empty():
 		plan["raidsSinceHq"] = int(plan.get("raidsSinceHq", 0)) + raids
 
@@ -1727,7 +1762,7 @@ static func _pay_hq_raid(faction_id: String, enemy: String) -> bool:
 	if cost > int(GameState.state["factions"][faction_id]["resources"]):
 		return false
 	GameState.state["factions"][faction_id]["resources"] -= cost
-	war_plan(faction_id, enemy)["raidsSinceHq"] = 0
+	_own_side(faction_id, enemy)["raidsSinceHq"] = 0
 	return true
 
 
@@ -1780,41 +1815,43 @@ static func take_due_hq_raids() -> Array:
 	return due
 
 
-static func _commit_war_raids(faction_id: String, moves: Array, day: int, big: bool) -> void:
-	var key := war_key(faction_id, Shares.PLAYER)
+static func _commit_war_raids(faction_id: String, target: String, moves: Array, day: int, big: bool) -> void:
+	var key := war_key(faction_id, target)
 	if not _war()["plans"].has(key):
 		_war()["plans"][key] = new_war_plan()
-	_war()["plans"][key]["lastRaidDay"] = day
+	var plan := _own_side(faction_id, target)
+	plan["lastRaidDay"] = day
 	if big:
-		var plan: Dictionary = _war()["plans"][key]
 		plan["lastBigRaidDay"] = day
 		plan.erase("queuedRaidDayTold")
 		if plan.has("raidDayTold"):
 			plan["queuedRaidDayTold"] = plan["raidDayTold"]
 			plan.erase("raidDayTold")
-	_count_war_raids(faction_id, Shares.PLAYER, moves.size())
+	_count_war_raids(faction_id, target, moves.size())
 	for move in moves:
 		GameState.state["factions"][faction_id]["resources"] -= int(move["cost"])
-		_queue_vein_raid(faction_id, Shares.PLAYER, move, big, true)
+		_queue_vein_raid(faction_id, target, move, big, true)
 
 
 # Counted from the last big raid day, or from the war's start before the first.
 static func _big_raid_due_day(war: Dictionary, faction_id: String) -> int:
-	var last := int(war_plan(faction_id, Shares.PLAYER).get("lastBigRaidDay", -1))
+	var last := int(side_plan(faction_id, war_enemy(war, faction_id)).get("lastBigRaidDay", -1))
 	var from: int = int(war["startDay"]) if last < 0 else last
 	return from + int(war_doctrine(faction_id)["raidDayIntervalDays"])
 
 
-# True from prepDays before a warDoctrine.prep faction's big raid day on the
-# player until that raid is queued.
+# True from prepDays before a warDoctrine.prep faction's big raid day on any
+# war enemy until that raid is queued.
 static func in_war_prep(faction_id: String) -> bool:
 	var doctrine := war_doctrine(faction_id)
 	if not doctrine.has("prep"):
 		return false
 	var day: int = GameState.state["world"]["day"]
-	for war in wars_of(Shares.PLAYER):
-		if war_enemy(war, Shares.PLAYER) == faction_id:
-			return day >= _big_raid_due_day(war, faction_id) - int(doctrine["prepDays"])
+	for war in wars_of(faction_id):
+		if war_enemy(war, faction_id) != Shares.PLAYER and not GameData.FACTION_RIVALRY:
+			continue
+		if day >= _big_raid_due_day(war, faction_id) - int(doctrine["prepDays"]):
+			return true
 	return false
 
 
@@ -1839,7 +1876,7 @@ static func upcoming_big_raids() -> Array:
 		var moves := queued
 		if queued.is_empty():
 			land = maxi(today + 1, _big_raid_due_day(war, faction_id)) + 1
-			moves = _big_raid_moves(faction_id)
+			moves = _big_raid_moves(faction_id, Shares.PLAYER)
 		if moves.is_empty():
 			continue
 		raids.append({
@@ -1849,13 +1886,13 @@ static func upcoming_big_raids() -> Array:
 	return raids
 
 
-# One raid per raidable player vein the faction can pay for, most damaging
+# One raid per raidable vein of target the faction can pay for, most damaging
 # first. [] (the big day waits) if that is fewer than raidsPerRaidDay and
 # some vein would be left out for want of cash.
-static func _big_raid_moves(faction_id: String) -> Array:
-	if _war_raids_blocked(faction_id):
+static func _big_raid_moves(faction_id: String, target: String) -> Array:
+	if _war_raids_blocked(faction_id, target):
 		return []
-	var options := _scored_raid_options(faction_id, Shares.PLAYER)
+	var options := _scored_raid_options(faction_id, target)
 	var cost := _move_cost(MOVE_VEIN_RAID)
 	var count := options.size()
 	if cost > 0:
@@ -1870,40 +1907,40 @@ static func _big_raid_moves(faction_id: String) -> Array:
 	return moves
 
 
-static func _war_raids_blocked(faction_id: String) -> bool:
-	return moves_blocked(faction_id, Shares.PLAYER) or Perks.racket_blocks(faction_id, Shares.PLAYER, MOVE_VEIN_RAID)
+static func _war_raids_blocked(faction_id: String, target: String) -> bool:
+	return moves_blocked(faction_id, target) or Perks.racket_blocks(faction_id, target, MOVE_VEIN_RAID)
 
 
 # The first day from `from_day` on which the faction's cadence allows a raid.
-static func _war_raid_due_day(faction_id: String, from_day: int) -> int:
-	var last := int(war_plan(faction_id, Shares.PLAYER).get("lastRaidDay", -1))
+static func _war_raid_due_day(faction_id: String, target: String, from_day: int) -> int:
+	var last := int(side_plan(faction_id, target).get("lastRaidDay", -1))
 	if last < 0:
 		return from_day
 	return maxi(from_day, last + int(war_doctrine(faction_id)["raidCadenceDays"]))
 
 
-# The vein raid the faction can make on the player now, or {}.
-static func _war_raid_candidate(faction_id: String) -> Dictionary:
-	if _war_raids_blocked(faction_id):
+# The vein raid the faction can make on target now, or {}.
+static func _war_raid_candidate(faction_id: String, target: String) -> Dictionary:
+	if _war_raids_blocked(faction_id, target):
 		return {}
 	var move := {}
 	if war_doctrine(faction_id)["claimPolicy"].get("retargetLooted", false):
-		var looted: Array = war_plan(faction_id, Shares.PLAYER).get("lootedVeins", [])
-		move = _vein_raid_candidate(faction_id, Shares.PLAYER, looted)
+		var looted: Array = side_plan(faction_id, target).get("lootedVeins", [])
+		move = _vein_raid_candidate(faction_id, target, looted)
 	if move.is_empty():
-		move = _vein_raid_candidate(faction_id, Shares.PLAYER)
+		move = _vein_raid_candidate(faction_id, target)
 	if move.is_empty() or int(move["cost"]) > int(GameState.state["factions"][faction_id]["resources"]):
 		return {}
 	return move
 
 
-static func _planned_war_raid(faction_id: String, day: int) -> Dictionary:
-	var plan := _war_raid_candidate(faction_id)
+static func _planned_war_raid(faction_id: String, target: String, day: int) -> Dictionary:
+	var plan := _war_raid_candidate(faction_id, target)
 	if plan.is_empty():
 		return {}
 	plan["factionId"] = faction_id
-	plan["targetId"] = Shares.PLAYER
-	plan["day"] = _war_raid_due_day(faction_id, day + 1)
+	plan["targetId"] = target
+	plan["day"] = _war_raid_due_day(faction_id, target, day + 1)
 	return plan
 
 

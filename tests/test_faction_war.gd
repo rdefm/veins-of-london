@@ -715,8 +715,8 @@ func run() -> void:
 			_raid_war(faction_id, 0)
 			Fixtures.seed_vein("pv_poor", 10)
 			Fixtures.seed_vein("pv_fat", 90)
-			assert_eq(FactionAI._war_raid_candidate(faction_id)["veinId"], "pv_fat")
+			assert_eq(FactionAI._war_raid_candidate(faction_id, Shares.PLAYER)["veinId"], "pv_fat")
 			Raiding.resolve_raid_outcome({ "attackerId": faction_id, "veinId": "pv_poor", "siteId": "site_pv_poor", "success": true, "outcomeType": "loot", "warRaid": true })
 			var expected := "pv_poor" if faction_id == "firm" else "pv_fat"
-			assert_eq(FactionAI._war_raid_candidate(faction_id)["veinId"], expected, faction_id)
+			assert_eq(FactionAI._war_raid_candidate(faction_id, Shares.PLAYER)["veinId"], expected, faction_id)
 	)

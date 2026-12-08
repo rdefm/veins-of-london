@@ -658,14 +658,18 @@ static func roll_raid_odds(attempt: Dictionary) -> Dictionary:
 	return outcome
 
 
+# R§3.12 "War claim policy": the doctrine roll, then the terroir roll.
+static func rolls_war_claim(attacker_id: String, vein: Dictionary) -> bool:
+	return Rng.chance(float(FactionAI.war_doctrine(attacker_id)["claimPolicy"]["chance"])) and Rng.chance(claim_chance(vein))
+
+
 static func _rolls_claim(attempt: Dictionary, vein: Dictionary) -> bool:
 	if attempt.get("move", FactionAI.MOVE_VEIN_RAID) == FactionAI.MOVE_SHORTFALL_STEAL:
 		return false
 	var attacker_id: String = attempt["attackerId"]
 	if attempt.get("warRaid", false):
-		if not Rng.chance(float(FactionAI.war_doctrine(attacker_id)["claimPolicy"]["chance"])):
-			return false
-	elif not _faction_may_conquer(attacker_id):
+		return rolls_war_claim(attacker_id, vein)
+	if not _faction_may_conquer(attacker_id):
 		return false
 	return Rng.chance(claim_chance(vein))
 

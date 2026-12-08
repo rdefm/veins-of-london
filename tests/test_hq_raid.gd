@@ -127,7 +127,7 @@ func _pair_case() -> void:
 	FactionAI._war()["wars"].append({ "parties": ["network", "firm"], "startDay": 1, "lastHostileDay": 1,
 		"weariness": { "network": 0.0, "firm": 0.0 } })
 	var plan := FactionAI.new_war_plan()
-	plan["raidsSinceHq"] = _after()
+	plan["sides"] = { "network": { "lastRaidDay": -1, "lastBigRaidDay": -1, "raidsSinceHq": _after() } }
 	FactionAI._war()["plans"][FactionAI.war_key("network", "firm")] = plan
 	Intel.raise("network", "firm", Intel.level_at(Intel.STOCKPILE_LOCATION))
 	FactionAI._apply_war_raids()

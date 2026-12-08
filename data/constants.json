@@ -421,7 +421,9 @@
         "attackerHit": "Took %s's vein in %s.",
         "attackerMiss": "Turned back from %s's vein in %s.",
         "defenderHit": "%s took our vein in %s.",
-        "defenderMiss": "Saw %s off our vein in %s."
+        "defenderMiss": "Saw %s off our vein in %s.",
+        "attackerLoot": "Stripped %s's vein in %s.",
+        "defenderLoot": "%s stripped our vein in %s."
       },
       "shortfallSteal": {
         "playerHit": "Stripped your vein in %s to cover a shortfall.",
