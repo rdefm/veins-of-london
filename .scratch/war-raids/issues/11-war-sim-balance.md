@@ -11,3 +11,5 @@
 - [ ] Sim scenarios: player at war with each faction (0/1/3+ guards, 1/3/5 veins); faction pair wars
 - [ ] Metrics: veins lost per war, raids/day, raid days, war length, weariness curve, faction cash/vein counts, defend-fight win rates per squad
 - [ ] Proposed values + findings written up; human sign-off before REFERENCE.md TBDs are replaced
+
+**Note (from ticket 01, human-requested):** war raids currently cost `moveCosts.veinRaid` (£500), same as the escalation raid. This MUST be explicitly reviewed and tuned here — e.g. the Collective (starting resources £200) may rarely afford to raid, against its "most days at war" doctrine.

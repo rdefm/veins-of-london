@@ -3454,6 +3454,7 @@
 		"factionWar.negotiation",
 		"factionWar.peaceCooldown",
 		"factionWar.peaceSpend",
+		"factionWar.plans",
 		"factionWar.spend",
 		"factionWar.truces",
 		"factionWar.wars",

@@ -1416,7 +1416,7 @@ func _validate_factions(factions: Dictionary, errors: Array[String]) -> void:
 		if not factions.has(key):
 			errors.append("factions: missing faction '%s'" % key)
 			continue
-		_require_keys(factions[key], ["id", "name", "shortName", "tagline", "industries", "description", "colour", "joinRelation", "securityBias", "resourceLevel", "primaryOre", "secondaryOre", "claimWeights", "industryIncome", "trading", "muscleOdds", "reserveGuards"], "factions.%s" % key, errors)
+		_require_keys(factions[key], ["id", "name", "shortName", "tagline", "industries", "description", "colour", "joinRelation", "securityBias", "resourceLevel", "primaryOre", "secondaryOre", "claimWeights", "industryIncome", "trading", "muscleOdds", "reserveGuards", "warDoctrine"], "factions.%s" % key, errors)
 		if factions[key].has("muscleOdds") and (typeof(factions[key]["muscleOdds"]) != TYPE_ARRAY or factions[key]["muscleOdds"].is_empty()):
 			errors.append("factions.%s.muscleOdds: expected one odds entry per muscle level" % key)
 

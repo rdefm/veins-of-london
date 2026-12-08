@@ -653,6 +653,11 @@ func _backfill_new_faction_war_keys(result: Dictionary, defaults: Dictionary) ->
 	for key in defaults["factionWar"].keys():
 		if not war.has(key):
 			war[key] = GameState.deep_copy(defaults["factionWar"][key])
+	# Every war carries a plan.
+	for entry in war["wars"]:
+		var plan_key := FactionAI.war_key(entry["parties"][0], entry["parties"][1])
+		if not war["plans"].has(plan_key):
+			war["plans"][plan_key] = FactionAI.new_war_plan()
 
 
 # A factionConclave key added after the save was made (e.g. stockpile)
@@ -1324,6 +1329,8 @@ func _restore_int_types(state: Dictionary) -> void:
 		_int_key(entry, "startDay")
 		_int_key(entry, "lastHostileDay")
 	_int_dict_values(war.get("lastHostile", {}))
+	for plan in war.get("plans", {}).values():
+		_int_key(plan, "lastRaidDay")
 	_int_key(war, "nagLevel")
 	for truce in war.get("truces", []):
 		for key in ["startDay", "endDay", "dailyBonus"]:

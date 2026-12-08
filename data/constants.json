@@ -374,17 +374,20 @@
         "lowballBuyout": "\"The Firm will buy your %s vein for £%d. We price in your circumstances. Everyone does.\""
       },
       "guild": {
+        "veinRaid": {"hit": "\"The Court's hired people have been to your vein in %s. The yield is entered as recovered.\"", "miss": "\"Our hired people came back from %s empty-handed. The Court has queried the invoice.\""},
         "poach": "\"%s have received a better offer for their renewal. Ours. You may match it.\"",
         "withholdItems": "\"The Guild will not be selling %s for the present. Our stock is spoken for.\"",
         "lowballBuyout": "\"The Court will take your vein in %s for £%d. The offer reflects your position, not the vein's.\""
       },
       "network": {
+        "veinRaid": {"hit": "\"We were at your vein in %s. You'll want to count it.\"", "miss": "\"We tried your vein in %s. You were ready. We've noted who told you.\""},
         "lowballBuyout": "\"Someone wants your vein in %s. £%d. We'd take it before they stop wanting it.\"",
         "sellIntel": "\"We sold a file on you to %s. Everything in it was true.\"",
         "priceGouge": "\"Our prices to you have gone up, for %s days. Call it a risk premium.\"",
         "disinformation": "\"What you think you know about %s is out of date. We saw to that.\""
       },
       "conclave": {
+        "veinRaid": { "hit": "\"Your vein in %s has been visited. The Conclave regards the proceeds as settlement.\"", "miss": "\"The matter of your vein in %s has been deferred, not closed.\"" },
         "lowballBuyout": "\"The Conclave will relieve you of the vein in %s. £%d. Liquidity is a kindness at a time like this.\"",
         "undercut": "\"London will find %s cheaper this week. Not from you.\"",
         "denyGoods": "\"The Conclave has taken an interest in %s. Every unit that was for sale.\"",

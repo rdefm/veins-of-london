@@ -75,6 +75,27 @@ static func _fail_relation() -> int:
 	return int(GameData.FACTION_WAR["negotiation"]["failRelation"])
 
 
+# A war with the player, a funded faction and `veins` player veins to hit.
+static func _raid_war(faction_id: String, veins: int) -> void:
+	_fresh()
+	for i in veins:
+		Fixtures.seed_vein("pv_%d" % i, 50)
+	GameState.state["factions"][faction_id]["resources"] = 100000
+	_player_war(faction_id, 0.0)
+
+
+# The days (from 1 to `days`) on which escalation queued a raid on the player.
+static func _raid_days(faction_id: String, days: int) -> Array:
+	var raided := []
+	for day in range(1, days + 1):
+		GameState.state["world"]["day"] = day
+		FactionAI.apply_escalation()
+		for raid in FactionAI.take_queued_raids(true):
+			if raid["attackerId"] == faction_id:
+				raided.append(day)
+	return raided
+
+
 func run() -> void:
 	run_case("hostile_plus_a_raid_starts_a_war_on_the_rollover_and_quiet_days_end_it", func():
 		_fresh()
@@ -474,4 +495,48 @@ func run() -> void:
 		assert_true(Cultivating.find_vein(theirs["id"]) != null, "theirs is mine")
 		assert_true(Cultivating.find_vein(mine["id"]) == null, "mine is theirs")
 		assert_eq(Sites.find_site("site_pv_swap")["factionVein"]["factionId"], "firm")
+	)
+
+	run_case("a_war_with_the_player_raids_on_the_doctrine_cadence", func():
+		for faction_id in GameData.FACTIONS.keys():
+			_raid_war(faction_id, 1)
+			var cadence := int(FactionAI.war_doctrine(faction_id)["raidCadenceDays"])
+			assert_eq(_raid_days(faction_id, 8), range(1, 9, cadence), faction_id)
+	)
+
+	run_case("a_war_raid_costs_the_vein_raid_price_and_is_skipped_unaffordable", func():
+		_raid_war("firm", 1)
+		var cost := int(GameData.FACTION_ESCALATION["moveCosts"]["veinRaid"])
+		GameState.state["factions"]["firm"]["resources"] = cost - 1
+		assert_eq(_raid_days("firm", 1), [], "can't pay")
+		assert_eq(int(FactionAI.war_plan("firm", "player")["lastRaidDay"]), -1, "not stamped")
+	)
+
+	run_case("the_conclave_raids_only_at_war", func():
+		_fresh()
+		Fixtures.seed_vein("pv_peace", 50)
+		GameState.state["factions"]["conclave"]["resources"] = 100000
+		_hostile_player("conclave")
+		assert_eq(_raid_days("conclave", 8), [], "Hostile without a war: no raids")
+		_raid_war("conclave", 1)
+		assert_true(not _raid_days("conclave", 1).is_empty(), "raids at war")
+		FactionAI.sign_truce("player", "conclave", {})
+		assert_eq(FactionAI.war_plan("player", "conclave"), {}, "plan cleared on truce")
+		assert_eq(_raid_days("conclave", 8), [], "no raids once the war is over")
+	)
+
+	run_case("a_war_that_goes_quiet_drops_its_plan", func():
+		_raid_war("firm", 1)
+		assert_eq(FactionAI.war_plan("player", "firm"), FactionAI.new_war_plan())
+		_war_day(2 + int(GameData.FACTION_WAR["windowDays"]))
+		assert_eq(FactionAI.war_plan("player", "firm"), {})
+	)
+
+	run_case("the_forecast_lists_the_next_war_raid", func():
+		_raid_war("guild", 2)
+		_raid_days("guild", 1)
+		var raids := FactionAI.planned_moves(7).filter(func(p: Dictionary) -> bool:
+			return p["factionId"] == "guild" and p["move"] == FactionAI.MOVE_VEIN_RAID)
+		assert_eq(raids.size(), 1)
+		assert_eq(int(raids[0]["day"]), 1 + int(FactionAI.war_doctrine("guild")["raidCadenceDays"]))
 	)

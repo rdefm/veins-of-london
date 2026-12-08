@@ -694,6 +694,7 @@ static func apply_escalation() -> void:
 	_drop_lapsed_withholds()
 	_drop_lapsed_gouges()
 	_drop_lapsed_lowballs()
+	_apply_war_raids()
 	var ids: Array = GameData.FACTIONS.keys()
 	for observer in ids:
 		for target in [Shares.PLAYER] + ids:
@@ -762,6 +763,8 @@ static func _best_move(observer: String, target: String, band_id: String) -> Dic
 	var resources := int(GameState.state["factions"][observer]["resources"])
 	var best := {}
 	for move_id in _open_moves(observer, band_id):
+		if move_id == MOVE_VEIN_RAID and target == Shares.PLAYER and at_war(observer, target):
+			continue # the war plan runs these raids
 		var candidate := _move_candidate(observer, target, move_id)
 		if candidate.is_empty() or int(candidate["cost"]) > resources or Perks.racket_blocks(observer, target, move_id):
 			continue
@@ -1209,6 +1212,14 @@ static func _shortfall_steal_candidate(observer: String, ore_type: String) -> Di
 	return best
 
 
+static func _queue_vein_raid(observer: String, target: String, move: Dictionary) -> void:
+	GameState.state["factionEscalation"]["queuedRaids"].append({
+		"attackerId": observer, "targetId": target, "veinId": move["veinId"], "siteId": move["siteId"],
+	})
+	if target == Shares.PLAYER:
+		NetworkHandler.warn_of_raid(observer, move["siteId"])
+
+
 static func _queue_shortfall_steal(observer: String, move: Dictionary) -> void:
 	var target: String = move["targetId"]
 	GameState.state["factionEscalation"]["queuedRaids"].append({
@@ -1370,11 +1381,7 @@ static func _make_move(observer: String, target: String, move: Dictionary) -> vo
 			note_hostile_act(observer, target)
 			log_activity(observer, _ecfg()["log"][MOVE_HARASS]["player"], { "target": target, "move": MOVE_HARASS })
 		MOVE_VEIN_RAID:
-			GameState.state["factionEscalation"]["queuedRaids"].append({
-				"attackerId": observer, "targetId": target, "veinId": move["veinId"], "siteId": move["siteId"],
-			})
-			if target == Shares.PLAYER:
-				NetworkHandler.warn_of_raid(observer, move["siteId"])
+			_queue_vein_raid(observer, target, move)
 		MOVE_STOCKPILE_RAID:
 			GameState.state["factionEscalation"]["queuedRaids"].append({
 				"attackerId": observer, "targetId": target, "move": MOVE_STOCKPILE_RAID,
@@ -1594,6 +1601,10 @@ static func planned_moves(horizon_days: int) -> Array:
 		queued["move"] = entry.get("move", MOVE_VEIN_RAID)
 		queued["day"] = day + 1
 		plans.append(queued)
+	for war in wars_of(Shares.PLAYER):
+		var raid := _planned_war_raid(war_enemy(war, Shares.PLAYER), day)
+		if not raid.is_empty() and int(raid["day"]) - day <= horizon_days:
+			plans.append(raid)
 	var ids: Array = GameData.FACTIONS.keys()
 	for observer in ids:
 		for target in [Shares.PLAYER] + ids:
@@ -1627,6 +1638,68 @@ static func _planned_move(observer: String, target: String, day: int) -> Diction
 	return plan
 
 
+# ── War plans ───────────────────────────────────────────────────────────
+# R§3.1 "War plans": factionWar.plans { warKey: { lastRaidDay (-1 = none) } },
+# one per live war. At war with the player a faction raids their veins every
+# warDoctrine.raidCadenceDays (factions.json), paying moveCosts.veinRaid.
+
+static func war_doctrine(faction_id: String) -> Dictionary:
+	return GameData.FACTIONS[faction_id]["warDoctrine"]
+
+
+static func new_war_plan() -> Dictionary:
+	return { "lastRaidDay": -1 }
+
+
+static func war_plan(party_a: String, party_b: String) -> Dictionary:
+	return _war()["plans"].get(war_key(party_a, party_b), {})
+
+
+static func _apply_war_raids() -> void:
+	var day: int = GameState.state["world"]["day"]
+	for war in wars_of(Shares.PLAYER):
+		var faction_id := war_enemy(war, Shares.PLAYER)
+		if _war_raid_due_day(faction_id, day) > day:
+			continue
+		var move := _war_raid_candidate(faction_id)
+		if move.is_empty():
+			continue
+		var key := war_key(faction_id, Shares.PLAYER)
+		if not _war()["plans"].has(key):
+			_war()["plans"][key] = new_war_plan()
+		_war()["plans"][key]["lastRaidDay"] = day
+		GameState.state["factions"][faction_id]["resources"] -= int(move["cost"])
+		_queue_vein_raid(faction_id, Shares.PLAYER, move)
+
+
+# The first day from `from_day` on which the faction's cadence allows a raid.
+static func _war_raid_due_day(faction_id: String, from_day: int) -> int:
+	var last := int(war_plan(faction_id, Shares.PLAYER).get("lastRaidDay", -1))
+	if last < 0:
+		return from_day
+	return maxi(from_day, last + int(war_doctrine(faction_id)["raidCadenceDays"]))
+
+
+# The vein raid the faction can make on the player now, or {}.
+static func _war_raid_candidate(faction_id: String) -> Dictionary:
+	if moves_blocked(faction_id, Shares.PLAYER) or Perks.racket_blocks(faction_id, Shares.PLAYER, MOVE_VEIN_RAID):
+		return {}
+	var move := _vein_raid_candidate(faction_id, Shares.PLAYER)
+	if move.is_empty() or int(move["cost"]) > int(GameState.state["factions"][faction_id]["resources"]):
+		return {}
+	return move
+
+
+static func _planned_war_raid(faction_id: String, day: int) -> Dictionary:
+	var plan := _war_raid_candidate(faction_id)
+	if plan.is_empty():
+		return {}
+	plan["factionId"] = faction_id
+	plan["targetId"] = Shares.PLAYER
+	plan["day"] = _war_raid_due_day(faction_id, day + 1)
+	return plan
+
+
 # ── War and weariness ───────────────────────────────────────────────────
 # R§3.1 "War and weariness": two parties (factions, or the player and a
 # faction) are at war while their stance is Hostile and a hostile act
@@ -1646,9 +1719,9 @@ static func _wcfg() -> Dictionary:
 # nagLevel, explained, truces: [ { parties: [a, b], startDay, endDay,
 # dailyBonus, weekly: [ { from, to, amount } ] } ], negotiation: {} or the
 # player's talks in progress (see new_negotiation), peaceCooldown:
-# { factionId: day talks may reopen } }.
+# { factionId: day talks may reopen }, plans: see "War plans" }.
 static func new_war_state() -> Dictionary:
-	return { "wars": [], "lastHostile": {}, "hits": {}, "spend": {}, "peaceSpend": {}, "weariness": {}, "nagLevel": 0, "explained": false, "truces": [], "negotiation": {}, "peaceCooldown": {} }
+	return { "wars": [], "lastHostile": {}, "hits": {}, "spend": {}, "peaceSpend": {}, "weariness": {}, "nagLevel": 0, "explained": false, "truces": [], "negotiation": {}, "peaceCooldown": {}, "plans": {} }
 
 
 static func _war() -> Dictionary:
@@ -1796,6 +1869,7 @@ static func _start_war(party_a: String, party_b: String, day: int) -> void:
 		"lastHostileDay": int(state["lastHostile"][war_key(party_a, party_b)]),
 		"weariness": { party_a: weariness(party_a), party_b: weariness(party_b) },
 	})
+	state["plans"][war_key(party_a, party_b)] = new_war_plan()
 	var log_cfg: Dictionary = _wcfg()["log"]
 	if party_a == Shares.PLAYER:
 		log_activity(party_b, log_cfg["startedPlayer"])
@@ -1820,8 +1894,13 @@ static func enter_war(party_a: String, party_b: String) -> void:
 		_start_war(party_a, party_b, day)
 
 
-static func _end_war(war: Dictionary) -> void:
+static func _drop_war(war: Dictionary) -> void:
 	_war()["wars"].erase(war)
+	_war()["plans"].erase(war_key(war["parties"][0], war["parties"][1]))
+
+
+static func _end_war(war: Dictionary) -> void:
+	_drop_war(war)
 	var a: String = war["parties"][0]
 	var b: String = war["parties"][1]
 	if a != Shares.PLAYER and b != Shares.PLAYER and weariness(a) != weariness(b):
@@ -1966,7 +2045,7 @@ static func sign_truce(party_a: String, party_b: String, terms: Dictionary) -> v
 	_adjust_between(party_a, party_b, target - _relation_between(party_a, party_b))
 	var war := _find_war(war_key(party_a, party_b))
 	if not war.is_empty():
-		_war()["wars"].erase(war)
+		_drop_war(war)
 	var key := war_key(party_a, party_b)
 	var escalation: Dictionary = GameState.state["factionEscalation"]
 	escalation["queuedRaids"] = escalation["queuedRaids"].filter(func(r: Dictionary) -> bool:

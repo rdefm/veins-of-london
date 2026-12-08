@@ -259,6 +259,19 @@ func run() -> void:
 		assert_eq(GameState.state["factionWar"], FactionAI.new_war_state(), "backfilled empty")
 	)
 
+	run_case("war_plans_round_trip_and_backfill", func():
+		GameState.reset()
+		FactionAI.enter_war("player", "firm")
+		FactionAI.war_plan("player", "firm")["lastRaidDay"] = 3
+		var save: Dictionary = GameState.deep_copy(GameState.state)
+		assert_true(SaveManager.import_string(JSON.stringify(save))["ok"])
+		assert_eq(typeof(FactionAI.war_plan("firm", "player")["lastRaidDay"]), TYPE_INT)
+		assert_eq(FactionAI.war_plan("firm", "player")["lastRaidDay"], 3)
+		save["factionWar"].erase("plans")
+		assert_true(SaveManager.import_string(JSON.stringify(save))["ok"])
+		assert_eq(FactionAI.war_plan("firm", "player"), FactionAI.new_war_plan(), "backfilled per war")
+	)
+
 	run_case("truces_round_trip_and_backfill", func():
 		GameState.reset()
 		GameState.state["world"]["day"] = 4
