@@ -782,7 +782,8 @@ static func apply_raid_resolution() -> void:
 			_queue_defend_raid(outcome, vein)
 		else:
 			FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
-			resolve_raid_outcome(outcome)
+			if not _guards_repel_defend_raid(outcome, false):
+				resolve_raid_outcome(outcome)
 
 
 # ── Direction B: alarm defend encounter ──────────────────────────────────
@@ -849,8 +850,8 @@ static func guards_repel(vein: Dictionary) -> bool:
 	return Rng.chance(guard_repel_chance(Cultivating.vein_repel_weight(vein)))
 
 
-# Rolls the repel chance for one expiring outcome and, on success, pushes
-# a "held without you" notification and returns true so the caller skips
+# Rolls the repel chance for one unfought successful raid and, on success,
+# pushes a "held without you" notification and returns true so the caller skips
 # resolve_raid_outcome() entirely -- no ownership change, no ore lost. A
 # vanished vein returns false, so resolve_raid_outcome()'s null-vein no-op
 # still covers that case. PROSE-REVIEW:
@@ -858,12 +859,13 @@ static func guards_repel(vein: Dictionary) -> bool:
 # every missed-defend loss line above, so the player can tell "guards
 # held it" apart from either. Active guard kit raises the chance and loses
 # one unit per active type on the roll (guard-kit spec §Not defending).
-static func _guards_repel_defend_raid(outcome: Dictionary) -> bool:
+# Posted guards always roll; Reserve responders only answer an alarm.
+static func _guards_repel_defend_raid(outcome: Dictionary, alarmed: bool = true) -> bool:
 	var vein: Variant = Cultivating.find_vein(outcome["veinId"])
 	if vein == null:
 		return false
 
-	var responders := Muscle.claim_responders(vein["id"], Muscle.block_key())
+	var responders: Array = Muscle.claim_responders(vein["id"], Muscle.block_key()) if alarmed else []
 	var guard_count: int = Cultivating.vein_guard_count(vein)
 	if guard_count + responders.size() <= 0:
 		return false
@@ -878,7 +880,7 @@ static func _guards_repel_defend_raid(outcome: Dictionary) -> bool:
 
 	var district_name: String = GameData.DISTRICTS[vein["district"]]["name"]
 	var faction_name: String = GameData.FACTIONS[outcome["attackerId"]]["shortName"]
-	var text := "Your guards saw %s off your vein in %s before you got there. Nothing lost." % [faction_name, district_name]
+	var text := "Your guards saw %s off your vein in %s%s. Nothing lost." % [faction_name, district_name, " before you got there" if alarmed else ""]
 	if not used.is_empty():
 		text += " They went through %s." % GuardKit.used_items_text(used)
 	Notify.push(text, Notify.CATEGORY_SUCCESS)

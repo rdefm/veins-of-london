@@ -1687,6 +1687,22 @@ func run() -> void:
 		assert_eq(GameState.state["world"]["timeBlock"], block + 1, "one block spent")
 	)
 
+	run_case("posted_guards_roll_repel_on_an_unalarmed_vein", func():
+		GameState.reset()
+		var vein := _player_vein_of(30, "life", "none", "shoreditch")
+		seat_guards("pv_test", 4)
+		GameState.state["player"]["veins"] = [vein]
+		GameState.state["world"]["sites"] = [_player_site_with_vein("s_player", vein)]
+		var outcome := { "attackerId": "firm", "veinId": "pv_test", "siteId": "s_player", "success": true, "outcomeType": "claim" }
+		var repelled := false
+		for i in 20:
+			if Raiding._guards_repel_defend_raid(outcome, false):
+				repelled = true
+				break
+		assert_true(repelled, "guards hold it without an alarm")
+		assert_true(not GameState.state["notifications"].back()["text"].contains("before you got there"))
+	)
+
 	run_case("a_big_raid_defence_in_the_last_block_rolls_the_day_from_the_phone", func():
 		GameState.reset()
 		var vein := _player_vein_of(30, "life", "none", "shoreditch")
