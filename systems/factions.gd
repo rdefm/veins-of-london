@@ -590,7 +590,7 @@ static func apply_rivalry_resolution() -> void:
 			Raiding.resolve_faction_stockpile_raid(entry["attackerId"], entry["targetId"], str(entry.get("warnedBy", "")), entry.get("hq", false))
 
 
-# A won war raid, by the attacker's claim policy (R§3.12 "War claim policy"):
+# A won war raid, by the war claim odds (R§3.12 "War claim policy"):
 # takes the vein (then any war sell-off), else strips it. True if claimed.
 static func _resolve_war_outcome(outcome: Dictionary) -> bool:
 	var attacker_id: String = outcome["attackerId"]
@@ -598,8 +598,7 @@ static func _resolve_war_outcome(outcome: Dictionary) -> bool:
 	var vein: Dictionary = site["factionVein"]
 	if vein["factionId"] != outcome["defenderId"]:
 		return false
-	var tiered := { "hospitability": vein.get("hospitability", { "tier": site.get("tier", "fair") }) }
-	if Raiding.rolls_war_claim(attacker_id, tiered):
+	if Raiding.rolls_war_claim(attacker_id, outcome["defenderId"], vein):
 		resolve_rivalry_outcome(outcome)
 		sell_off_claimed_vein(site, attacker_id)
 		return true
@@ -712,6 +711,17 @@ const DAY_ONE_ROSTER: Dictionary = {
 		{ "district": "camden", "ores": ["fate", "time", "time"] },
 	],
 }
+
+
+# The faction's New Game vein count: its day-one roster plus its share of the
+# unowned-district seeding.
+static func starting_vein_count(faction_id: String) -> int:
+	var total := 0
+	for group in DAY_ONE_ROSTER.get(faction_id, []):
+		total += group["ores"].size()
+	for district_seeding in GameData.TURF["unownedSeeding"].values():
+		total += int(district_seeding.get(faction_id, 0))
+	return total
 
 
 # Called by DebugStart and (via seed_new_game_veins) New Game, always right after GameState.reset() -- never folded into

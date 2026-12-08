@@ -56,14 +56,25 @@ func test_pair_war_queues_regular_then_big_raids() -> void:
 
 
 func test_pair_war_claim_or_loot_by_doctrine() -> void:
+	# Bases pushed past the clamp (0.05 / 0.95) and seeded, so each result is fixed.
+	var guild: Dictionary = FactionAI.war_doctrine("guild")["claimPolicy"]
+	var conclave: Dictionary = FactionAI.war_doctrine("conclave")["claimPolicy"]
+	var bases := [guild["baseChance"], conclave["baseChance"]]
+	guild["baseChance"] = -5.0
+	conclave["baseChance"] = 5.0
+
 	_at_war("guild", "firm", 2)
+	Rng.set_seed(1)
 	var site := _land_war_raid("guild", "firm", false)
-	assert_eq(site["factionVein"]["factionId"], "firm", "Guild only loots")
+	assert_eq(site["factionVein"]["factionId"], "firm", "stripped, not taken")
 	assert_true(int(site["factionVein"]["growth"]) < 80, "stripped")
 
 	_at_war("conclave", "firm", 2)
 	site = _land_war_raid("conclave", "firm", true)
-	assert_eq(site["factionVein"]["factionId"], "conclave", "Conclave claims")
+	assert_eq(site["factionVein"]["factionId"], "conclave", "claimed")
+
+	guild["baseChance"] = bases[0]
+	conclave["baseChance"] = bases[1]
 	GameData.FACTION_RIVALRY = false
 
 

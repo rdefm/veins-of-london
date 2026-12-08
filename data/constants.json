@@ -323,6 +323,7 @@
     "deny": { "qty": { "ore": 100, "consumable": 10 }, "days": 7 },
     "raidBias": { "primaryOre": 1.5, "secondaryOre": 1.25 },
     "sellOffBias": { "primaryOre": 1.5, "secondaryOre": 1.25 },
+    "warClaim": { "minChance": 0.05, "maxChance": 0.95, "shortfallWeight": 0.3, "valueWeight": 0.2, "valueRef": 500, "oreShareWeight": 0.25, "primaryOre": 0.15, "secondaryOre": 0.1 },
     "shortfallSteal": { "factions": ["firm"], "days": 3 },
     "warnings": {
       "producer": {

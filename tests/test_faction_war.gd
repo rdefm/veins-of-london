@@ -97,6 +97,22 @@ static func _raid_days(faction_id: String, days: int) -> Array:
 	return raided
 
 
+# A fresh state and a loose vein dict for war_claim_chance().
+static func _odds_vein(ore_type: String, growth: int) -> Dictionary:
+	_fresh()
+	return { "oreType": ore_type, "growth": growth, "level": 1 }
+
+
+static func _hold_veins(faction_id: String, count: int) -> void:
+	for i in count:
+		GameState.state["world"]["sites"].append({ "id": "s%d" % i, "factionVein": { "id": "fv%d" % i, "siteId": "s%d" % i, "factionId": faction_id, "oreType": "time", "growth": 20, "level": 1 } })
+
+
+static func _base_plus_value(faction_id: String, vein: Dictionary) -> float:
+	var cfg: Dictionary = GameData.FACTION_ESCALATION["warClaim"]
+	return float(FactionAI.war_doctrine(faction_id)["claimPolicy"]["baseChance"]) + float(cfg["valueWeight"]) * minf(Factions.vein_value(vein) / float(cfg["valueRef"]), 1.0)
+
+
 # The enemy roster of a defend fight on a fresh vein against faction_id.
 static func _defend_roster(faction_id: String, war: bool) -> Array:
 	_fresh()
@@ -758,24 +774,82 @@ func run() -> void:
 		assert_eq(int(raids[0]["day"]), 1 + int(FactionAI.war_doctrine("guild")["raidCadenceDays"]))
 	)
 
-	run_case("a_won_war_raid_claims_or_loots_by_the_attackers_doctrine", func():
-		var claims := {}
+	run_case("each_factions_base_claim_chance_leans_as_its_doctrine", func():
 		for faction_id in GameData.FACTIONS.keys():
-			_fresh()
-			# Relation 0: above every conquerThreshold, which war raids ignore.
-			var vein := Fixtures.seed_vein("pv_claim", 50)
-			vein["hospitability"] = { "tier": "saturated" }
-			claims[faction_id] = 0
-			for i in 400:
-				var outcome := Raiding.roll_raid_odds({ "attackerId": faction_id, "veinId": "pv_claim", "warRaid": true, "jointBonus": 1.0 })
-				assert_true(outcome["success"])
-				if outcome["outcomeType"] == "claim":
-					claims[faction_id] += 1
-		assert_eq(claims["guild"], 0)
-		assert_eq(claims["network"], 0)
-		assert_true(claims["firm"] > 0 and claims["firm"] < 80, "Firm claims rarely")
-		assert_true(claims["conclave"] > 250, "Conclave at terroir odds")
-		assert_true(claims["collective"] > 250, "Collective at terroir odds")
+			var base := float(FactionAI.war_doctrine(faction_id)["claimPolicy"]["baseChance"])
+			assert_true(base > 0.0, "%s never says never" % faction_id)
+			assert_eq(base > 0.5, faction_id in ["conclave", "collective"], faction_id)
+	)
+
+	run_case("fewer_veins_than_usual_raises_the_claim_chance", func():
+		var vein := _odds_vein("emotion", 20)
+		_hold_veins("guild", Factions.starting_vein_count("guild"))
+		var full := Raiding.war_claim_chance("guild", Shares.PLAYER, vein)
+		assert_almost_eq(full, _base_plus_value("guild", vein), 0.0001, "no shortfall at usual size")
+		GameState.state["world"]["sites"] = []
+		var none := Raiding.war_claim_chance("guild", Shares.PLAYER, vein)
+		assert_almost_eq(none - full, float(GameData.FACTION_ESCALATION["warClaim"]["shortfallWeight"]), 0.0001)
+	)
+
+	run_case("a_more_valuable_vein_raises_the_claim_chance_whatever_its_terroir", func():
+		var poor := _odds_vein("physics", 10)
+		var rich := _odds_vein("physics", 90)
+		assert_true(Raiding.war_claim_chance("guild", Shares.PLAYER, rich) > Raiding.war_claim_chance("guild", Shares.PLAYER, poor))
+		var saturated := poor.duplicate()
+		saturated["hospitability"] = { "tier": "saturated" }
+		assert_eq(Raiding.war_claim_chance("guild", Shares.PLAYER, saturated), Raiding.war_claim_chance("guild", Shares.PLAYER, poor))
+	)
+
+	run_case("a_defender_with_a_big_ore_share_raises_the_claim_chance", func():
+		var vein := _odds_vein("physics", 20)
+		var before := Raiding.war_claim_chance("guild", Shares.PLAYER, vein)
+		Shares.record_ore(Shares.PLAYER, "physics", 100)
+		var share := Shares.ore_share(Shares.PLAYER, "physics")
+		assert_true(share > 0.0)
+		assert_almost_eq(Raiding.war_claim_chance("guild", Shares.PLAYER, vein) - before, share * float(GameData.FACTION_ESCALATION["warClaim"]["oreShareWeight"]), 0.0001)
+	)
+
+	run_case("a_faction_defender_gets_the_same_odds_as_the_player", func():
+		var vein := _odds_vein("physics", 20)
+		var even := Raiding.war_claim_chance("guild", Shares.PLAYER, vein)
+		assert_eq(Raiding.war_claim_chance("guild", "firm", vein), even)
+		Shares.record_ore("firm", "physics", 100)
+		assert_true(Raiding.war_claim_chance("guild", "firm", vein) > even)
+	)
+
+	run_case("the_attackers_own_ores_raise_the_claim_chance", func():
+		var cfg: Dictionary = GameData.FACTION_ESCALATION["warClaim"]
+		for slot in ["primaryOre", "secondaryOre"]:
+			var vein := _odds_vein(GameData.FACTIONS["guild"][slot], 20)
+			assert_almost_eq(Raiding.war_claim_chance("guild", Shares.PLAYER, vein) - _base_plus_value("guild", vein),
+				float(cfg["shortfallWeight"]) + float(cfg[slot]), 0.0001, slot)
+	)
+
+	run_case("the_claim_chance_is_clamped", func():
+		var vein := _odds_vein("physics", 90)
+		var policy: Dictionary = FactionAI.war_doctrine("guild")["claimPolicy"]
+		var base: float = policy["baseChance"]
+		policy["baseChance"] = 5.0
+		var high := Raiding.war_claim_chance("guild", Shares.PLAYER, vein)
+		policy["baseChance"] = -5.0
+		var low := Raiding.war_claim_chance("guild", Shares.PLAYER, vein)
+		policy["baseChance"] = base
+		assert_almost_eq(high, 0.95, 0.0001)
+		assert_almost_eq(low, 0.05, 0.0001)
+	)
+
+	run_case("a_non_war_raid_still_claims_at_terroir_odds", func():
+		_fresh()
+		Factions.adjust_player_relation("guild", -100 - int(GameState.state["factions"]["guild"]["relation"]))
+		var vein := Fixtures.seed_vein("pv_claim", 50)
+		vein["hospitability"] = { "tier": "saturated" }
+		var claims := 0
+		for i in 400:
+			if Raiding.roll_raid_odds({ "attackerId": "guild", "veinId": "pv_claim", "jointBonus": 1.0 })["outcomeType"] == "claim":
+				claims += 1
+		assert_true(claims > 250 and claims < 350, "saturated 0.75, got %d" % claims)
+		var steal := Raiding.roll_raid_odds({ "attackerId": "firm", "veinId": "pv_claim", "warRaid": true, "move": FactionAI.MOVE_SHORTFALL_STEAL, "jointBonus": 1.0 })
+		assert_eq(steal["outcomeType"], "loot")
 	)
 
 	run_case("the_collective_sells_a_claimed_vein_to_the_highest_bidder", func():

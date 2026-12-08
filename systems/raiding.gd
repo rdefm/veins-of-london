@@ -639,13 +639,12 @@ static func claim_chance(vein: Dictionary) -> float:
 
 
 # Rolls the chance above and returns the attempt annotated with "success"
-# plus (only when successful) "outcomeType" ("claim"/"loot", via
-# claim_chance()). Pure computation -- mutation and the Notify push are
+# plus (only when successful) "outcomeType" ("claim"/"loot"). Pure computation -- mutation and the Notify push are
 # resolve_raid_outcome()'s job. A vanished target vein reads as chance 0
 # rather than indexing a null vein (same defensive shape as
-# Factions.rivalry_success_chance()). A war raid claims by the attacker's
-# doctrine (R§3.12 "War claim policy"); any other only below its
-# conquerThreshold (_faction_may_conquer()). A shortfall steal is always
+# Factions.rivalry_success_chance()). A war raid claims by
+# war_claim_chance(); any other only below the attacker's conquerThreshold
+# (_faction_may_conquer()), at claim_chance(). A shortfall steal is always
 # "loot".
 static func roll_raid_odds(attempt: Dictionary) -> Dictionary:
 	var outcome: Dictionary = attempt.duplicate()
@@ -659,9 +658,27 @@ static func roll_raid_odds(attempt: Dictionary) -> Dictionary:
 	return outcome
 
 
-# R§3.12 "War claim policy": the doctrine roll, then the terroir roll.
-static func rolls_war_claim(attacker_id: String, vein: Dictionary) -> bool:
-	return Rng.chance(float(FactionAI.war_doctrine(attacker_id)["claimPolicy"]["chance"])) and Rng.chance(claim_chance(vein))
+# R§3.12 "War claim policy". defender_id is a faction id or Shares.PLAYER.
+static func war_claim_chance(attacker_id: String, defender_id: String, vein: Dictionary) -> float:
+	var cfg: Dictionary = GameData.FACTION_ESCALATION["warClaim"]
+	var attacker: Dictionary = GameData.FACTIONS[attacker_id]
+	var ore_type: String = vein["oreType"]
+	var usual := Factions.starting_vein_count(attacker_id)
+	var shortfall := clampf(1.0 - float(Muscle.faction_veins_low_to_high(attacker_id).size()) / maxi(usual, 1), 0.0, 1.0)
+
+	var chance := float(FactionAI.war_doctrine(attacker_id)["claimPolicy"]["baseChance"])
+	chance += float(cfg["shortfallWeight"]) * shortfall
+	chance += float(cfg["valueWeight"]) * minf(Factions.vein_value(vein) / float(cfg["valueRef"]), 1.0)
+	chance += float(cfg["oreShareWeight"]) * Shares.ore_share(defender_id, ore_type)
+	if ore_type == attacker["primaryOre"]:
+		chance += float(cfg["primaryOre"])
+	elif ore_type == attacker["secondaryOre"]:
+		chance += float(cfg["secondaryOre"])
+	return clampf(chance, float(cfg["minChance"]), float(cfg["maxChance"]))
+
+
+static func rolls_war_claim(attacker_id: String, defender_id: String, vein: Dictionary) -> bool:
+	return Rng.chance(war_claim_chance(attacker_id, defender_id, vein))
 
 
 static func _rolls_claim(attempt: Dictionary, vein: Dictionary) -> bool:
@@ -669,7 +686,7 @@ static func _rolls_claim(attempt: Dictionary, vein: Dictionary) -> bool:
 		return false
 	var attacker_id: String = attempt["attackerId"]
 	if attempt.get("warRaid", false):
-		return rolls_war_claim(attacker_id, vein)
+		return rolls_war_claim(attacker_id, Shares.PLAYER, vein)
 	if not _faction_may_conquer(attacker_id):
 		return false
 	return Rng.chance(claim_chance(vein))
