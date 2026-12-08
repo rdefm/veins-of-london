@@ -480,6 +480,13 @@ static func note_raid_loss(vein_id: String, attacker_id: String) -> void:
 	perks_state["raidLost"].append({ "veinId": vein_id, "attacker": attacker_id })
 
 
+# A raid-lost vein sold on is recovered from its new holder.
+static func retarget_raid_loss(vein_id: String, holder_id: String) -> void:
+	for entry in GameState.state["perks"].get("raidLost", []):
+		if entry["veinId"] == vein_id:
+			entry["attacker"] = holder_id
+
+
 # Partner Conclave: the one-off recovery is on offer and unspent.
 static func recovery_available() -> bool:
 	return not recovery_used() and not _global_params("veinRecovery").is_empty()

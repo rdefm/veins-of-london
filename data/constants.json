@@ -321,6 +321,7 @@
     "undercut": { "qty": { "ore": 100, "consumable": 10 }, "priceMult": 0.85 },
     "deny": { "qty": { "ore": 100, "consumable": 10 }, "days": 7 },
     "raidBias": { "primaryOre": 1.5, "secondaryOre": 1.25 },
+    "sellOffBias": { "primaryOre": 1.5, "secondaryOre": 1.25 },
     "shortfallSteal": { "factions": ["firm"], "days": 3 },
     "warnings": {
       "producer": {
@@ -486,6 +487,10 @@
         "attacker": "Raised its prices to %s.",
         "defender": "%s raised its prices to us."
       },
+      "sellOff": {
+        "seller": "Sold the %s vein in %s to %s for £%d.",
+        "buyer": "Bought a %s vein in %s from %s for £%d."
+      },
       "disinformation": {
         "player": "Muddied your file on %s.",
         "attacker": "Fed %s bad intel on %s.",
@@ -495,7 +500,8 @@
     "headlines": {
       "veinTaken": "%s vein in %s changes hands: %s out, %s in.",
       "flood": "%s floods London with cut-price %s, aimed at %s.",
-      "stockpileRaid": "%s empties %s's stockpile in %s."
+      "stockpileRaid": "%s empties %s's stockpile in %s.",
+      "sellOff": "%s sells a %s vein in %s to %s."
     }
   },
   "factionConclave": {

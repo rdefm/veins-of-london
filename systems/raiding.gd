@@ -730,6 +730,8 @@ static func resolve_raid_outcome(outcome: Dictionary, missed_defend: bool = fals
 	if took_kit:
 		text += " They took the guard kit."
 	Notify.push(text, Notify.CATEGORY_DANGER)
+	if outcome.get("warRaid", false):
+		Factions.sell_off_claimed_vein(site, outcome["attackerId"])
 
 
 # The claim branch's ownership bookkeeping: the player vein moves onto its

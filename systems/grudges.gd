@@ -44,6 +44,13 @@ static func record(faction_id: String, district_id: String, site_id: String = ""
 	EventBus.mark_changed()
 
 
+# The grudge's site has left faction_id's hands: only the district remains.
+static func drop_site(faction_id: String, site_id: String) -> void:
+	var grudge: Dictionary = GameState.state["grudges"].get(faction_id, {})
+	if grudge.get("siteId", "") == site_id:
+		grudge.erase("siteId")
+
+
 # The answer hook: the player acted against faction_id (a raid on it). A no-op
 # without a grudge. Gives the relation gain and opens the revenge odds bonus
 # on the lost site.

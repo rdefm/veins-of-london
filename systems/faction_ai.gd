@@ -1075,8 +1075,12 @@ static func _scored_raid_options(observer: String, target: String) -> Array:
 # raidBias.primaryOre / secondaryOre for a vein of the attacker's own ore,
 # else 1.
 static func raid_bias(attacker: String, ore_type: String) -> float:
-	var bias: Dictionary = _ecfg()["raidBias"]
-	var data: Dictionary = GameData.FACTIONS[attacker]
+	return ore_bias(attacker, ore_type, _ecfg()["raidBias"])
+
+
+# bias.primaryOre / secondaryOre for faction_id's own ores, else 1.
+static func ore_bias(faction_id: String, ore_type: String, bias: Dictionary) -> float:
+	var data: Dictionary = GameData.FACTIONS[faction_id]
 	if ore_type == data["primaryOre"]:
 		return float(bias["primaryOre"])
 	if ore_type == data["secondaryOre"]:

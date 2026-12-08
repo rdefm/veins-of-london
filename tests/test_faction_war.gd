@@ -105,6 +105,27 @@ static func _defend_roster(faction_id: String, war: bool) -> Array:
 	return combat["enemies"] + combat.get("enemyQueue", [])
 
 
+# The Collective claims a player vein of ore_type in a war raid, with the
+# other factions holding `resources`; returns what the Collective was paid.
+static func _collective_claim(ore_type: String, resources: Dictionary, enemy: String = "") -> int:
+	_fresh()
+	if enemy != "":
+		_hostile_pair("collective", enemy)
+		_raid_on(1, "collective", enemy)
+		_war_day(1)
+	for faction_id in resources:
+		GameState.state["factions"][faction_id]["resources"] = resources[faction_id]
+	var vein := Fixtures.seed_vein("pv_sell", 50)
+	vein["oreType"] = ore_type
+	var before := int(GameState.state["factions"]["collective"]["resources"])
+	Raiding.resolve_raid_outcome({ "attackerId": "collective", "veinId": "pv_sell", "siteId": "site_pv_sell", "success": true, "outcomeType": "claim", "warRaid": true })
+	return int(GameState.state["factions"]["collective"]["resources"]) - before
+
+
+static func _claim_owner() -> String:
+	return Sites.find_site("site_pv_sell")["factionVein"]["factionId"]
+
+
 func run() -> void:
 	run_case("hostile_plus_a_raid_starts_a_war_on_the_rollover_and_quiet_days_end_it", func():
 		_fresh()
@@ -654,6 +675,39 @@ func run() -> void:
 		assert_true(claims["firm"] > 0 and claims["firm"] < 80, "Firm claims rarely")
 		assert_true(claims["conclave"] > 250, "Conclave at terroir odds")
 		assert_true(claims["collective"] > 250, "Collective at terroir odds")
+	)
+
+	run_case("the_collective_sells_a_claimed_vein_to_the_highest_bidder", func():
+		var price := _collective_claim("time", { "firm": 100, "guild": 300, "network": 200, "conclave": 0 })
+		assert_eq(_claim_owner(), "guild")
+		assert_eq(price, 300, "bid capped at resources")
+		assert_eq(int(GameState.state["factions"]["guild"]["resources"]), 0)
+		assert_eq(Barometer.headlines()[0]["source"], "sellOff")
+		assert_eq(GameState.state["perks"]["raidLost"][0]["attacker"], "guild", "recovery follows the vein")
+		assert_true(not GameState.state["grudges"]["collective"].has("siteId"), "grudge keeps the district only")
+		assert_eq(FactionAI.activity_log("guild").size(), 1, "purchase logged")
+	)
+
+	run_case("ore_skew_changes_the_sell_off_winner", func():
+		var rich := { "firm": 1000000, "guild": 1000000, "network": 1000000, "conclave": 1000000 }
+		for ore_type in ["time", "physics", "fate"]:
+			_collective_claim(ore_type, rich)
+			assert_eq(GameData.FACTIONS[_claim_owner()]["primaryOre"], ore_type, ore_type)
+	)
+
+	run_case("the_collective_keeps_its_own_ores_and_veins_nobody_bids_on", func():
+		var rich := { "firm": 1000000, "guild": 1000000, "network": 1000000, "conclave": 1000000 }
+		for ore_type in ["life", "emotion"]:
+			assert_eq(_collective_claim(ore_type, rich), 0)
+			assert_eq(_claim_owner(), "collective", ore_type)
+		_collective_claim("time", { "firm": 0, "guild": 0, "network": 0, "conclave": 0 })
+		assert_eq(_claim_owner(), "collective", "no money, no sale")
+	)
+
+	run_case("a_faction_at_war_with_the_collective_does_not_bid", func():
+		_collective_claim("time", { "firm": 100, "guild": 300, "network": 200, "conclave": 0 }, "guild")
+		assert_true(FactionAI.at_war("collective", "guild"))
+		assert_eq(_claim_owner(), "network")
 	)
 
 	run_case("the_firm_goes_back_to_a_vein_it_looted_and_the_guild_does_not", func():

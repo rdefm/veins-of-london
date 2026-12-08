@@ -343,6 +343,56 @@ static func lost_vein_value(vein: Dictionary) -> float:
 	return vein_value(vein) + float(Cultivating.vein_guard_count(vein) * GuardUpkeep.hire_advance())
 
 
+# R§3.12 "War sell-off": a claimPolicy.sellOff faction sells a vein it has
+# just claimed, unless it's of its own primary or secondary ore, to the
+# highest bidder. A bid is VeinTrade.quote() x sellOffBias, capped at the
+# bidder's resources; factions at war with the seller don't bid. No bid, no
+# sale. Ties go to the first faction in data order.
+static func sell_off_claimed_vein(site: Dictionary, seller_id: String) -> void:
+	var seller: Dictionary = GameData.FACTIONS[seller_id]
+	var vein: Dictionary = site["factionVein"]
+	var ore_type: String = vein["oreType"]
+	if not FactionAI.war_doctrine(seller_id)["claimPolicy"].get("sellOff", false):
+		return
+	if ore_type == seller["primaryOre"] or ore_type == seller["secondaryOre"]:
+		return
+
+	var buyer_id := ""
+	var price := 0
+	for faction_id in GameData.FACTIONS.keys():
+		if faction_id == seller_id or FactionAI.at_war(seller_id, faction_id):
+			continue
+		var bid := sell_off_bid(faction_id, vein)
+		if bid > price:
+			buyer_id = faction_id
+			price = bid
+	if buyer_id == "":
+		return
+
+	GameState.state["factions"][buyer_id]["resources"] -= price
+	GameState.state["factions"][seller_id]["resources"] += price
+	vein["factionId"] = buyer_id
+	Perks.retarget_raid_loss(vein["id"], buyer_id)
+	Grudges.drop_site(seller_id, site["id"])
+	MapEvents.queue_seed_claim(site["district"], vein["id"], buyer_id)
+
+	var log_cfg: Dictionary = GameData.FACTION_ESCALATION["log"]["sellOff"]
+	var ore_name: String = GameData.ORE_TYPES[ore_type]["name"]
+	var district_name: String = GameData.DISTRICTS[site["district"]]["name"]
+	var seller_name: String = seller["shortName"]
+	var buyer_name: String = GameData.FACTIONS[buyer_id]["shortName"]
+	FactionAI.log_activity(seller_id, log_cfg["seller"] % [ore_name, district_name, buyer_name, price])
+	FactionAI.log_activity(buyer_id, log_cfg["buyer"] % [ore_name, district_name, seller_name, price])
+	Barometer.push_headline(GameData.FACTION_ESCALATION["headlines"]["sellOff"] % [seller_name, ore_name, district_name, buyer_name],
+		"sellOff", { "attacker": seller_id, "defender": buyer_id, "ore": ore_type, "district": site["district"] })
+
+
+static func sell_off_bid(faction_id: String, vein: Dictionary) -> int:
+	var mult := FactionAI.ore_bias(faction_id, vein["oreType"], GameData.FACTION_ESCALATION["sellOffBias"])
+	var value := GameState.round_epsilon(VeinTrade.quote(vein) * mult)
+	return maxi(0, mini(value, int(GameState.state["factions"][faction_id]["resources"])))
+
+
 # Highest vein_value() vein, first in list order on a tie; null for an empty list.
 static func _most_valuable(veins: Array) -> Variant:
 	var best: Variant = null
