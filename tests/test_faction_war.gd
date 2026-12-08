@@ -125,9 +125,28 @@ static func _defend_roster(faction_id: String, war: bool) -> Array:
 	return combat["enemies"] + combat.get("enemyQueue", [])
 
 
-# The Collective claims a player vein of ore_type in a war raid, with the
-# other factions holding `resources`; returns what the Collective was paid.
-static func _collective_claim(ore_type: String, resources: Dictionary, enemy: String = "") -> int:
+# Pins the sell-off roll to 1.0 or 0.0; _unpin_sell() restores the clamp.
+static func _pin_sell(chance: float) -> void:
+	GameData.FACTION_ESCALATION["warSellOff"]["minChance"] = chance
+	GameData.FACTION_ESCALATION["warSellOff"]["maxChance"] = chance
+
+
+static func _unpin_sell(saved: Dictionary) -> void:
+	GameData.FACTION_ESCALATION["warSellOff"] = saved
+
+
+# The Collective at its usual cash and size, so no modifier applies.
+static func _usual_collective() -> void:
+	_fresh()
+	GameState.state["world"]["sites"] = []
+	_hold_veins("collective", Factions.starting_vein_count("collective"))
+	GameState.state["factions"]["collective"]["resources"] = int(GameData.FACTIONS["collective"]["startingResources"])
+
+
+# The Collective claims a player vein of ore_type in a war raid and puts it up
+# for sale (unless sell is 0.0), with the other factions holding `resources`;
+# returns what the Collective was paid.
+static func _collective_claim(ore_type: String, resources: Dictionary, enemy: String = "", sell: float = 1.0) -> int:
 	_fresh()
 	if enemy != "":
 		_hostile_pair("collective", enemy)
@@ -138,7 +157,10 @@ static func _collective_claim(ore_type: String, resources: Dictionary, enemy: St
 	var vein := Fixtures.seed_vein("pv_sell", 50)
 	vein["oreType"] = ore_type
 	var before := int(GameState.state["factions"]["collective"]["resources"])
+	var saved: Dictionary = GameData.FACTION_ESCALATION["warSellOff"].duplicate()
+	_pin_sell(sell)
 	Raiding.resolve_raid_outcome({ "attackerId": "collective", "veinId": "pv_sell", "siteId": "site_pv_sell", "success": true, "outcomeType": "claim", "warRaid": true })
+	_unpin_sell(saved)
 	return int(GameState.state["factions"]["collective"]["resources"]) - before
 
 
@@ -870,13 +892,67 @@ func run() -> void:
 			assert_eq(GameData.FACTIONS[_claim_owner()]["primaryOre"], ore_type, ore_type)
 	)
 
-	run_case("the_collective_keeps_its_own_ores_and_veins_nobody_bids_on", func():
+	run_case("a_claimer_that_keeps_or_finds_no_bidder_holds_the_vein", func():
 		var rich := { "firm": 1000000, "guild": 1000000, "network": 1000000, "conclave": 1000000 }
-		for ore_type in ["life", "emotion"]:
-			assert_eq(_collective_claim(ore_type, rich), 0)
-			assert_eq(_claim_owner(), "collective", ore_type)
+		assert_eq(_collective_claim("time", rich, "", 0.0), 0)
+		assert_eq(_claim_owner(), "collective", "roll says keep")
 		_collective_claim("time", { "firm": 0, "guild": 0, "network": 0, "conclave": 0 })
 		assert_eq(_claim_owner(), "collective", "no money, no sale")
+	)
+
+	run_case("each_factions_sell_rate_leans_as_its_personality", func():
+		var rate := func(faction_id: String) -> float:
+			return float(FactionAI.war_doctrine(faction_id)["claimPolicy"]["sellChance"])
+		for rare in ["conclave", "guild"]:
+			for often in ["collective", "firm"]:
+				assert_true(rate.call(rare) < rate.call(often))
+				assert_true(rate.call(often) < rate.call("network"))
+	)
+
+	run_case("own_ores_are_sold_less_often", func():
+		_usual_collective()
+		var other := Factions.war_sell_chance("collective", "time")
+		assert_almost_eq(other, float(FactionAI.war_doctrine("collective")["claimPolicy"]["sellChance"]), 0.0001)
+		var secondary := Factions.war_sell_chance("collective", GameData.FACTIONS["collective"]["secondaryOre"])
+		var primary := Factions.war_sell_chance("collective", GameData.FACTIONS["collective"]["primaryOre"])
+		assert_true(primary < secondary and secondary < other)
+	)
+
+	run_case("low_cash_raises_and_few_veins_lowers_the_sell_chance", func():
+		var cfg: Dictionary = GameData.FACTION_ESCALATION["warSellOff"]
+		_usual_collective()
+		var usual := Factions.war_sell_chance("collective", "time")
+		GameState.state["factions"]["collective"]["resources"] = 0
+		assert_almost_eq(Factions.war_sell_chance("collective", "time") - usual, float(cfg["lowCashWeight"]), 0.0001)
+		_usual_collective()
+		GameState.state["world"]["sites"] = []
+		assert_almost_eq(usual - Factions.war_sell_chance("collective", "time"), float(cfg["shortfallWeight"]), 0.0001)
+	)
+
+	run_case("the_sell_chance_is_clamped", func():
+		_usual_collective()
+		var policy: Dictionary = FactionAI.war_doctrine("collective")["claimPolicy"]
+		var base: float = policy["sellChance"]
+		policy["sellChance"] = 5.0
+		var high := Factions.war_sell_chance("collective", "time")
+		policy["sellChance"] = -5.0
+		var low := Factions.war_sell_chance("collective", "time")
+		policy["sellChance"] = base
+		assert_almost_eq(high, 0.95, 0.0001)
+		assert_almost_eq(low, 0.05, 0.0001)
+	)
+
+	run_case("a_war_claim_on_a_faction_can_be_sold_too", func():
+		_fresh()
+		GameState.state["world"]["sites"] = []
+		_hold_veins("guild", 1)
+		Sites.find_site("s0")["district"] = GameData.DISTRICTS.keys()[0]
+		GameState.state["factions"]["firm"]["resources"] = 1000000
+		var saved: Dictionary = GameData.FACTION_ESCALATION["warSellOff"].duplicate()
+		_pin_sell(1.0)
+		Factions.sell_off_claimed_vein(Sites.find_site("s0"), "guild")
+		_unpin_sell(saved)
+		assert_true(Sites.find_site("s0")["factionVein"]["factionId"] != "guild")
 	)
 
 	run_case("a_faction_at_war_with_the_collective_does_not_bid", func():

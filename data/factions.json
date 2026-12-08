@@ -32,7 +32,7 @@
     "primaryOre": "life",
     "secondaryOre": "emotion",
     "aggressionPersonality": 0.76,
-    "warDoctrine": { "raidCadenceDays": 1, "raidDayIntervalDays": 6, "raidsPerRaidDay": 3, "squad": { "size": 4 }, "claimPolicy": { "policy": "claim", "baseChance": 0.55, "sellOff": true }, "prepDays": 0, "ambushChance": 0.0, "hqRaidAfterRaids": 0, "fortify": true },
+    "warDoctrine": { "raidCadenceDays": 1, "raidDayIntervalDays": 6, "raidsPerRaidDay": 3, "squad": { "size": 4 }, "claimPolicy": { "policy": "claim", "baseChance": 0.55, "sellChance": 0.6 }, "prepDays": 0, "ambushChance": 0.0, "hqRaidAfterRaids": 0, "fortify": true },
     "weariness": { "acceptPeace": 40, "offerPeace": 65 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [
@@ -105,7 +105,7 @@
     "primaryOre": "physics",
     "secondaryOre": "life",
     "aggressionPersonality": 1.69,
-    "warDoctrine": { "raidCadenceDays": 1, "raidDayIntervalDays": 5, "raidsPerRaidDay": 3, "squad": { "size": 3 }, "claimPolicy": { "policy": "loot", "baseChance": 0.15, "retargetLooted": true }, "prepDays": 0, "ambushChance": 0.3, "hqRaidAfterRaids": 0 },
+    "warDoctrine": { "raidCadenceDays": 1, "raidDayIntervalDays": 5, "raidsPerRaidDay": 3, "squad": { "size": 3 }, "claimPolicy": { "policy": "loot", "baseChance": 0.15, "retargetLooted": true, "sellChance": 0.6 }, "prepDays": 0, "ambushChance": 0.3, "hqRaidAfterRaids": 0 },
     "weariness": { "acceptPeace": 60, "offerPeace": 85 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [
@@ -189,7 +189,7 @@
     "primaryOre": "time",
     "secondaryOre": "physics",
     "aggressionPersonality": 0.78,
-    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 7, "raidsPerRaidDay": 3, "squad": { "size": 3 }, "claimPolicy": { "policy": "loot", "baseChance": 0.1 }, "prepDays": 2, "ambushChance": 0.0, "hqRaidAfterRaids": 0, "fortify": true },
+    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 7, "raidsPerRaidDay": 3, "squad": { "size": 3 }, "claimPolicy": { "policy": "loot", "baseChance": 0.1, "sellChance": 0.15 }, "prepDays": 2, "ambushChance": 0.0, "hqRaidAfterRaids": 0, "fortify": true },
     "weariness": { "acceptPeace": 35, "offerPeace": 60 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [
@@ -272,7 +272,7 @@
     "primaryOre": "emotion",
     "secondaryOre": "fate",
     "aggressionPersonality": 0.84,
-    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 7, "raidsPerRaidDay": 3, "squad": { "size": 2 }, "hqSquad": { "size": 6, "levelOffset": 1, "oddsBonus": 0.2, "noticeDays": 2 }, "claimPolicy": { "policy": "loot", "baseChance": 0.1 }, "prepDays": 0, "ambushChance": 0.0, "hqRaidAfterRaids": 4 },
+    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 7, "raidsPerRaidDay": 3, "squad": { "size": 2 }, "hqSquad": { "size": 6, "levelOffset": 1, "oddsBonus": 0.2, "noticeDays": 2 }, "claimPolicy": { "policy": "loot", "baseChance": 0.1, "sellChance": 0.8 }, "prepDays": 0, "ambushChance": 0.0, "hqRaidAfterRaids": 4 },
     "weariness": { "acceptPeace": 45, "offerPeace": 70 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [
@@ -348,7 +348,7 @@
     "primaryOre": "fate",
     "secondaryOre": "time",
     "aggressionPersonality": 0.93,
-    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 10, "raidsPerRaidDay": 3, "squad": { "size": 2 }, "claimPolicy": { "policy": "claim", "baseChance": 0.55 }, "prepDays": 3, "ambushChance": 0.0, "hqRaidAfterRaids": 0, "prep": { "extraHiresPerDay": 2, "extraReserve": 4, "itemStock": { "failsafe": 3, "nearMiss": 3, "sodsLaw": 3 } } },
+    "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 10, "raidsPerRaidDay": 3, "squad": { "size": 2 }, "claimPolicy": { "policy": "claim", "baseChance": 0.55, "sellChance": 0.15 }, "prepDays": 3, "ambushChance": 0.0, "hqRaidAfterRaids": 0, "prep": { "extraHiresPerDay": 2, "extraReserve": 4, "itemStock": { "failsafe": 3, "nearMiss": 3, "sodsLaw": 3 } } },
     "weariness": { "acceptPeace": 30, "offerPeace": 55 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [

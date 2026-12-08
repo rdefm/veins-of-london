@@ -84,7 +84,12 @@ func test_pair_war_collective_sells_off_claim() -> void:
 	var spare: Array = GameData.ORE_TYPES.keys().filter(func(o: String) -> bool:
 		return o != data["primaryOre"] and o != data["secondaryOre"])
 	GameState.state["world"]["sites"][0]["factionVein"]["oreType"] = spare[0]
+	var cfg: Dictionary = GameData.FACTION_ESCALATION["warSellOff"]
+	var saved := cfg.duplicate()
+	cfg["minChance"] = 1.0
+	cfg["maxChance"] = 1.0
 	var site := _land_war_raid("collective", "firm", true)
+	cfg.merge(saved, true)
 	assert_true(not ["collective", "firm"].has(site["factionVein"]["factionId"]), "sold on")
 	GameData.FACTION_RIVALRY = false
 

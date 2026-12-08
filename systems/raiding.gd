@@ -663,11 +663,9 @@ static func war_claim_chance(attacker_id: String, defender_id: String, vein: Dic
 	var cfg: Dictionary = GameData.FACTION_ESCALATION["warClaim"]
 	var attacker: Dictionary = GameData.FACTIONS[attacker_id]
 	var ore_type: String = vein["oreType"]
-	var usual := Factions.starting_vein_count(attacker_id)
-	var shortfall := clampf(1.0 - float(Muscle.faction_veins_low_to_high(attacker_id).size()) / maxi(usual, 1), 0.0, 1.0)
 
 	var chance := float(FactionAI.war_doctrine(attacker_id)["claimPolicy"]["baseChance"])
-	chance += float(cfg["shortfallWeight"]) * shortfall
+	chance += float(cfg["shortfallWeight"]) * Factions.vein_shortfall(attacker_id)
 	chance += float(cfg["valueWeight"]) * minf(Factions.vein_value(vein) / float(cfg["valueRef"]), 1.0)
 	chance += float(cfg["oreShareWeight"]) * Shares.ore_share(defender_id, ore_type)
 	if ore_type == attacker["primaryOre"]:

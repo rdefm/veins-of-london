@@ -355,18 +355,16 @@ static func lost_vein_value(vein: Dictionary) -> float:
 	return vein_value(vein) + float(Cultivating.vein_guard_count(vein) * GuardUpkeep.hire_advance())
 
 
-# R§3.12 "War sell-off": a claimPolicy.sellOff faction sells a vein it has
-# just claimed, unless it's of its own primary or secondary ore, to the
-# highest bidder. A bid is VeinTrade.quote() x sellOffBias, capped at the
-# bidder's resources; factions at war with the seller don't bid. No bid, no
-# sale. Ties go to the first faction in data order.
+# R§3.12 "War sell-off": a war claimer may sell the vein it has just claimed
+# (war_sell_chance()) to the highest bidder. A bid is VeinTrade.quote() x
+# sellOffBias, capped at the bidder's resources; factions at war with the
+# seller don't bid. No bid, no sale. Ties go to the first faction in data
+# order.
 static func sell_off_claimed_vein(site: Dictionary, seller_id: String) -> void:
 	var seller: Dictionary = GameData.FACTIONS[seller_id]
 	var vein: Dictionary = site["factionVein"]
 	var ore_type: String = vein["oreType"]
-	if not FactionAI.war_doctrine(seller_id)["claimPolicy"].get("sellOff", false):
-		return
-	if ore_type == seller["primaryOre"] or ore_type == seller["secondaryOre"]:
+	if not Rng.chance(war_sell_chance(seller_id, ore_type)):
 		return
 
 	var buyer_id := ""
@@ -397,6 +395,18 @@ static func sell_off_claimed_vein(site: Dictionary, seller_id: String) -> void:
 	FactionAI.log_activity(buyer_id, log_cfg["buyer"] % [ore_name, district_name, seller_name, price])
 	Barometer.push_headline(GameData.FACTION_ESCALATION["headlines"]["sellOff"] % [seller_name, ore_name, district_name, buyer_name],
 		"sellOff", { "attacker": seller_id, "defender": buyer_id, "ore": ore_type, "district": site["district"] })
+
+
+static func war_sell_chance(seller_id: String, ore_type: String) -> float:
+	var cfg: Dictionary = GameData.FACTION_ESCALATION["warSellOff"]
+	var seller: Dictionary = GameData.FACTIONS[seller_id]
+	var chance := float(FactionAI.war_doctrine(seller_id)["claimPolicy"]["sellChance"])
+	chance *= FactionAI.ore_bias(seller_id, ore_type, cfg["oreMult"])
+	var usual_cash := maxi(int(seller["startingResources"]), 1)
+	var low_cash := clampf(1.0 - float(GameState.state["factions"][seller_id]["resources"]) / usual_cash, 0.0, 1.0)
+	chance += float(cfg["lowCashWeight"]) * low_cash
+	chance -= float(cfg["shortfallWeight"]) * vein_shortfall(seller_id)
+	return clampf(chance, float(cfg["minChance"]), float(cfg["maxChance"]))
 
 
 static func sell_off_bid(faction_id: String, vein: Dictionary) -> int:
@@ -722,6 +732,12 @@ static func starting_vein_count(faction_id: String) -> int:
 	for district_seeding in GameData.TURF["unownedSeeding"].values():
 		total += int(district_seeding.get(faction_id, 0))
 	return total
+
+
+# How far below its starting vein count a faction is, 0..1.
+static func vein_shortfall(faction_id: String) -> float:
+	var usual := maxi(starting_vein_count(faction_id), 1)
+	return clampf(1.0 - float(Muscle.faction_veins_low_to_high(faction_id).size()) / usual, 0.0, 1.0)
 
 
 # Called by DebugStart and (via seed_new_game_veins) New Game, always right after GameState.reset() -- never folded into
