@@ -585,6 +585,7 @@ static func queued_raid_attempts() -> Array:
 	for entry in queued:
 		var vein: Variant = Cultivating.find_vein(entry["veinId"])
 		if vein == null or vein.get("siteId") == null or Sites.find_site(vein["siteId"]) == null or Collective.is_quest_locked_vein(vein["id"]):
+			Muscle.faction_settle_raiders(entry, false)
 			continue
 		attempts.append({
 			"attackerId": entry["attackerId"],
@@ -594,7 +595,7 @@ static func queued_raid_attempts() -> Array:
 			"jointBonus": joint,
 			"bigRaid": entry.get("bigRaid", false),
 			"warRaid": entry.get("warRaid", false),
-			"levelBonus": entry.get("levelBonus", 0),
+			"squad": entry.get("squad", []),
 			"ambush": entry.get("ambush", false),
 		})
 	return attempts
@@ -802,14 +803,14 @@ static func apply_raid_resolution() -> void:
 		if not outcome["success"]:
 			FactionAI.note_fight_lost(outcome["attackerId"], Shares.PLAYER)
 			FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
+			Muscle.faction_settle_raiders(outcome, true)
 			continue
 		var vein: Variant = Cultivating.find_vein(outcome["veinId"])
 		if vein != null and vein["alarmUpgrades"].has(Cultivating.ALARM_UPGRADE_ID):
 			_queue_defend_raid(outcome, vein)
 		else:
 			FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
-			if not _guards_repel_defend_raid(outcome, false):
-				resolve_raid_outcome(outcome)
+			_resolve_unfought(outcome, false, false)
 
 
 # ── Direction B: alarm defend encounter ──────────────────────────────────
@@ -876,22 +877,28 @@ static func guards_repel(vein: Dictionary) -> bool:
 	return Rng.chance(guard_repel_chance(Cultivating.vein_repel_weight(vein)))
 
 
-# The doctrine squad {size, levelOffset} behind a war raid, its offset raised by
-# the raid's war-prep levelBonus; {} for any other raid.
-static func war_squad(outcome: Dictionary) -> Dictionary:
-	if not outcome.get("warRaid", false):
-		return {}
-	var squad: Dictionary = FactionAI.war_doctrine(outcome["attackerId"])["squad"].duplicate()
-	squad["levelOffset"] = int(squad["levelOffset"]) + int(outcome.get("levelBonus", 0))
-	return squad
+# A raid no fight decides: the guards' repel roll, else the outcome lands.
+static func _resolve_unfought(outcome: Dictionary, alarmed: bool, missed_defend: bool) -> void:
+	var repelled := _guards_repel_defend_raid(outcome, alarmed)
+	if not repelled:
+		resolve_raid_outcome(outcome, missed_defend)
+	Muscle.faction_settle_raiders(outcome, repelled)
 
 
-# Flat cut to guard repel odds (R§3.12 "Unfought repel"); negative for a
-# squad weaker than a lone raider.
-static func war_repel_penalty(squad: Dictionary) -> float:
-	if squad.is_empty():
+# The levels of the guards a war raid drew ([] for any other raid).
+static func war_squad(outcome: Dictionary) -> Array:
+	return outcome.get("squad", []).map(func(r: Dictionary) -> int: return int(r["level"]))
+
+
+# Flat cut to guard repel odds for raiders of `levels` (R§3.12 "Unfought
+# repel").
+static func war_repel_penalty(levels: Array) -> float:
+	if levels.is_empty():
 		return 0.0
-	return GameData.GUARD_REPEL_WAR_PER_RAIDER * (int(squad["size"]) - 1) + GameData.GUARD_REPEL_WAR_PER_LEVEL * int(squad["levelOffset"])
+	var total := 0
+	for level in levels:
+		total += int(level)
+	return GameData.GUARD_REPEL_WAR_PER_RAIDER * (levels.size() - 1) + GameData.GUARD_REPEL_WAR_PER_LEVEL * (float(total) / levels.size() - 1.0)
 
 
 # Rolls the repel chance for one unfought successful raid and, on success,
@@ -944,9 +951,7 @@ static func _expire_pending_defend_raids() -> void:
 static func _resolve_unattended(outcomes: Array) -> void:
 	for outcome in outcomes:
 		FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
-		if _guards_repel_defend_raid(outcome):
-			continue
-		resolve_raid_outcome(outcome, true)
+		_resolve_unfought(outcome, true, true)
 
 
 # Called from Travel.travel_to()/Sites.prospect() once the player's arrival
@@ -1000,6 +1005,12 @@ static func prepare_defend(vein_id: String) -> bool:
 		return true
 	CombatPrep.request(CombatPrep.KIND_VEIN_DEFEND, { "veinId": vein_id, "attackerId": str(outcome.get("attackerId", "")) })
 	return true
+
+
+# war_squad() of the raid pending on vein_id, [] when none.
+static func pending_war_squad(vein_id: String) -> Array:
+	var i := _pending_defend_index(vein_id)
+	return [] if i == -1 else war_squad(GameState.state["world"]["pendingDefendRaids"][i])
 
 
 # Index into pendingDefendRaids of the entry queued for vein_id, or -1.
@@ -1082,8 +1093,7 @@ static func leave_undefended(vein_id: String, notification_id: String) -> bool:
 	var outcome: Dictionary = pending[i]
 	pending.remove_at(i)
 	FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
-	if not _guards_repel_defend_raid(outcome):
-		resolve_raid_outcome(outcome)
+	_resolve_unfought(outcome, true, false)
 	EventBus.mark_changed()
 	return true
 
@@ -1116,7 +1126,7 @@ static func resolve_planned_ambush(raid: Dictionary, won: bool) -> void:
 # and its Notify text match every other whole-vein-loss path in this file.
 # Either way the attacker is billed only the kit items its raiders used.
 # Defending a big raid day alarm spends a time block (R§3.1 "War plans").
-static func resolve_defend_outcome(won: bool, raider_items_used: Dictionary = {}) -> void:
+static func resolve_defend_outcome(won: bool, raider_items_used: Dictionary = {}, escaped_raiders: Array = []) -> void:
 	var outcome: Variant = GameState.state["world"]["activeDefendRaid"]
 	GameState.state["world"]["activeDefendRaid"] = null
 	if outcome != null:
@@ -1134,6 +1144,7 @@ static func resolve_defend_outcome(won: bool, raider_items_used: Dictionary = {}
 		return
 	if not won:
 		resolve_raid_outcome(outcome)
+	Muscle.faction_settle_raiders(outcome, won, escaped_raiders)
 	if outcome.get("bigRaid", false):
 		_resolve_other_big_raids()
 		TimeSystem.advance_time_block()

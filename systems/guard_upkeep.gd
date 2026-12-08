@@ -9,6 +9,8 @@ extends RefCounted
 const HOME_PLACE_ID := "home"
 # Place id for a faction's stockpile guards in its Monday bill's walked list.
 const STOCKPILE_PLACE_ID := "stockpile"
+# Place id for a faction's raiders out on war raids.
+const AWAY_PLACE_ID := "away"
 # Place id for training spend in the cost history (not a post).
 const TRAINING_PLACE_ID := "training"
 const HIRE_BANK_LABEL := "Guard hire"
@@ -465,10 +467,10 @@ static func faction_can_hire(faction_id: String, level: int = 1) -> bool:
 # ── faction Monday bill (spec §Faction guard upkeep) ──
 
 # R§3.1 ⑤h2: on the rollover into a Monday, each faction pays the level wage of
-# every guard on its veins, stockpile and Reserve from resources, as many as it
+# every guard on its veins, stockpile, Reserve and war raids from resources, as many as it
 # can cover. The rest walk now, lowest level first; within a level, vein posts
 # (least valuable vein first), then the stockpile (walked key STOCKPILE_PLACE_ID),
-# then the Reserve (walked key Muscle.POST_RESERVE). Resources never go negative.
+# then the Reserve (walked key Muscle.POST_RESERVE), then raiders out (AWAY_PLACE_ID). Resources never go negative.
 # A vein claimed today isn't billed: its guards start on the next Monday.
 # Returns { faction id: { due, paid, walked } } for billed factions.
 static func pay_faction_monday_bills() -> Dictionary:
@@ -484,6 +486,10 @@ static func pay_faction_monday_bills() -> Dictionary:
 				places.append({ "id": vein["id"], "counts": Muscle.faction_guards_at(vein) })
 		places.append({ "id": STOCKPILE_PLACE_ID, "counts": Muscle.faction_guards_at(faction_state["stockpile"]) })
 		places.append({ "id": Muscle.POST_RESERVE, "counts": Muscle.faction_reserve(faction_id) })
+		var away := Muscle.empty_counts()
+		for raider in Muscle.faction_away(faction_id):
+			away[int(raider["level"]) - 1] += 1
+		places.append({ "id": AWAY_PLACE_ID, "counts": away })
 		var due := 0
 		for place in places:
 			due += Muscle.faction_counts_wage(faction_id, place["counts"])
@@ -495,6 +501,8 @@ static func pay_faction_monday_bills() -> Dictionary:
 			for place in places:
 				while owed > int(faction_state["resources"]) and int(place["counts"][level - 1]) > 0:
 					place["counts"][level - 1] = int(place["counts"][level - 1]) - 1
+					if place["id"] == AWAY_PLACE_ID:
+						Muscle.faction_drop_away(faction_id, level)
 					owed -= Muscle.faction_level_wage(faction_id, level)
 					walked[place["id"]] = int(walked.get(place["id"], 0)) + 1
 		faction_state["resources"] -= owed

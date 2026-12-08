@@ -234,8 +234,9 @@ static func apply_passive_income() -> void:
 # the stockpile to its stockpileGuards target, the Reserve to reserveGuards. Each hire rolls the
 # faction's muscleOdds and needs the wage reserve (GuardUpkeep.faction_can_hire).
 # Frozen veins are skipped; nothing eligible is a no-op. A warDoctrine.fortify
-# faction at war buys vein alarms, then vein guards, before the rest; a faction
-# in its war prep window makes extra hires (R§3.1 "War prep").
+# faction at war buys vein alarms, then vein guards, before the rest. At war
+# every faction tops its day up to factionWar.hiresPerDay guards, and one in
+# its war prep window makes extra hires (R§3.1 "War raiders", "War prep").
 static func apply_security_upgrades() -> void:
 	for faction_id in GameState.state["factions"].keys():
 		var veins: Array = []
@@ -243,10 +244,16 @@ static func apply_security_upgrades() -> void:
 			var vein: Variant = site["factionVein"]
 			if vein != null and vein["factionId"] == faction_id and not NetworkHandler.is_security_frozen(site["id"]):
 				veins.append(vein)
-		var fortified: bool = FactionAI.war_doctrine(faction_id).get("fortify", false) \
-				and not FactionAI.wars_of(faction_id).is_empty() and _fortify(faction_id, veins)
+		var at_war := not FactionAI.wars_of(faction_id).is_empty()
+		var guards_before := Muscle.counts_total(Muscle.faction_all_counts(faction_id))
+		var fortified: bool = at_war and FactionAI.war_doctrine(faction_id).get("fortify", false) \
+				and _fortify(faction_id, veins)
 		if not fortified and not _apply_tier_upgrade(faction_id, veins):
 			_hire_guard(faction_id, veins)
+		if at_war:
+			var hired := Muscle.counts_total(Muscle.faction_all_counts(faction_id)) - guards_before
+			for i in int(GameData.FACTION_WAR["hiresPerDay"]) - hired:
+				_hire_guard(faction_id, veins)
 		if FactionAI.in_war_prep(faction_id):
 			for i in int(FactionAI.war_doctrine(faction_id)["prep"]["extraHiresPerDay"]):
 				_hire_guard(faction_id, veins)
@@ -266,7 +273,7 @@ static func _fortify(faction_id: String, veins: Array) -> bool:
 		vein["features"] = features
 		return true
 	var cap := int(GameData.MUSCLE["postCaps"]["vein"])
-	var open := veins.any(func(v: Dictionary) -> bool: return Muscle.counts_total(Muscle.faction_guards_at(v)) < cap)
+	var open := veins.any(func(v: Dictionary) -> bool: return _vein_headcount(faction_id, v) < cap)
 	return open and _hire_guard(faction_id, veins)
 
 
@@ -284,8 +291,14 @@ static func _hire_guard(faction_id: String, veins: Array) -> bool:
 	return true
 
 
+# A vein's posted guards, counting those out on a raid.
+static func _vein_headcount(faction_id: String, vein: Dictionary) -> int:
+	return Muscle.counts_total(Muscle.faction_guards_at(vein)) + Muscle.faction_away_from(faction_id, str(vein["id"]))
+
+
 # The count array of the first place short of guards: vein posts (highest vein_value first, to the
-# post cap), stockpile (to stockpileGuards), Reserve (to reserveGuards); [] when all are full.
+# post cap), stockpile (to stockpileGuards), Reserve (to reserveGuards, raised at war); [] when all
+# are full. Guards out on a raid still fill their place.
 static func _next_hire_place(faction_id: String, veins: Array) -> Array:
 	var cap := int(GameData.MUSCLE["postCaps"]["vein"])
 	var ordered := veins.duplicate()
@@ -296,17 +309,19 @@ static func _next_hire_place(faction_id: String, veins: Array) -> Array:
 			return value_a > value_b
 		return str(a["siteId"]) < str(b["siteId"]))
 	for vein in ordered:
-		var counts := Muscle.faction_guards_at(vein)
-		if Muscle.counts_total(counts) < cap:
-			return counts
+		if _vein_headcount(faction_id, vein) < cap:
+			return Muscle.faction_guards_at(vein)
 	var stockpile := Muscle.faction_guards_at(GameState.state["factions"][faction_id]["stockpile"])
-	if Muscle.counts_total(stockpile) < FactionSim.stockpile_guard_target(faction_id):
+	if Muscle.counts_total(stockpile) + Muscle.faction_away_from(faction_id, Muscle.POST_STOCKPILE) < FactionSim.stockpile_guard_target(faction_id):
 		return stockpile
 	var reserve := Muscle.faction_reserve(faction_id)
 	var target := int(GameData.FACTIONS[faction_id]["reserveGuards"])
+	if not FactionAI.wars_of(faction_id).is_empty():
+		target += int(GameData.FACTION_WAR["extraGuards"])
 	if FactionAI.in_war_prep(faction_id):
 		target += int(FactionAI.war_doctrine(faction_id)["prep"]["extraReserve"])
-	if Muscle.counts_total(reserve) + Muscle.faction_state(faction_id)["injured"].size() < target:
+	var away := Muscle.faction_away_from(faction_id, Muscle.POST_RESERVE)
+	if Muscle.counts_total(reserve) + Muscle.faction_state(faction_id)["injured"].size() + away < target:
 		return reserve
 	return []
 
@@ -442,10 +457,9 @@ static func _vein_attempts(queued: Array) -> Array:
 		if move != FactionAI.MOVE_VEIN_RAID and move != FactionAI.MOVE_SHORTFALL_STEAL:
 			continue
 		var site: Variant = Sites.find_site(entry["siteId"])
-		if site == null:
-			continue
-		var vein: Variant = site.get("factionVein")
+		var vein: Variant = site.get("factionVein") if site != null else null
 		if vein == null or vein["id"] != entry["veinId"] or vein["factionId"] != entry["targetId"] or Collective.is_quest_locked_vein(vein["id"]):
+			Muscle.faction_settle_raiders(entry, false)
 			continue
 		var attempt := {
 			"attackerId": entry["attackerId"],
@@ -457,6 +471,8 @@ static func _vein_attempts(queued: Array) -> Array:
 			attempt["warnedBy"] = entry["warnedBy"]
 		if entry.get("warRaid", false):
 			attempt["warRaid"] = true
+		if entry.has("squad"):
+			attempt["squad"] = entry["squad"]
 		attempts.append(attempt)
 	return attempts
 
@@ -567,6 +583,7 @@ static func apply_rivalry_resolution() -> void:
 			looted = not _resolve_war_outcome(outcome)
 		else:
 			resolve_rivalry_outcome(outcome)
+		Muscle.faction_settle_raiders(outcome, not outcome["success"])
 		FactionAI.report_pair_move(attempt["attackerId"], attempt["defenderId"], attempt["move"], district_id, outcome["success"], looted)
 	for entry in queued:
 		if entry.get("move", "") == FactionAI.MOVE_STOCKPILE_RAID:
@@ -592,10 +609,12 @@ static func _resolve_war_outcome(outcome: Dictionary) -> bool:
 
 
 # The losing side of a rolled attempt loses 1 guard to injury: the raided
-# vein's posts on a success, the attacker's Reserve on a failure.
+# vein's posts on a success, the attacker's Reserve on a failure (a war raid's
+# failure injures its squad instead, Muscle.faction_settle_raiders).
 static func _injure_rivalry_loser(outcome: Dictionary) -> void:
 	if not outcome["success"]:
-		Muscle.faction_injure_lowest(outcome["attackerId"], Muscle.faction_reserve(outcome["attackerId"]))
+		if not outcome.has("squad"):
+			Muscle.faction_injure_lowest(outcome["attackerId"], Muscle.faction_reserve(outcome["attackerId"]))
 		return
 	var site: Variant = Sites.find_site(outcome["veinSiteId"])
 	var vein: Variant = site["factionVein"] if site != null else null

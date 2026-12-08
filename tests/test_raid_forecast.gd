@@ -13,6 +13,7 @@ static func _war(days_out: int) -> void:
 	for i in 3:
 		Fixtures.seed_vein("pv_%d" % i, 50)
 	GameState.state["factions"]["firm"]["resources"] = 100000
+	Muscle.faction_reserve("firm")[0] = 30
 	Factions.adjust_player_relation("firm", -60 - int(GameState.state["factions"]["firm"]["relation"]))
 	GameState.state["factionStances"]["player"]["firm"]["stance"] = FactionAI.HOSTILE
 	GameState.state["world"]["day"] = 1
@@ -105,6 +106,7 @@ func run() -> void:
 		assert_eq(_archie_count(), before + 1, "on hold, once")
 		assert_true(_last_archie().contains(GameData.RAID_FORECAST["lines"]["off"]))
 		GameState.state["factions"]["firm"]["resources"] = 100000
+		Muscle.faction_reserve("firm")[0] = 30
 		GameState.state["world"]["day"] = _land_day()
 		RaidForecast.send_warnings()
 		assert_eq(_archie_count(), before + 2)

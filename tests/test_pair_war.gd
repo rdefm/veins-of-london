@@ -13,6 +13,7 @@ static func _at_war(attacker: String, defender: String, day: int) -> void:
 			"district": "shoreditch", "hospitability": { "tier": "saturated", "bonuses": [] } }
 		GameState.state["world"]["sites"].append({ "id": "site_pair%d" % i, "district": "shoreditch", "tier": "saturated", "factionVein": vein })
 	GameState.state["factions"][attacker]["resources"] = 1000000
+	Muscle.faction_reserve(attacker)[0] = 30
 	FactionAI._war()["wars"].append({ "parties": [attacker, defender], "startDay": 1, "lastHostileDay": 1,
 		"weariness": { attacker: 0.0, defender: 0.0 } })
 	FactionAI._war()["plans"][FactionAI.war_key(attacker, defender)] = FactionAI.new_war_plan()
@@ -96,7 +97,30 @@ func test_truce_and_hold_stop_the_plan() -> void:
 	GameData.FACTION_RIVALRY = false
 
 
+func test_pair_war_raiders_return_or_are_injured() -> void:
+	var seen := {}
+	for i in 60:
+		_at_war("firm", "guild", 2)
+		FactionAI._apply_war_raids()
+		var size := int(FactionAI.war_doctrine("firm")["squad"]["size"])
+		assert_eq(Muscle.faction_away("firm").size(), size, "drawn")
+		var before := int(Muscle.faction_reserve("firm")[0])
+		GameState.state["factions"]["firm"]["resources"] = GameState.state["factions"]["guild"]["resources"]
+		Rng.set_seed(i)
+		Factions.apply_rivalry_resolution()
+		var injured: int = Muscle.faction_state("firm")["injured"].size()
+		var back := int(Muscle.faction_reserve("firm")[0]) - before
+		assert_true((injured == size and back == 0) or (injured == 0 and back == size), "all hurt or all home")
+		assert_eq(Muscle.faction_away("firm").size(), 0)
+		seen[injured == 0] = true
+		if seen.size() == 2:
+			break
+	assert_eq(seen.size(), 2, "saw both a success and a failure")
+	GameData.FACTION_RIVALRY = false
+
+
 func run() -> void:
+	run_case("pair_war_raiders_return_or_are_injured", test_pair_war_raiders_return_or_are_injured)
 	run_case("pair_war_queues_regular_then_big_raids", test_pair_war_queues_regular_then_big_raids)
 	run_case("pair_war_claim_or_loot_by_doctrine", test_pair_war_claim_or_loot_by_doctrine)
 	run_case("pair_war_collective_sells_off_claim", test_pair_war_collective_sells_off_claim)

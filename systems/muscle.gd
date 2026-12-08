@@ -967,7 +967,109 @@ static func faction_all_counts(faction_id: String) -> Array:
 			all[i] += int(counts[i])
 	for entry in faction_state(faction_id)["injured"]:
 		all[int(entry["level"]) - 1] += 1
+	for raider in faction_away(faction_id):
+		all[int(raider["level"]) - 1] += 1
 	return all
+
+
+# ── faction muscle: war raiders ───────────────────────────────────────
+# R§3.1 "War raiders": a war vein raid's squad leaves its posts while the raid
+# is out, held on the raid's entry as `squad: [{ level, post }]` (post: a vein
+# id, "stockpile" or "reserve").
+
+const POST_STOCKPILE := "stockpile"
+
+
+# Every raider of faction_id out on a queued, pending or fought raid.
+static func faction_away(faction_id: String) -> Array:
+	var away := []
+	for raid in _faction_raids(faction_id):
+		away.append_array(raid.get("squad", []))
+	return away
+
+
+# faction_id's queued, pending and fought raid entries.
+static func _faction_raids(faction_id: String) -> Array:
+	var raids: Array = GameState.state["factionEscalation"]["queuedRaids"] + GameState.state["world"]["pendingDefendRaids"]
+	var active: Variant = GameState.state["world"]["activeDefendRaid"]
+	if active != null:
+		raids.append(active)
+	return raids.filter(func(r: Dictionary) -> bool: return r.get("attackerId", "") == faction_id)
+
+
+static func faction_away_from(faction_id: String, post: String) -> int:
+	return faction_away(faction_id).filter(func(r: Dictionary) -> bool: return r["post"] == post).size()
+
+
+# Where raiders come from, in draw order, as { post, counts, spare }: Reserve,
+# then vein posts (least valuable vein first), then the stockpile; every place
+# but the Reserve keeps 1 guard.
+static func _raider_sources(faction_id: String) -> Array:
+	var reserve := faction_reserve(faction_id)
+	var sources := [{ "post": POST_RESERVE, "counts": reserve, "spare": counts_total(reserve) }]
+	for vein in faction_veins_low_to_high(faction_id):
+		var counts := faction_guards_at(vein)
+		sources.append({ "post": str(vein["id"]), "counts": counts, "spare": maxi(0, counts_total(counts) - 1) })
+	var stockpile := faction_guards_at(GameState.state["factions"][faction_id]["stockpile"])
+	sources.append({ "post": POST_STOCKPILE, "counts": stockpile, "spare": maxi(0, counts_total(stockpile) - 1) })
+	return sources
+
+
+static func faction_spare_raiders(faction_id: String) -> int:
+	var total := 0
+	for source in _raider_sources(faction_id):
+		total += int(source["spare"])
+	return total
+
+
+# Takes up to `size` guards off their places, highest level first within each.
+static func faction_draw_raiders(faction_id: String, size: int) -> Array:
+	var squad := []
+	for source in _raider_sources(faction_id):
+		var levels := counts_to_levels(source["counts"])
+		levels.reverse()
+		for level in levels.slice(0, mini(int(source["spare"]), size - squad.size())):
+			counts_take(source["counts"], int(level))
+			squad.append({ "level": int(level), "post": source["post"] })
+	return squad
+
+
+# Ends a raid entry's squad: a failed raid injures its raiders, bar the
+# `escaped` indices; everyone else goes back to their post, or to the Reserve
+# if it's gone. A no-op once settled.
+static func faction_settle_raiders(raid: Dictionary, failed: bool, escaped: Array = []) -> void:
+	var squad: Array = raid.get("squad", [])
+	raid.erase("squad")
+	var faction_id := str(raid.get("attackerId", ""))
+	for i in squad.size():
+		var level := int(squad[i]["level"])
+		if failed and not escaped.has(i):
+			faction_injure(faction_id, level)
+		else:
+			faction_hire(faction_id, _return_counts(faction_id, str(squad[i]["post"])), level)
+
+
+static func _return_counts(faction_id: String, post: String) -> Array:
+	if post == POST_STOCKPILE:
+		return faction_guards_at(GameState.state["factions"][faction_id]["stockpile"])
+	for vein in faction_veins_low_to_high(faction_id):
+		if vein["id"] == post:
+			return faction_guards_at(vein)
+	return faction_reserve(faction_id)
+
+
+# One away raider of `level` quits, if any is out; a raid left with nobody is
+# called off.
+static func faction_drop_away(faction_id: String, level: int) -> void:
+	for raid in _faction_raids(faction_id):
+		var squad: Array = raid.get("squad", [])
+		for i in squad.size():
+			if int(squad[i]["level"]) == level:
+				squad.remove_at(i)
+				if squad.is_empty():
+					GameState.state["factionEscalation"]["queuedRaids"].erase(raid)
+					GameState.state["world"]["pendingDefendRaids"].erase(raid)
+				return
 
 
 # Drop-order places: vein posts (least valuable vein first), stockpile, Reserve.

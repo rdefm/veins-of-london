@@ -746,6 +746,8 @@
     }
   },
   "factionWar": {
+    "extraGuards": 4,
+    "hiresPerDay": 2,
     "windowDays": 7,
     "weights": { "lossPer100": 5.0, "fightLost": 3.0, "losingDay": 3.0, "extraFront": 0.5, "dayAtWar": 0.5 },
     "decayPerDay": 2.0,

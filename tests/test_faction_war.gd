@@ -81,6 +81,7 @@ static func _raid_war(faction_id: String, veins: int) -> void:
 	for i in veins:
 		Fixtures.seed_vein("pv_%d" % i, 50)
 	GameState.state["factions"][faction_id]["resources"] = 100000
+	Muscle.faction_reserve(faction_id)[0] = 60
 	_player_war(faction_id, 0.0)
 
 
@@ -100,7 +101,10 @@ static func _raid_days(faction_id: String, days: int) -> Array:
 static func _defend_roster(faction_id: String, war: bool) -> Array:
 	_fresh()
 	var vein := Fixtures.seed_vein("pv_squad", 50)
-	Raiding._start_defend_combat({ "attackerId": faction_id, "veinId": vein["id"], "warRaid": war }, vein, [])
+	var raid := { "attackerId": faction_id, "veinId": vein["id"], "warRaid": war }
+	if war:
+		raid["squad"] = [{ "level": 4, "post": "reserve" }, { "level": 2, "post": "reserve" }]
+	Raiding._start_defend_combat(raid, vein, [])
 	var combat: Dictionary = GameState.state["combat"]
 	return combat["enemies"] + combat.get("enemyQueue", [])
 
@@ -615,15 +619,92 @@ func run() -> void:
 		assert_eq(int(FactionAI.war_plan("firm", "player")["lastBigRaidDay"]), -1, "not stamped")
 	)
 
-	run_case("a_defended_war_raid_fields_the_doctrine_squad", func():
-		# faction: [size, level offset] (R§1.11 "War doctrine")
-		var squads := { "collective": [4, -1], "firm": [3, 1], "guild": [3, 0], "network": [2, 0], "conclave": [2, 2] }
-		for faction_id in squads:
-			var enemies := _defend_roster(faction_id, true)
-			var base := Combat.enemy_level_for_magnitude(Cultivating.combined_magnitude(Cultivating.find_vein("pv_squad")))
-			assert_eq(enemies.size(), squads[faction_id][0], faction_id)
-			for enemy in enemies:
-				assert_eq(int(enemy["level"]), clampi(base + squads[faction_id][1], 1, CombatRounds.level_max()), faction_id)
+	run_case("a_defended_war_raid_fields_the_drawn_guards", func():
+		var levels: Array = _defend_roster("firm", true).map(func(e: Dictionary) -> int: return int(e["level"]))
+		assert_eq(levels, [4, 2])
+	)
+
+	run_case("raiders_are_drawn_reserve_first_leaving_one_at_each_post", func():
+		_fresh()
+		var sites := []
+		for id in ["a", "b"]:
+			var vein := { "id": "fv_" + id, "siteId": "site_" + id, "factionId": "firm", "oreType": "time",
+				"growth": 50 if id == "a" else 90, "level": 1, "security": "none", "features": {}, "district": "shoreditch", "guards": [1, 0, 1, 0, 0] }
+			sites.append({ "id": "site_" + id, "district": "shoreditch", "factionVein": vein })
+		GameState.state["world"]["sites"] = sites
+		Muscle.faction_state("firm")["reserve"] = [1, 1, 0, 0, 0]
+		GameState.state["factions"]["firm"]["stockpile"]["guards"] = [1, 0, 0, 0, 0]
+		assert_eq(Muscle.faction_spare_raiders("firm"), 4)
+		var total := Muscle.counts_total(Muscle.faction_all_counts("firm"))
+		var squad := Muscle.faction_draw_raiders("firm", 9)
+		assert_eq(squad.map(func(r: Dictionary) -> int: return r["level"]), [2, 1, 3, 3])
+		assert_eq(squad.map(func(r: Dictionary) -> String: return r["post"]), ["reserve", "reserve", "fv_a", "fv_b"])
+		var raid := { "attackerId": "firm", "targetId": "player", "squad": squad }
+		GameState.state["factionEscalation"]["queuedRaids"].append(raid)
+		GameState.state = JSON.parse_string(JSON.stringify(GameState.state))
+		assert_eq(Muscle.counts_total(Muscle.faction_all_counts("firm")), total, "away guards stay employed")
+		GameState.state["world"]["sites"].remove_at(1)
+		Muscle.faction_settle_raiders(GameState.state["factionEscalation"]["queuedRaids"][0], false)
+		assert_eq(Muscle.faction_away("firm").size(), 0)
+		assert_eq(Muscle.counts_total(Muscle.faction_reserve("firm")), 3, "the lost vein's raider joins the Reserve")
+		assert_eq(Muscle.counts_total(Muscle.faction_guards_at(GameState.state["world"]["sites"][0]["factionVein"])), 2)
+	)
+
+	run_case("no_spare_guards_means_no_raid_and_no_cadence_spent", func():
+		_raid_war("firm", 1)
+		Muscle.faction_state("firm")["reserve"] = Muscle.empty_counts()
+		GameState.state["factions"]["firm"]["stockpile"]["guards"] = Muscle.empty_counts()
+		FactionAI._apply_war_raids()
+		assert_eq(FactionAI.take_queued_raids(true).size(), 0)
+		assert_eq(int(FactionAI.war_plan("firm", "player")["lastRaidDay"]), -1)
+	)
+
+	run_case("a_big_raid_day_queues_only_what_it_can_man", func():
+		_raid_war("firm", 4)
+		Muscle.faction_state("firm")["reserve"] = [4, 0, 0, 0, 0]
+		GameState.state["factions"]["firm"]["stockpile"]["guards"] = Muscle.empty_counts()
+		GameState.state["world"]["day"] = 1 + int(FactionAI.war_doctrine("firm")["raidDayIntervalDays"])
+		var cash := int(GameState.state["factions"]["firm"]["resources"])
+		FactionAI._apply_war_raids()
+		var queued := FactionAI.take_queued_raids(true)
+		assert_eq(queued.map(func(r: Dictionary) -> int: return r["squad"].size()), [3, 1])
+		assert_eq(cash - int(GameState.state["factions"]["firm"]["resources"]), 2 * int(GameData.FACTION_ESCALATION["moveCosts"]["veinRaid"]))
+	)
+
+	run_case("a_defend_win_injures_the_raiders_bar_the_escaped_and_a_loss_returns_them", func():
+		for won in [true, false]:
+			_fresh()
+			var vein := Fixtures.seed_vein("pv_fight", 50)
+			GameState.state["world"]["activeDefendRaid"] = { "attackerId": "firm", "veinId": vein["id"], "siteId": vein["siteId"],
+				"success": true, "outcomeType": "loot", "warRaid": true,
+				"squad": [{ "level": 1, "post": "reserve" }, { "level": 1, "post": "reserve" }] }
+			Raiding.resolve_defend_outcome(won, {}, [0] if won else [])
+			assert_eq(Muscle.faction_state("firm")["injured"].size(), 1 if won else 0)
+			assert_eq(int(Muscle.faction_reserve("firm")[0]), 1 if won else 2)
+	)
+
+	run_case("a_planned_ambush_fields_the_war_raids_guards", func():
+		_fresh()
+		var vein := Fixtures.seed_vein("pv_ambush", 50)
+		GameState.state["world"]["pendingDefendRaids"].append({ "attackerId": "firm", "veinId": vein["id"], "warRaid": true,
+			"squad": [{ "level": 5, "post": "reserve" }, { "level": 2, "post": "reserve" }] })
+		Combat.start_faction_ambush("firm", vein["district"], { "veinId": vein["id"], "notificationId": "" })
+		var combat: Dictionary = GameState.state["combat"]
+		var levels: Array = (combat["enemies"] + combat.get("enemyQueue", [])).map(func(e: Dictionary) -> int: return int(e["level"]))
+		assert_eq(levels, [5, 2])
+	)
+
+	run_case("an_unpaid_bill_walks_raiders_and_calls_off_an_empty_raid", func():
+		_fresh()
+		GameState.state["factions"]["firm"]["stockpile"]["guards"] = Muscle.empty_counts()
+		GameState.state["world"]["pendingDefendRaids"].append({ "attackerId": "firm", "veinId": "v",
+			"squad": [{ "level": 2, "post": "reserve" }] })
+		GameState.state["factions"]["firm"]["resources"] = 0
+		for day in range(1, 8):
+			GameState.state["world"]["day"] = day
+			GuardUpkeep.pay_faction_monday_bills()
+		assert_eq(GameState.state["world"]["pendingDefendRaids"], [])
+		assert_eq(Muscle.counts_total(Muscle.faction_all_counts("firm")), 0)
 	)
 
 	run_case("a_defended_non_war_raid_is_a_single_raider_at_the_vein_level", func():
@@ -643,16 +724,12 @@ func run() -> void:
 
 	run_case("guard_repel_takes_the_squad_penalty_only_for_war_raids", func():
 		assert_eq(Raiding.war_repel_penalty(Raiding.war_squad({ "attackerId": "firm" })), 0.0, "non-war raid")
-		var per_raider := GameData.GUARD_REPEL_WAR_PER_RAIDER
-		var per_level := GameData.GUARD_REPEL_WAR_PER_LEVEL
-		var firm := Raiding.war_squad({ "attackerId": "firm", "warRaid": true })
-		assert_almost_eq(Raiding.war_repel_penalty(firm), per_raider * 2 + per_level, 0.0001)
-		var collective := Raiding.war_squad({ "attackerId": "collective", "warRaid": true })
-		assert_almost_eq(Raiding.war_repel_penalty(collective), per_raider * 3 - per_level, 0.0001)
+		var squad := Raiding.war_squad({ "squad": [{ "level": 3 }, { "level": 2 }, { "level": 1 }] })
+		assert_almost_eq(Raiding.war_repel_penalty(squad), GameData.GUARD_REPEL_WAR_PER_RAIDER * 2 + GameData.GUARD_REPEL_WAR_PER_LEVEL, 0.0001)
 	)
 
 	run_case("the_repel_roll_applies_the_war_penalty_floored_at_zero", func():
-		# One level-1 guard (0.15) against the Conclave's 0.15 penalty.
+		# One level-1 guard (0.15) against a 4-strong level-1 squad (0.15).
 		var repels := { true: 0, false: 0 }
 		for war in [true, false]:
 			_fresh()
@@ -662,7 +739,11 @@ func run() -> void:
 			guard["post"] = vein["id"]
 			Muscle.guards().append(guard)
 			for i in 100:
-				if Raiding._guards_repel_defend_raid({ "attackerId": "conclave", "veinId": vein["id"], "warRaid": war }, false):
+				var squad := []
+				if war:
+					squad.resize(4)
+					squad.fill({ "level": 1, "post": "reserve" })
+				if Raiding._guards_repel_defend_raid({ "attackerId": "conclave", "veinId": vein["id"], "warRaid": war, "squad": squad }, false):
 					repels[war] += 1
 		assert_eq(repels[true], 0, "war raid floored at 0")
 		assert_true(repels[false] > 0, "non-war raid keeps the plain odds")

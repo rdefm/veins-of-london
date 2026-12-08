@@ -371,6 +371,19 @@ static func start_street_mugging() -> void:
 		"")
 
 
+# Squad indices of the war raiders who left this fight by Wormhole.
+static func _escaped_raiders(combat: Dictionary) -> Array:
+	var gone: Array = []
+	for c in combat.get("combatants", []):
+		if c["side"] == CombatRounds.SIDE_ENEMY and c.get("escaped", false) and c.has("rid"):
+			gone.append(int(c["rid"]))
+	var indices: Array = []
+	for entry in combat.get("enemies", []) + combat.get("enemyQueue", []):
+		if entry.has("raiderIndex") and gone.has(int(entry.get("rid", -1))):
+			indices.append(int(entry["raiderIndex"]))
+	return indices
+
+
 # One weighted pick from `faction_id`'s data/enemies.json factionSquads, built
 # from raidGuards templates, every member at `level`.
 static func faction_squad_enemies(faction_id: String, level: int) -> Array:
@@ -488,7 +501,9 @@ static func start_faction_ambush(faction_id: String, district_id: String = "", r
 	if district_id == "":
 		district_id = GameState.state["world"]["currentDistrict"]
 	var level := enemy_level_for_ambush(district_id, faction_id)
-	var enemies := faction_squad_enemies(faction_id, level)
+	var war_levels: Array = [] if raid.is_empty() else Raiding.pending_war_squad(raid["veinId"])
+	var enemies := faction_squad_enemies(faction_id, level) if war_levels.is_empty() \
+			else generate_raid_enemy(null, 1, 1, "", war_levels)
 	# PROSE-REVIEW: ambush intro line.
 	var log_lines := ["%s squad closes in. This was planned." % GameData.FACTIONS[faction_id]["shortName"]]
 	_start_combat(CONTEXT_FACTION_AMBUSH, null, enemies, log_lines, "")
@@ -782,15 +797,12 @@ static func _add_hired_muscle(allies: Array, log_lines: Array) -> void:
 # window. onWin is "" -- a loss is handled by Raiding.resolve_defend_outcome().
 # attacker_id's attack kit becomes the squad's shared item pool, sized by the
 # full roster (FactionSim.raider_kit(); "" = none); see _enemy_try_item().
-# war_squad (a war raid's doctrine squad, R§1.11) sets the roster's size and
-# offsets its level; {} is the ordinary single raider.
-static func start_defend_vein(vein_id: String, value_tier: int, attacker_id: String = "", ally_ids: Variant = null, war_squad: Dictionary = {}) -> void:
-	var levels: Array = []
-	if not war_squad.is_empty():
-		var level := clampi(enemy_level_for_magnitude(value_tier) + int(war_squad["levelOffset"]), 1, CombatRounds.level_max())
-		levels.resize(int(war_squad["size"]))
-		levels.fill(level)
-	var enemies := generate_raid_enemy(vein_id, value_tier, 1, "", levels)
+# war_levels (a war raid's drawn guards, R§3.1 "War raiders") is one raider
+# per level; [] is the ordinary single raider.
+static func start_defend_vein(vein_id: String, value_tier: int, attacker_id: String = "", ally_ids: Variant = null, war_levels: Array = []) -> void:
+	var enemies := generate_raid_enemy(vein_id, value_tier, 1, "", war_levels)
+	for i in war_levels.size():
+		enemies[i]["raiderIndex"] = i
 	var raider_kit: Dictionary = {} if attacker_id == "" else FactionSim.raider_kit(attacker_id, "attack", enemies.size())
 	var log_lines := ["The alarm wasn't lying. %s is already there." % _guard_group_name(enemies)]
 	# Act 2 T8a's pre-fight reminder (spec §5.1/§6.8a): one Nadia-voiced line,
@@ -1948,6 +1960,7 @@ static func exit_combat() -> Dictionary:
 	var raider_items_used: Dictionary = combat.get("raiderKit", {}).get("used", {})
 	var stockpile_faction_id: String = combat.get("stockpileFactionId", "")
 	var hq_raid_by: String = combat.get("hqRaidBy", "")
+	var escaped_raiders := _escaped_raiders(combat)
 	var ambush_faction_id: String = combat.get("ambushFactionId", "")
 	var ambush_raid: Dictionary = combat.get("ambushRaid", {})
 	var script_resume := -1
@@ -2028,7 +2041,7 @@ static func exit_combat() -> Dictionary:
 			Raiding.resolve_stockpile_fight(stockpile_faction_id, outcome == "win", raider_items_used)
 		return _exit_event_raid(outcome)
 	if context == CONTEXT_DEFEND_VEIN:
-		return _exit_defend_vein(outcome, raider_items_used)
+		return _exit_defend_vein(outcome, raider_items_used, escaped_raiders)
 	return _exit_default(outcome, context)
 
 
@@ -2111,11 +2124,11 @@ static func _exit_event_raid(outcome) -> Dictionary:
 # Raiding owns the win/loss consequence (nothing on a win, the same
 # whole-vein-loss transfer as the no-alarm path on a loss) -- this just
 # tells it which happened, then routes home either way.
-static func _exit_defend_vein(outcome, raider_items_used: Dictionary) -> Dictionary:
+static func _exit_defend_vein(outcome, raider_items_used: Dictionary, escaped_raiders: Array) -> Dictionary:
 	# Routed first: resolving can spend a block, whose rollover autosaves and
 	# may open its own screen.
 	_route_phone_home()
-	Raiding.resolve_defend_outcome(outcome == "win", raider_items_used)
+	Raiding.resolve_defend_outcome(outcome == "win", raider_items_used, escaped_raiders)
 	return { "nextScreen": GameState.state["currentScreen"] }
 
 

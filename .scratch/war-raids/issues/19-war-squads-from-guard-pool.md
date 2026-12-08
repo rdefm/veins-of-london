@@ -23,7 +23,7 @@
 - A raider who left the fight by Wormhole is not injured (existing rule).
 - Big raid day: queue as many raids as can be manned (most damaging first); pay only for those queued. The existing "can't afford the minimum" gate is unchanged. No guards at all: nothing queued, and the cadence is not consumed.
 - Repel penalty (`war_repel_penalty`): per-raider term uses the actual squad size; per-level term uses (average raider level − 1).
-- +4 raises the Reserve target. At peace, nobody is fired; the faction just stops replacing down to the old target.
+- +4 raises the Reserve target. At peace this ticket adds no firing logic: the faction stops replacing down to the old target, and the existing Monday bill sheds guards it cannot pay. Smarter peacetime cuts: ticket 24.
 - New numbers (+4, 2 hires) live in data, not code.
 - Planned ambushes that use a war raid's squad field the same drawn guards.
 

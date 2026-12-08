@@ -11,6 +11,7 @@ static func _at_war(faction_id: String, day: int, war: bool = true) -> Dictionar
 		"growth": 50, "level": 1, "security": "none", "features": { "cameras": 0, "alarm": false }, "district": "shoreditch" }
 	GameState.state["world"]["sites"].append({ "id": "site_prep", "district": "shoreditch", "factionVein": vein })
 	GameState.state["factions"][faction_id]["resources"] = 100000
+	Muscle.faction_reserve(faction_id)[0] = 4
 	if war:
 		FactionAI._war()["wars"].append({ "parties": [Shares.PLAYER, faction_id], "startDay": 1, "lastHostileDay": 1,
 			"weariness": { Shares.PLAYER: 0.0, faction_id: 0.0 } })
@@ -36,7 +37,7 @@ func test_conclave_prep_window_raises_guards_and_stock() -> void:
 	assert_eq(FactionSim.item_reserve("conclave", "nearMiss"), reserve_before + int(prep["itemStock"]["nearMiss"]))
 	var before := _guard_total("conclave")
 	Factions.apply_security_upgrades()
-	assert_eq(_guard_total("conclave") - before, int(prep["extraHiresPerDay"]), "extra hires on top of the tier buy")
+	assert_eq(_guard_total("conclave") - before, int(GameData.FACTION_WAR["hiresPerDay"]) + int(prep["extraHiresPerDay"]), "extra hires on top of the war hires")
 
 
 func test_conclave_prep_buys_up_its_holdings() -> void:
@@ -51,23 +52,15 @@ func test_conclave_prep_buys_up_its_holdings() -> void:
 	assert_true(FactionSim.item_held("conclave", "sodsLaw") >= FactionAI.war_prep_stock("conclave", "sodsLaw"), "stocked up")
 
 
-func test_conclave_big_raid_squad_is_boosted() -> void:
-	_at_war("conclave", 20)
-	FactionAI._queue_vein_raid("conclave", Shares.PLAYER, { "veinId": "v", "siteId": "s" }, true, true)
-	var entry: Dictionary = GameState.state["factionEscalation"]["queuedRaids"].back()
-	var base: int = FactionAI.war_doctrine("conclave")["squad"]["levelOffset"]
-	assert_eq(Raiding.war_squad(entry)["levelOffset"], base + int(entry["levelBonus"]))
-	assert_true(int(entry["levelBonus"]) > 0, "bonus stamped")
-
-
 func test_fortify_buys_alarm_then_guard_at_war() -> void:
 	for faction_id in ["collective", "guild"]:
 		var vein := _at_war(faction_id, 2)
 		Factions.apply_security_upgrades()
 		assert_true(vein["features"]["alarm"], "%s alarms first" % faction_id)
 		assert_eq(vein["security"], "none")
+		var posted := Muscle.counts_total(Muscle.faction_guards_at(vein))
 		Factions.apply_security_upgrades()
-		assert_eq(Muscle.counts_total(Muscle.faction_guards_at(vein)), 1, "%s then guards" % faction_id)
+		assert_true(Muscle.counts_total(Muscle.faction_guards_at(vein)) > posted, "%s then guards" % faction_id)
 
 
 func test_no_fortify_at_peace() -> void:
@@ -89,7 +82,6 @@ func test_faction_guard_pay() -> void:
 func run() -> void:
 	run_case("conclave_prep_buys_up_its_holdings", test_conclave_prep_buys_up_its_holdings)
 	run_case("conclave_prep_window_raises_guards_and_stock", test_conclave_prep_window_raises_guards_and_stock)
-	run_case("conclave_big_raid_squad_is_boosted", test_conclave_big_raid_squad_is_boosted)
 	run_case("fortify_buys_alarm_then_guard_at_war", test_fortify_buys_alarm_then_guard_at_war)
 	run_case("no_fortify_at_peace", test_no_fortify_at_peace)
 	run_case("faction_guard_pay", test_faction_guard_pay)

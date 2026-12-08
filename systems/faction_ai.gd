@@ -1228,8 +1228,7 @@ static func _queue_vein_raid(observer: String, target: String, move: Dictionary,
 		entry["bigRaid"] = true
 	if war:
 		entry["warRaid"] = true
-		if target == Shares.PLAYER and big and war_doctrine(observer).has("prep"):
-			entry["levelBonus"] = int(war_doctrine(observer)["prep"]["levelBonus"])
+		entry["squad"] = Muscle.faction_draw_raiders(observer, int(war_doctrine(observer)["squad"]["size"]))
 		if target == Shares.PLAYER and Ambush.plans_ambush(observer, move["veinId"], big):
 			entry["ambush"] = true
 	GameState.state["factionEscalation"]["queuedRaids"].append(entry)
@@ -1813,7 +1812,12 @@ static func take_due_hq_raids() -> Array:
 	return due
 
 
+# Queues the moves it can man, in order; with no guard to spare, nothing
+# happens and the cadence isn't consumed.
 static func _commit_war_raids(faction_id: String, target: String, moves: Array, day: int, big: bool) -> void:
+	moves = moves.slice(0, _mannable_raids(faction_id))
+	if moves.is_empty():
+		return
 	var key := war_key(faction_id, target)
 	if not _war()["plans"].has(key):
 		_war()["plans"][key] = new_war_plan()
@@ -1900,9 +1904,14 @@ static func _big_raid_moves(faction_id: String, target: String) -> Array:
 	options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return _raid_damage(faction_id, a) > _raid_damage(faction_id, b))
 	var moves := []
-	for option in options.slice(0, count):
+	for option in options.slice(0, mini(count, _mannable_raids(faction_id))):
 		moves.append({ "move": MOVE_VEIN_RAID, "cost": cost, "veinId": option["vein"]["id"], "siteId": option["siteId"] })
 	return moves
+
+
+# War raids today's spare guards can man, full squads first.
+static func _mannable_raids(faction_id: String) -> int:
+	return ceili(float(Muscle.faction_spare_raiders(faction_id)) / int(war_doctrine(faction_id)["squad"]["size"]))
 
 
 static func _war_raids_blocked(faction_id: String, target: String) -> bool:
@@ -1919,7 +1928,7 @@ static func _war_raid_due_day(faction_id: String, target: String, from_day: int)
 
 # The vein raid the faction can make on target now, or {}.
 static func _war_raid_candidate(faction_id: String, target: String) -> Dictionary:
-	if _war_raids_blocked(faction_id, target):
+	if _war_raids_blocked(faction_id, target) or _mannable_raids(faction_id) == 0:
 		return {}
 	var move := {}
 	if war_doctrine(faction_id)["claimPolicy"].get("retargetLooted", false):
@@ -2292,6 +2301,9 @@ static func sign_truce(party_a: String, party_b: String, terms: Dictionary) -> v
 		_drop_war(war)
 	var key := war_key(party_a, party_b)
 	var escalation: Dictionary = GameState.state["factionEscalation"]
+	for raid in escalation["queuedRaids"]:
+		if war_key(raid["attackerId"], raid["targetId"]) == key:
+			Muscle.faction_settle_raiders(raid, false)
 	escalation["queuedRaids"] = escalation["queuedRaids"].filter(func(r: Dictionary) -> bool:
 		return war_key(r["attackerId"], r["targetId"]) != key)
 	escalation["withholds"] = _withholds().filter(func(w: Dictionary) -> bool:
