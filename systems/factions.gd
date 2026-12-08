@@ -233,7 +233,9 @@ static func apply_passive_income() -> void:
 # highest vein_value() vein first); then fill vein posts to the post cap (highest-value vein first),
 # the stockpile to its stockpileGuards target, the Reserve to reserveGuards. Each hire rolls the
 # faction's muscleOdds and needs the wage reserve (GuardUpkeep.faction_can_hire).
-# Frozen veins are skipped; nothing eligible is a no-op.
+# Frozen veins are skipped; nothing eligible is a no-op. A warDoctrine.fortify
+# faction at war buys vein alarms, then vein guards, before the rest; a faction
+# in its war prep window makes extra hires (R§3.1 "War prep").
 static func apply_security_upgrades() -> void:
 	for faction_id in GameState.state["factions"].keys():
 		var veins: Array = []
@@ -241,8 +243,32 @@ static func apply_security_upgrades() -> void:
 			var vein: Variant = site["factionVein"]
 			if vein != null and vein["factionId"] == faction_id and not NetworkHandler.is_security_frozen(site["id"]):
 				veins.append(vein)
-		if not _apply_tier_upgrade(faction_id, veins):
+		var fortified: bool = FactionAI.war_doctrine(faction_id).get("fortify", false) \
+				and not FactionAI.wars_of(faction_id).is_empty() and _fortify(faction_id, veins)
+		if not fortified and not _apply_tier_upgrade(faction_id, veins):
 			_hire_guard(faction_id, veins)
+		if FactionAI.in_war_prep(faction_id):
+			for i in int(FactionAI.war_doctrine(faction_id)["prep"]["extraHiresPerDay"]):
+				_hire_guard(faction_id, veins)
+
+
+# One alarm line on the most valuable vein without one, else one vein guard;
+# false when neither was bought.
+static func _fortify(faction_id: String, veins: Array) -> bool:
+	var faction_state: Dictionary = GameState.state["factions"][faction_id]
+	var cost: int = int(GameData.VEIN_ALARM["alarm"]["cost"])
+	var vein: Variant = _most_valuable(veins.filter(func(v: Dictionary) -> bool:
+		return not v.get("features", {}).get("alarm", false)))
+	if vein != null and faction_state["resources"] >= cost:
+		faction_state["resources"] -= cost
+		FactionAI.note_spend(faction_id, float(cost))
+		var features: Dictionary = vein.get("features", {})
+		features["alarm"] = true
+		vein["features"] = features
+		return true
+	var cap := int(GameData.MUSCLE["postCaps"]["vein"])
+	var open := veins.any(func(v: Dictionary) -> bool: return Muscle.counts_total(Muscle.faction_guards_at(v)) < cap)
+	return open and _hire_guard(faction_id, veins)
 
 
 # One guard toward the first unfilled place in buy order; true if hired.
@@ -253,7 +279,7 @@ static func _hire_guard(faction_id: String, veins: Array) -> bool:
 	var level := Muscle.faction_roll_level(faction_id)
 	if not GuardUpkeep.faction_can_hire(faction_id, level):
 		return false
-	var advance := GuardUpkeep.faction_hire_advance(level)
+	var advance := GuardUpkeep.faction_hire_advance(faction_id, level)
 	GameState.state["factions"][faction_id]["resources"] -= advance
 	FactionAI.note_spend(faction_id, float(advance))
 	Muscle.faction_hire(faction_id, counts, level)
@@ -279,7 +305,10 @@ static func _next_hire_place(faction_id: String, veins: Array) -> Array:
 	if Muscle.counts_total(stockpile) < FactionSim.stockpile_guard_target(faction_id):
 		return stockpile
 	var reserve := Muscle.faction_reserve(faction_id)
-	if Muscle.counts_total(reserve) + Muscle.faction_state(faction_id)["injured"].size() < int(GameData.FACTIONS[faction_id]["reserveGuards"]):
+	var target := int(GameData.FACTIONS[faction_id]["reserveGuards"])
+	if FactionAI.in_war_prep(faction_id):
+		target += int(FactionAI.war_doctrine(faction_id)["prep"]["extraReserve"])
+	if Muscle.counts_total(reserve) + Muscle.faction_state(faction_id)["injured"].size() < target:
 		return reserve
 	return []
 

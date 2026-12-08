@@ -8,9 +8,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Conclave prep window before its raid day: guards hired, item stock raised, squad level boosted for that raid day
-- [ ] Collective/Guild at war prioritise vein alarms + guards in security upgrades
-- [ ] Guild mercenary hire cost feeds its squads (ticket 03 levels)
-- [ ] Prep spend recorded via `note_spend`
-- [ ] Tests: Conclave holdings/guards rise during prep; Collective/Guild security spend share rises at war
-- [ ] REFERENCE.md updated (values TBD)
+- [x] Conclave prep window before its raid day: guards hired, item stock raised, squad level boosted for that raid day
+- [x] Collective/Guild at war prioritise vein alarms + guards in security upgrades
+- [ ] Guild mercenary hire cost feeds its squads (moved to ticket 19)
+- [x] Prep spend recorded via `note_spend`
+- [x] Tests: Conclave holdings/guards rise during prep; Collective/Guild security spend share rises at war
+- [x] REFERENCE.md updated (values TBD)

@@ -4,6 +4,7 @@ const Fixtures := preload("res://tests/support/fixtures.gd")
 
 
 func run() -> void:
+	var authored_pay := Fixtures.standard_faction_pay("collective")
 	calendar_start_weekday = 0  # fixtures count days from a Monday day 1
 	run_case("faction_monday_bill_is_the_sum_of_count_times_level_wage", func():
 		GameState.reset()
@@ -479,6 +480,7 @@ func run() -> void:
 		assert_eq(migrated["guards"], GuardUpkeep.hired_guard_ids())
 		assert_true(not migrated.has("places"))
 	)
+	Fixtures.restore_faction_pay("collective", authored_pay)
 
 
 # v1: 2 posted guards, v2: 1, v3: ward rune only, HQ: 1. Returns the first Monday.

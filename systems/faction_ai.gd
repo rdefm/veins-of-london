@@ -1224,6 +1224,8 @@ static func _queue_vein_raid(observer: String, target: String, move: Dictionary,
 		entry["bigRaid"] = true
 	if war:
 		entry["warRaid"] = true
+		if big and war_doctrine(observer).has("prep"):
+			entry["levelBonus"] = int(war_doctrine(observer)["prep"]["levelBonus"])
 		if Ambush.plans_ambush(observer, move["veinId"], big):
 			entry["ambush"] = true
 	GameState.state["factionEscalation"]["queuedRaids"].append(entry)
@@ -1717,6 +1719,26 @@ static func _big_raid_due_day(war: Dictionary, faction_id: String) -> int:
 	var last := int(war_plan(faction_id, Shares.PLAYER).get("lastBigRaidDay", -1))
 	var from: int = int(war["startDay"]) if last < 0 else last
 	return from + int(war_doctrine(faction_id)["raidDayIntervalDays"])
+
+
+# True from prepDays before a warDoctrine.prep faction's big raid day on the
+# player until that raid is queued.
+static func in_war_prep(faction_id: String) -> bool:
+	var doctrine := war_doctrine(faction_id)
+	if not doctrine.has("prep"):
+		return false
+	var day: int = GameState.state["world"]["day"]
+	for war in wars_of(Shares.PLAYER):
+		if war_enemy(war, Shares.PLAYER) == faction_id:
+			return day >= _big_raid_due_day(war, faction_id) - int(doctrine["prepDays"])
+	return false
+
+
+# The extra units of an item a faction keeps while prepping; 0 otherwise.
+static func war_prep_stock(faction_id: String, recipe_key: String) -> int:
+	if not in_war_prep(faction_id):
+		return 0
+	return int(war_doctrine(faction_id)["prep"]["itemStock"].get(recipe_key, 0))
 
 
 # Each war enemy's next big raid day on the player, read off today's state, as

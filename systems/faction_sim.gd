@@ -353,7 +353,7 @@ static func craft_target(faction_id: String, recipe_key: String) -> int:
 		target += root_feed_want(faction_id)
 	else:
 		target += boost_want(faction_id, recipe_key)
-	return target
+	return target + FactionAI.war_prep_stock(faction_id, recipe_key)
 
 
 static func craft() -> void:
@@ -726,7 +726,7 @@ static func item_reserve(faction_id: String, recipe_key: String) -> int:
 		kit_use += root_feed_want(faction_id)
 	else:
 		kit_use += boost_want(faction_id, recipe_key)
-	return int(data.get("consumes", {}).get(recipe_key, 0)) + kit_use
+	return int(data.get("consumes", {}).get(recipe_key, 0)) + kit_use + FactionAI.war_prep_stock(faction_id, recipe_key)
 
 
 # The craft/consume reserve plus today's smart-reserve boost; while the
@@ -829,7 +829,15 @@ static func _buy_shortfall(faction_id: String, kind: String, good_type: String) 
 	var price: int = Market.quote(kind, good_type)
 	if price <= 0 or price > float(knobs["maxBuyMult"]) * Market.base_price(kind, good_type):
 		return
-	_buy(faction_id, kind, good_type, reserve(faction_id, kind, good_type) - held(faction_id, kind, good_type))
+	var cash_before: int = GameState.state["factions"][faction_id]["resources"]
+	var held_before := held(faction_id, kind, good_type)
+	_buy(faction_id, kind, good_type, reserve(faction_id, kind, good_type) - held_before)
+	var bought := held(faction_id, kind, good_type) - held_before
+	var prep := FactionAI.war_prep_stock(faction_id, good_type) if kind != "ore" else 0
+	if bought > 0 and prep > 0:
+		# Only the units on top of the ordinary reserve are prep spend.
+		var cost := cash_before - int(GameState.state["factions"][faction_id]["resources"])
+		FactionAI.note_spend(faction_id, float(cost) * mini(bought, prep) / bought)
 
 
 # A good the faction is withholding (FactionAI escalation) is never sold.

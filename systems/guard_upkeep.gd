@@ -450,16 +450,16 @@ static func _place_drop_rank(post: String, vein_rank: Dictionary) -> int:
 
 # What hiring one guard of `level` costs a faction today: this week's remaining
 # share of that level's wage.
-static func faction_hire_advance(level: int) -> int:
-	return Business.prorated_wage(Muscle.level_wage(level), days_left_in_week(GameState.state["world"]["day"]))
+static func faction_hire_advance(faction_id: String, level: int) -> int:
+	return Business.prorated_wage(Muscle.faction_level_wage(faction_id, level), days_left_in_week(GameState.state["world"]["day"]))
 
 
 # A faction hires a guard only when resources cover today's advance plus
 # wageReserveWeeks of its weekly guard bill with that guard added.
 static func faction_can_hire(faction_id: String, level: int = 1) -> bool:
 	var reserve_weeks := int(GameData.GUARD_UPKEEP["faction"]["wageReserveWeeks"])
-	var weekly := Muscle.counts_wage(Muscle.faction_all_counts(faction_id)) + Muscle.level_wage(level)
-	var needed := faction_hire_advance(level) + reserve_weeks * weekly
+	var weekly := Muscle.faction_counts_wage(faction_id, Muscle.faction_all_counts(faction_id)) + Muscle.faction_level_wage(faction_id, level)
+	var needed := faction_hire_advance(faction_id, level) + reserve_weeks * weekly
 	return int(GameState.state["factions"][faction_id]["resources"]) >= needed
 
 
@@ -487,7 +487,7 @@ static func pay_faction_monday_bills() -> Dictionary:
 		places.append({ "id": Muscle.POST_RESERVE, "counts": Muscle.faction_reserve(faction_id) })
 		var due := 0
 		for place in places:
-			due += Muscle.counts_wage(place["counts"])
+			due += Muscle.faction_counts_wage(faction_id, place["counts"])
 		if due == 0:
 			continue
 		var owed := due
@@ -496,7 +496,7 @@ static func pay_faction_monday_bills() -> Dictionary:
 			for place in places:
 				while owed > int(faction_state["resources"]) and int(place["counts"][level - 1]) > 0:
 					place["counts"][level - 1] = int(place["counts"][level - 1]) - 1
-					owed -= Muscle.level_wage(level)
+					owed -= Muscle.faction_level_wage(faction_id, level)
 					walked[place["id"]] = int(walked.get(place["id"], 0)) + 1
 		faction_state["resources"] -= owed
 		results[faction_id] = { "due": due, "paid": owed, "walked": walked }

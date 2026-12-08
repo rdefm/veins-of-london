@@ -923,10 +923,16 @@ static func strength_word(counts: Array) -> String:
 	return String(words[words.size() - 1]["word"])
 
 
-static func counts_wage(counts: Array) -> int:
+# What a faction pays a week for a guard of `level`: the level wage times its
+# guardWageMult (factions.json, default 1).
+static func faction_level_wage(faction_id: String, level: int) -> int:
+	return roundi(level_wage(level) * float(GameData.FACTIONS[faction_id].get("guardWageMult", 1.0)))
+
+
+static func faction_counts_wage(faction_id: String, counts: Array) -> int:
 	var total := 0
 	for i in counts.size():
-		total += int(counts[i]) * level_wage(i + 1)
+		total += int(counts[i]) * faction_level_wage(faction_id, i + 1)
 	return total
 
 

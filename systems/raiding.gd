@@ -591,6 +591,7 @@ static func queued_raid_attempts() -> Array:
 			"jointBonus": joint,
 			"bigRaid": entry.get("bigRaid", false),
 			"warRaid": entry.get("warRaid", false),
+			"levelBonus": entry.get("levelBonus", 0),
 			"ambush": entry.get("ambush", false),
 		})
 	return attempts
@@ -864,11 +865,14 @@ static func guards_repel(vein: Dictionary) -> bool:
 	return Rng.chance(guard_repel_chance(Cultivating.vein_repel_weight(vein)))
 
 
-# The doctrine squad {size, levelOffset} behind a war raid; {} for any other.
+# The doctrine squad {size, levelOffset} behind a war raid, its offset raised by
+# the raid's war-prep levelBonus; {} for any other raid.
 static func war_squad(outcome: Dictionary) -> Dictionary:
 	if not outcome.get("warRaid", false):
 		return {}
-	return FactionAI.war_doctrine(outcome["attackerId"])["squad"]
+	var squad: Dictionary = FactionAI.war_doctrine(outcome["attackerId"])["squad"].duplicate()
+	squad["levelOffset"] = int(squad["levelOffset"]) + int(outcome.get("levelBonus", 0))
+	return squad
 
 
 # Flat cut to guard repel odds (R§3.12 "Unfought repel"); negative for a

@@ -4,6 +4,7 @@ const Fixtures := preload("res://tests/support/fixtures.gd")
 
 
 func run() -> void:
+	var authored_pay := Fixtures.standard_faction_pay("collective")
 	calendar_start_weekday = 0  # fixtures count days from a Monday day 1
 	run_case("three_blocks_tick_a_day", func():
 		GameState.reset()
@@ -843,6 +844,7 @@ func run() -> void:
 		TimeSystem.daily_tick()
 		assert_true(true, "daily_tick completed without error")
 	)
+	Fixtures.restore_faction_pay("collective", authored_pay)
 
 
 # Archie staffs the Vein Station with count veins all at 95 against target

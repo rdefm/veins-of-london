@@ -49,6 +49,7 @@ static func _day_one_faction_veins(faction_id: String) -> Array:
 
 
 func run() -> void:
+	var authored_pay := Fixtures.standard_faction_pay("collective")
 	# The vein-guard upkeep cases below price the Collective's guards alone;
 	# its stockpile guards (billed and rehired alongside) are covered in
 	# test_raiding.gd, so they're zeroed here for the whole file.
@@ -62,6 +63,7 @@ func run() -> void:
 	GameData.FACTIONS["collective"]["muscleOdds"] = collective_odds
 	GameData.FACTIONS["collective"]["stockpileGuards"] = collective_stockpile_guards
 	GameData.FACTIONS["collective"]["reserveGuards"] = collective_reserve_guards
+	Fixtures.restore_faction_pay("collective", authored_pay)
 
 
 func _run_cases() -> void:

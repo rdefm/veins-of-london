@@ -164,3 +164,17 @@ static func fortify(vein: Dictionary, count: int = 1) -> Dictionary:
 	vein["security"] = "warded"
 	vein["guards"] = FactionSim.stockpile_counts(count)
 	return vein
+
+
+# Puts a faction on the standard wage table and a mostly-L1 hiring mix, for
+# tests of the wage mechanics; returns what restore_faction_pay() needs.
+static func standard_faction_pay(faction_id: String) -> Dictionary:
+	var data: Dictionary = GameData.FACTIONS[faction_id]
+	var authored := { "guardWageMult": data["guardWageMult"], "muscleOdds": data["muscleOdds"] }
+	data["guardWageMult"] = 1.0
+	data["muscleOdds"] = [75, 20, 5, 0, 0]
+	return authored
+
+
+static func restore_faction_pay(faction_id: String, authored: Dictionary) -> void:
+	GameData.FACTIONS[faction_id].merge(authored, true)
