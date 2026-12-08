@@ -590,6 +590,7 @@ static func queued_raid_attempts() -> Array:
 			"move": entry.get("move", FactionAI.MOVE_VEIN_RAID),
 			"jointBonus": joint,
 			"bigRaid": entry.get("bigRaid", false),
+			"warRaid": entry.get("warRaid", false),
 		})
 	return attempts
 
@@ -850,6 +851,21 @@ static func guards_repel(vein: Dictionary) -> bool:
 	return Rng.chance(guard_repel_chance(Cultivating.vein_repel_weight(vein)))
 
 
+# The doctrine squad {size, levelOffset} behind a war raid; {} for any other.
+static func war_squad(outcome: Dictionary) -> Dictionary:
+	if not outcome.get("warRaid", false):
+		return {}
+	return FactionAI.war_doctrine(outcome["attackerId"])["squad"]
+
+
+# Flat cut to guard repel odds (R§3.12 "Unfought repel"); negative for a
+# squad weaker than a lone raider.
+static func war_repel_penalty(squad: Dictionary) -> float:
+	if squad.is_empty():
+		return 0.0
+	return GameData.GUARD_REPEL_WAR_PER_RAIDER * (int(squad["size"]) - 1) + GameData.GUARD_REPEL_WAR_PER_LEVEL * int(squad["levelOffset"])
+
+
 # Rolls the repel chance for one unfought successful raid and, on success,
 # pushes a "held without you" notification and returns true so the caller skips
 # resolve_raid_outcome() entirely -- no ownership change, no ore lost. A
@@ -859,7 +875,8 @@ static func guards_repel(vein: Dictionary) -> bool:
 # every missed-defend loss line above, so the player can tell "guards
 # held it" apart from either. Active guard kit raises the chance and loses
 # one unit per active type on the roll (guard-kit spec §Not defending).
-# Posted guards always roll; Reserve responders only answer an alarm.
+# Posted guards always roll; Reserve responders only answer an alarm. A war
+# raid's squad then cuts the chance (war_repel_penalty).
 static func _guards_repel_defend_raid(outcome: Dictionary, alarmed: bool = true) -> bool:
 	var vein: Variant = Cultivating.find_vein(outcome["veinId"])
 	if vein == null:
@@ -871,6 +888,7 @@ static func _guards_repel_defend_raid(outcome: Dictionary, alarmed: bool = true)
 		return false
 	var active := GuardKit.active_units(vein)
 	var chance := GuardKit.repel_chance_with(guard_repel_chance(Cultivating.vein_repel_weight(vein) + Muscle.responder_repel_weight(responders)), active)
+	chance = clampf(chance - war_repel_penalty(war_squad(outcome)), 0.0, 1.0)
 	var used := GuardKit.spend_repel_units(vein.get("guardKit", {}), active)
 	if not Rng.chance(chance):
 		return false
@@ -1006,7 +1024,7 @@ static func trigger_defend(vein_id: String, ally_ids: Variant = null) -> bool:
 # in place of the full-kit burn every unfought raid logs.
 static func _start_defend_combat(outcome: Dictionary, vein: Dictionary, ally_ids: Variant = null) -> void:
 	GameState.state["world"]["activeDefendRaid"] = outcome
-	Combat.start_defend_vein(vein["id"], Cultivating.combined_magnitude(vein), outcome["attackerId"], ally_ids)
+	Combat.start_defend_vein(vein["id"], Cultivating.combined_magnitude(vein), outcome["attackerId"], ally_ids, war_squad(outcome))
 
 
 # The committed "Leave undefended" path. The caller supplies the

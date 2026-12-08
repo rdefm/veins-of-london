@@ -39,7 +39,7 @@ Each entry: **Type** · **Item(s)** · **Hook** · **Beat** · **Memorable momen
 ### A3. Mrs Okafor, PE
 - **Type:** one-off
 - **Item:** Enhancement Powder
-- **Hook:** The buyer is Archie's old secondary-school PE teacher. She runs a veterans' five-a-side and wants to beat the Met Police team.
+- **Hook:** The buyer is Archie's old secondary-school PE teacher. She runs a veterans' five-a-side and wants to beat the Met Police team. (RDFM: why veterans? Change this. Also, why the Met Police team when we can make it something funnier e.g. local butchers calling themselves Hamchester United)
 - **Beat:** Archie can't haggle with her, so the player has to. Mrs Okafor has a whistle and uses it as a rule of negotiation.
 - **Memorable moment:** Mid-haggle she blows the whistle and Archie, a grown man in the drug-adjacent trade, drops into a plank without being asked.
 - **Canon stretch:** new named character.
@@ -62,7 +62,7 @@ Each entry: **Type** · **Item(s)** · **Hook** · **Beat** · **Memorable momen
 - **Type:** one-off
 - **Item:** Time Pearl
 - **Hook:** A delivery driver brings back a "faulty" Time Pearl, saying it only works for a few seconds. James sends the player to find out what they did to it.
-- **Beat:** The pearl is fine. The driver has been freezing time around his van to dodge parking tickets. On his street one traffic warden, the only thing still moving, issued tickets to every car in the same second.
+- **Beat:** The pearl is fine. The driver has been freezing time around his van to dodge parking tickets. On his street one traffic warden, the only thing still moving, issued tickets to every car in the same second. (RDFM: this event doesn't make sense. Why would the buyer complain if the time pearls work? Time pearls are one-use items so how would the player examine it to know it's fine after the buyer used it? Why would a time pearl result in a traffic warden writing 40 tickets in the same second?)
 - **Memorable moment:** 40 parked cars, 40 tickets, all stamped 14:03:07, and one warden still holding the pen, vibrating.
 - **Review:** pending
 
@@ -71,7 +71,7 @@ Each entry: **Type** · **Item(s)** · **Hook** · **Beat** · **Memorable momen
 - **Item:** Patina
 - **Hook:** James's Bermondsey antiques dealer has paid for ten Patina but now refuses the next order: a rival says his "Georgian" pieces are fakes, and he blames James.
 - **Beat:** The player visits the shop and uses a read to check whether the Patina was applied correctly or the dealer is passing off new furniture as old. Choices: back the dealer, expose him, or quietly fix the pieces.
-- **Memorable moment:** A "1740 Georgian wardrobe" with an Allen key fused into the grain of the back panel.
+- **Memorable moment:** A "1740 Georgian wardrobe" with an Allen key fused into the grain of the back panel. (RDFM maybe with some kind of faux Nordic furniture name as though it's an IKEA wardrobe)
 - **Review:** pending
 
 ## The Guild (Ingram, Wren)

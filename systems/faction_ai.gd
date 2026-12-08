@@ -1216,10 +1216,12 @@ static func _shortfall_steal_candidate(observer: String, ore_type: String) -> Di
 	return best
 
 
-static func _queue_vein_raid(observer: String, target: String, move: Dictionary, big: bool = false) -> void:
+static func _queue_vein_raid(observer: String, target: String, move: Dictionary, big: bool = false, war: bool = false) -> void:
 	var entry := { "attackerId": observer, "targetId": target, "veinId": move["veinId"], "siteId": move["siteId"] }
 	if big:
 		entry["bigRaid"] = true
+	if war:
+		entry["warRaid"] = true
 	GameState.state["factionEscalation"]["queuedRaids"].append(entry)
 	if target == Shares.PLAYER:
 		NetworkHandler.warn_of_raid(observer, move["siteId"])
@@ -1686,7 +1688,7 @@ static func _commit_war_raids(faction_id: String, moves: Array, day: int, big: b
 		_war()["plans"][key]["lastBigRaidDay"] = day
 	for move in moves:
 		GameState.state["factions"][faction_id]["resources"] -= int(move["cost"])
-		_queue_vein_raid(faction_id, Shares.PLAYER, move, big)
+		_queue_vein_raid(faction_id, Shares.PLAYER, move, big, true)
 
 
 # Counted from the last big raid day, or from the war's start before the first.

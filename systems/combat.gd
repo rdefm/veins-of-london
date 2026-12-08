@@ -758,8 +758,15 @@ static func _add_hired_muscle(allies: Array, log_lines: Array) -> void:
 # window. onWin is "" -- a loss is handled by Raiding.resolve_defend_outcome().
 # attacker_id's attack kit becomes the squad's shared item pool, sized by the
 # full roster (FactionSim.raider_kit(); "" = none); see _enemy_try_item().
-static func start_defend_vein(vein_id: String, value_tier: int, attacker_id: String = "", ally_ids: Variant = null) -> void:
-	var enemies := generate_raid_enemy(vein_id, value_tier)
+# war_squad (a war raid's doctrine squad, R§1.11) sets the roster's size and
+# offsets its level; {} is the ordinary single raider.
+static func start_defend_vein(vein_id: String, value_tier: int, attacker_id: String = "", ally_ids: Variant = null, war_squad: Dictionary = {}) -> void:
+	var levels: Array = []
+	if not war_squad.is_empty():
+		var level := clampi(enemy_level_for_magnitude(value_tier) + int(war_squad["levelOffset"]), 1, CombatRounds.level_max())
+		levels.resize(int(war_squad["size"]))
+		levels.fill(level)
+	var enemies := generate_raid_enemy(vein_id, value_tier, 1, "", levels)
 	var raider_kit: Dictionary = {} if attacker_id == "" else FactionSim.raider_kit(attacker_id, "attack", enemies.size())
 	var log_lines := ["The alarm wasn't lying. %s is already there." % _guard_group_name(enemies)]
 	# Act 2 T8a's pre-fight reminder (spec §5.1/§6.8a): one Nadia-voiced line,

@@ -96,6 +96,15 @@ static func _raid_days(faction_id: String, days: int) -> Array:
 	return raided
 
 
+# The enemy roster of a defend fight on a fresh vein against faction_id.
+static func _defend_roster(faction_id: String, war: bool) -> Array:
+	_fresh()
+	var vein := Fixtures.seed_vein("pv_squad", 50)
+	Raiding._start_defend_combat({ "attackerId": faction_id, "veinId": vein["id"], "warRaid": war }, vein, [])
+	var combat: Dictionary = GameState.state["combat"]
+	return combat["enemies"] + combat.get("enemyQueue", [])
+
+
 func run() -> void:
 	run_case("hostile_plus_a_raid_starts_a_war_on_the_rollover_and_quiet_days_end_it", func():
 		_fresh()
@@ -563,6 +572,59 @@ func run() -> void:
 		assert_eq(queued.size(), 1, "regular raid only")
 		assert_true(not queued[0].get("bigRaid", false))
 		assert_eq(int(FactionAI.war_plan("firm", "player")["lastBigRaidDay"]), -1, "not stamped")
+	)
+
+	run_case("a_defended_war_raid_fields_the_doctrine_squad", func():
+		# faction: [size, level offset] (R§1.11 "War doctrine")
+		var squads := { "collective": [4, -1], "firm": [3, 1], "guild": [3, 0], "network": [2, 0], "conclave": [2, 2] }
+		for faction_id in squads:
+			var enemies := _defend_roster(faction_id, true)
+			var base := Combat.enemy_level_for_magnitude(Cultivating.combined_magnitude(Cultivating.find_vein("pv_squad")))
+			assert_eq(enemies.size(), squads[faction_id][0], faction_id)
+			for enemy in enemies:
+				assert_eq(int(enemy["level"]), clampi(base + squads[faction_id][1], 1, CombatRounds.level_max()), faction_id)
+	)
+
+	run_case("a_defended_non_war_raid_is_a_single_raider_at_the_vein_level", func():
+		var enemies := _defend_roster("collective", false)
+		var vein: Dictionary = Cultivating.find_vein("pv_squad")
+		assert_eq(enemies.size(), 1)
+		assert_eq(int(enemies[0]["level"]), Combat.enemy_level_for_magnitude(Cultivating.combined_magnitude(vein)))
+	)
+
+	run_case("war_plan_raids_are_marked_through_to_the_attempt", func():
+		_raid_war("firm", 1)
+		FactionAI.apply_escalation()
+		var attempts := Raiding.queued_raid_attempts()
+		assert_eq(attempts.size(), 1)
+		assert_true(attempts[0]["warRaid"])
+	)
+
+	run_case("guard_repel_takes_the_squad_penalty_only_for_war_raids", func():
+		assert_eq(Raiding.war_repel_penalty(Raiding.war_squad({ "attackerId": "firm" })), 0.0, "non-war raid")
+		var per_raider := GameData.GUARD_REPEL_WAR_PER_RAIDER
+		var per_level := GameData.GUARD_REPEL_WAR_PER_LEVEL
+		var firm := Raiding.war_squad({ "attackerId": "firm", "warRaid": true })
+		assert_almost_eq(Raiding.war_repel_penalty(firm), per_raider * 2 + per_level, 0.0001)
+		var collective := Raiding.war_squad({ "attackerId": "collective", "warRaid": true })
+		assert_almost_eq(Raiding.war_repel_penalty(collective), per_raider * 3 - per_level, 0.0001)
+	)
+
+	run_case("the_repel_roll_applies_the_war_penalty_floored_at_zero", func():
+		# One level-1 guard (0.15) against the Conclave's 0.15 penalty.
+		var repels := { true: 0, false: 0 }
+		for war in [true, false]:
+			_fresh()
+			var vein := Fixtures.seed_vein("pv_repel", 50)
+			var guard := Muscle.create_guard(1)
+			guard["traits"] = []
+			guard["post"] = vein["id"]
+			Muscle.guards().append(guard)
+			for i in 100:
+				if Raiding._guards_repel_defend_raid({ "attackerId": "conclave", "veinId": vein["id"], "warRaid": war }, false):
+					repels[war] += 1
+		assert_eq(repels[true], 0, "war raid floored at 0")
+		assert_true(repels[false] > 0, "non-war raid keeps the plain odds")
 	)
 
 	run_case("the_forecast_lists_the_next_war_raid", func():
