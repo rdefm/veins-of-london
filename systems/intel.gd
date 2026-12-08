@@ -61,6 +61,8 @@ static func _set_meter(observer: String, target: String, value: int) -> void:
 
 static func raise(observer: String, target: String, amount: int) -> void:
 	_set_meter(observer, target, meter(observer, target) + amount)
+	if observer == Shares.PLAYER and amount > 0:
+		RaidForecast.send_warnings()
 
 
 # Raises observer's meter on target by the constants.json gain for source

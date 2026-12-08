@@ -712,6 +712,17 @@
     "factionBuying": { "cashFloor": 2000, "budgetShare": 0.05, "reductionAbove": 40, "disinformationMode": "overestimate", "priority": ["reduction", "privacy", "disinformation", "boost"] },
     "privateReason": "\"They've paid for quiet. I can't sell you that one for now.\""
   },
+  "raidForecast": {
+    "leadDays": 3,
+    "intelLevel": "stockpileLocation",
+    "targetsLevel": "stockpileSecurity",
+    "fallbackContact": "archie",
+    "lines": {
+      "insideMan": "My lot are putting something big together. Your veins, {day}.",
+      "archie": "Heard something. Big job on your veins, {day}. {faction} behind it.",
+      "targets": "On the list: {places}."
+    }
+  },
   "factionWar": {
     "windowDays": 7,
     "weights": { "lossPer100": 5.0, "fightLost": 3.0, "drainPer100": 2.0, "extraFront": 0.5, "dayAtWar": 0.5 },

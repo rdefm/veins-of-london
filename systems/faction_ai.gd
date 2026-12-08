@@ -1683,7 +1683,7 @@ static func _apply_war_raids() -> void:
 	var day: int = GameState.state["world"]["day"]
 	for war in wars_of(Shares.PLAYER):
 		var faction_id := war_enemy(war, Shares.PLAYER)
-		if _big_raid_due(war, faction_id, day):
+		if day >= _big_raid_due_day(war, faction_id):
 			var moves := _big_raid_moves(faction_id)
 			if not moves.is_empty():
 				_commit_war_raids(faction_id, moves, day, true)
@@ -1701,17 +1701,44 @@ static func _commit_war_raids(faction_id: String, moves: Array, day: int, big: b
 		_war()["plans"][key] = new_war_plan()
 	_war()["plans"][key]["lastRaidDay"] = day
 	if big:
-		_war()["plans"][key]["lastBigRaidDay"] = day
+		var plan: Dictionary = _war()["plans"][key]
+		plan["lastBigRaidDay"] = day
+		plan["queuedRaidDayWarned"] = plan.get("raidDayWarned", false)
+		plan.erase("raidDayWarned")
 	for move in moves:
 		GameState.state["factions"][faction_id]["resources"] -= int(move["cost"])
 		_queue_vein_raid(faction_id, Shares.PLAYER, move, big, true)
 
 
 # Counted from the last big raid day, or from the war's start before the first.
-static func _big_raid_due(war: Dictionary, faction_id: String, day: int) -> bool:
+static func _big_raid_due_day(war: Dictionary, faction_id: String) -> int:
 	var last := int(war_plan(faction_id, Shares.PLAYER).get("lastBigRaidDay", -1))
 	var from: int = int(war["startDay"]) if last < 0 else last
-	return day >= from + int(war_doctrine(faction_id)["raidDayIntervalDays"])
+	return from + int(war_doctrine(faction_id)["raidDayIntervalDays"])
+
+
+# Each war enemy's next big raid day on the player, read off today's state, as
+# { factionId, day, veinIds, queued }. `day` is when its alarms go off: the
+# rollover after the one that queues it. Absent while it couldn't be mounted.
+static func upcoming_big_raids() -> Array:
+	var today: int = GameState.state["world"]["day"]
+	var raids := []
+	for war in wars_of(Shares.PLAYER):
+		var faction_id := war_enemy(war, Shares.PLAYER)
+		var queued: Array = GameState.state["factionEscalation"]["queuedRaids"].filter(func(e: Dictionary) -> bool:
+			return e.get("bigRaid", false) and e["attackerId"] == faction_id and e["targetId"] == Shares.PLAYER)
+		var land := today + 1
+		var moves := queued
+		if queued.is_empty():
+			land = maxi(today + 1, _big_raid_due_day(war, faction_id)) + 1
+			moves = _big_raid_moves(faction_id)
+		if moves.is_empty():
+			continue
+		raids.append({
+			"factionId": faction_id, "day": land, "queued": not queued.is_empty(),
+			"veinIds": moves.map(func(m: Dictionary) -> String: return m["veinId"]),
+		})
+	return raids
 
 
 # One raid per raidable player vein the faction can pay for, most damaging

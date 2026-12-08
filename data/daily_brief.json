@@ -116,6 +116,18 @@
       "consequence": "Someone's waiting for you to start work there today.",
       "actionLabel": "Open map"
     },
+    "raidDay": {
+      "tier": "urgent", "kind": "raidDay",
+      "label": "{faction} raid day · {day}",
+      "consequence": "A big push on your veins.",
+      "actionLabel": "Open map"
+    },
+    "raidDayTargets": {
+      "tier": "urgent", "kind": "raidDay",
+      "label": "{faction} raid day · {day}",
+      "consequence": "Expected at {places}.",
+      "actionLabel": "Open map"
+    },
     "contractAtRisk": {
       "tier": "urgent", "kind": "contractAtRisk",
       "label": "{buyer} order short by {shortfall}",

@@ -146,6 +146,8 @@ static func apply(item: String, level: int) -> Dictionary:
 		if list[i]["item"] == item:
 			list.remove_at(i)
 	list.append({ "item": item, "level": level, "expiresAtBlock": expires })
+	if item == PROPHETS_BREATH:
+		RaidForecast.send_warnings()
 	var name: String = GameData.RECIPES[item]["name"]
 	# PROSE-REVIEW: active-effect start notification.
 	Notify.push("%s taken. %d block%s." % [name, blocks, "" if blocks == 1 else "s"], Notify.CATEGORY_SUCCESS)

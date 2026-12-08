@@ -16,6 +16,7 @@ static func items() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	_alarm_rows(rows)
 	_ambush_forewarning_rows(rows)
+	_raid_day_rows(rows)
 	_guard_shortfall_rows(rows)
 	_bill_rows(rows)
 	_arrears_rows(rows)
@@ -160,6 +161,19 @@ static func _ambush_forewarning_rows(rows: Array[Dictionary]) -> void:
 	var names: Array = due.map(func(district_id: String) -> String: return String(GameData.DISTRICTS[district_id]["name"]))
 	var values := { "districts": ", ".join(PackedStringArray(names)) }
 	rows.append(_row("ambushForewarning", "ambush:%d" % int(GameState.state["world"]["day"]), values, { "to": "map" }, 0))
+
+
+# One row per big raid day the player has a source for (RaidForecast).
+static func _raid_day_rows(rows: Array[Dictionary]) -> void:
+	for raid in RaidForecast.visible_raids():
+		var values := {
+			"faction": GameData.FACTIONS[raid["factionId"]]["shortName"],
+			"day": Calendar.format_day(raid["day"]),
+			"places": RaidForecast.places_text(raid["veinIds"]),
+		}
+		var template_id := "raidDay" if raid["veinIds"].is_empty() else "raidDayTargets"
+		var key := "raidDay:%s:%d" % [raid["factionId"], raid["day"]]
+		rows.append(_row(template_id, key, values, { "to": "map" }, int(raid["day"]) - int(GameState.state["world"]["day"])))
 
 
 static func _guard_shortfall_rows(rows: Array[Dictionary]) -> void:

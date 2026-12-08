@@ -300,6 +300,7 @@ static func buy_raid_warnings() -> Dictionary:
 	var days := int(_product(PRODUCT_RAID_WARNINGS)["days"])
 	Intel.set_raid_warnings(Shares.PLAYER, days)
 	_send(_line("raidWarnings") % days)
+	RaidForecast.send_warnings()
 	return result
 
 
