@@ -1405,10 +1405,8 @@ static func _make_move(observer: String, target: String, move: Dictionary) -> vo
 				"attackerId": observer, "targetId": target, "move": MOVE_STOCKPILE_RAID,
 			})
 		MOVE_FLOOD:
-			var value := Market.line_total("ore", Market.quote("ore", move["good"]), int(move["qty"]))
-			var taken := FactionSim.flood(observer, move["good"], int(move["qty"]), float(_ecfg()["flood"]["priceMult"]))
+			FactionSim.flood(observer, move["good"], int(move["qty"]), float(_ecfg()["flood"]["priceMult"]))
 			note_hostile_act(observer, target)
-			note_spend(observer, float(value - taken))
 			_report_market_move(observer, target, MOVE_FLOOD, move["good"])
 		MOVE_WITHHOLD:
 			_withholds().append({
@@ -1948,8 +1946,8 @@ static func _planned_war_raid(faction_id: String, target: String, day: int) -> D
 # R§3.1 "War and weariness": two parties (factions, or the player and a
 # faction) are at war while their stance is Hostile and a hostile act
 # passed between them within windowDays. Each side of a war builds
-# weariness from losses, cash drain above its peacetime spend, extra fronts
-# and days at war; out of war it decays. Data in constants.json factionWar;
+# weariness from losses, extra fronts and days at war, and a faction also
+# from days it loses money; out of war it decays. Data in constants.json factionWar;
 # per faction thresholds in factions.json weariness.
 
 static func _wcfg() -> Dictionary:
@@ -1958,14 +1956,14 @@ static func _wcfg() -> Dictionary:
 
 # state.factionWar: { wars: [ { parties: [a, b], startDay, lastHostileDay,
 # weariness: { party: float } } ], lastHostile: { warKey: day }, hits:
-# { party: { enemy: weariness points } }, spend: { party: £ today },
-# peaceSpend: { party: £/day baseline }, weariness: { party: float },
+# { party: { enemy: weariness points } }, cashMark: { factionId: £ at the
+# last war update }, weariness: { party: float },
 # nagLevel, explained, truces: [ { parties: [a, b], startDay, endDay,
 # dailyBonus, weekly: [ { from, to, amount } ] } ], negotiation: {} or the
 # player's talks in progress (see new_negotiation), peaceCooldown:
 # { factionId: day talks may reopen }, plans: see "War plans" }.
 static func new_war_state() -> Dictionary:
-	return { "wars": [], "lastHostile": {}, "hits": {}, "spend": {}, "peaceSpend": {}, "weariness": {}, "nagLevel": 0, "explained": false, "truces": [], "negotiation": {}, "peaceCooldown": {}, "plans": {} }
+	return { "wars": [], "lastHostile": {}, "hits": {}, "cashMark": {}, "weariness": {}, "nagLevel": 0, "explained": false, "truces": [], "negotiation": {}, "peaceCooldown": {}, "plans": {} }
 
 
 static func _war() -> Dictionary:
@@ -2025,14 +2023,6 @@ static func note_loss(party: String, enemy: String, value_gbp: float) -> void:
 # party lost a fight (a failed or repelled raid, a lost defence) to enemy.
 static func note_fight_lost(party: String, enemy: String) -> void:
 	_add_hit(party, enemy, float(_wcfg()["weights"]["fightLost"]))
-
-
-# Discretionary security or war spend today: guard hires, security
-# upgrades, a flood's discount.
-static func note_spend(party: String, amount: float) -> void:
-	if amount > 0.0:
-		var spend: Dictionary = _war()["spend"]
-		spend[party] = float(spend.get(party, 0.0)) + amount
 
 
 static func _find_war(key: String) -> Dictionary:
@@ -2099,7 +2089,7 @@ static func update_wars() -> void:
 			war["lastHostileDay"] = int(state["lastHostile"][key])
 	_gain_weariness()
 	state["hits"] = {}
-	state["spend"] = {}
+	_mark_cash()
 	_make_faction_peace()
 	_offer_player_peace()
 	_check_nags()
@@ -2157,30 +2147,40 @@ static func _end_war(war: Dictionary) -> void:
 		log_activity(b, log_cfg["endedPair"] % GameData.FACTIONS[a]["shortName"])
 
 
-# Per side of each war: (hits from that enemy + its share of today's drain
-# above its peacetime spend + dayAtWar) × (1 + extraFront per other war),
-# capped at 100. A party out of war updates its peacetime spend and decays.
+# Per side of each war: (hits from that enemy + dayAtWar) × (1 + extraFront
+# per other war), plus a flat losingDay for a faction whose cash fell since
+# the last war update, capped at 100. A party out of war decays.
 static func _gain_weariness() -> void:
 	var state := _war()
 	var weights: Dictionary = _wcfg()["weights"]
 	for party in [Shares.PLAYER] + GameData.FACTIONS.keys():
 		var fronts := wars_of(party)
-		var spent := float(state["spend"].get(party, 0.0))
-		var baseline := float(state["peaceSpend"].get(party, 0.0))
 		if fronts.is_empty():
-			state["peaceSpend"][party] = _snap(baseline + float(_wcfg()["peaceSpendRate"]) * (spent - baseline))
 			state["weariness"][party] = _snap(maxf(0.0, weariness(party) - float(_wcfg()["decayPerDay"])))
 			continue
-		var drain_points := maxf(0.0, spent - baseline) / 100.0 * float(weights["drainPer100"]) / fronts.size()
+		var losing := float(weights["losingDay"]) if _lost_money(party) else 0.0
 		var mult := 1.0 + float(weights["extraFront"]) * (fronts.size() - 1)
 		var highest := 0.0
 		for war in fronts:
 			var hit := float(state["hits"].get(party, {}).get(war_enemy(war, party), 0.0))
-			var gain := (hit + drain_points + float(weights["dayAtWar"])) * mult
+			var gain := (hit + float(weights["dayAtWar"])) * mult + losing
 			var value := _snap(minf(100.0, float(war["weariness"].get(party, 0.0)) + gain))
 			war["weariness"][party] = value
 			highest = maxf(highest, value)
 		state["weariness"][party] = highest
+
+
+# The player has no mark, so never counts as losing money.
+static func _lost_money(party: String) -> bool:
+	var marks: Dictionary = _war().get("cashMark", {})
+	return marks.has(party) and int(GameState.state["factions"][party]["resources"]) < int(marks[party])
+
+
+static func _mark_cash() -> void:
+	var marks := {}
+	for faction_id in GameData.FACTIONS.keys():
+		marks[faction_id] = int(GameState.state["factions"][faction_id]["resources"])
+	_war()["cashMark"] = marks
 
 
 # Nag level = how many player.nagAt thresholds the player's weariness

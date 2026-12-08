@@ -39,7 +39,7 @@ func test_conclave_prep_window_raises_guards_and_stock() -> void:
 	assert_eq(_guard_total("conclave") - before, int(prep["extraHiresPerDay"]), "extra hires on top of the tier buy")
 
 
-func test_conclave_prep_buys_up_its_holdings_and_banks_the_spend() -> void:
+func test_conclave_prep_buys_up_its_holdings() -> void:
 	_at_war("conclave", 20)
 	GameState.state["factions"]["conclave"]["holdings"] = FactionSim.new_holdings()
 	var shelf: Array[int] = []
@@ -49,7 +49,6 @@ func test_conclave_prep_buys_up_its_holdings_and_banks_the_spend() -> void:
 	FactionSim._buy_shortfall("conclave", "consumable", "nearMiss")
 	assert_eq(FactionSim.item_held("conclave", "nearMiss"), FactionSim.reserve("conclave", "consumable", "nearMiss"))
 	assert_true(FactionSim.item_held("conclave", "nearMiss") >= FactionAI.war_prep_stock("conclave", "nearMiss"), "stocked up")
-	assert_true(float(FactionAI._war()["spend"].get("conclave", 0.0)) > 0.0, "spend noted")
 
 
 func test_conclave_big_raid_squad_is_boosted() -> void:
@@ -67,7 +66,6 @@ func test_fortify_buys_alarm_then_guard_at_war() -> void:
 		Factions.apply_security_upgrades()
 		assert_true(vein["features"]["alarm"], "%s alarms first" % faction_id)
 		assert_eq(vein["security"], "none")
-		assert_true(float(FactionAI._war().get("spend", {}).get(faction_id, 0.0)) > 0.0, "spend noted")
 		Factions.apply_security_upgrades()
 		assert_eq(Muscle.counts_total(Muscle.faction_guards_at(vein)), 1, "%s then guards" % faction_id)
 
@@ -89,7 +87,7 @@ func test_faction_guard_pay() -> void:
 
 
 func run() -> void:
-	run_case("conclave_prep_buys_up_its_holdings_and_banks_the_spend", test_conclave_prep_buys_up_its_holdings_and_banks_the_spend)
+	run_case("conclave_prep_buys_up_its_holdings", test_conclave_prep_buys_up_its_holdings)
 	run_case("conclave_prep_window_raises_guards_and_stock", test_conclave_prep_window_raises_guards_and_stock)
 	run_case("conclave_big_raid_squad_is_boosted", test_conclave_big_raid_squad_is_boosted)
 	run_case("fortify_buys_alarm_then_guard_at_war", test_fortify_buys_alarm_then_guard_at_war)

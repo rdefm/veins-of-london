@@ -746,9 +746,8 @@
   },
   "factionWar": {
     "windowDays": 7,
-    "weights": { "lossPer100": 5.0, "fightLost": 3.0, "drainPer100": 2.0, "extraFront": 0.5, "dayAtWar": 0.5 },
+    "weights": { "lossPer100": 5.0, "fightLost": 3.0, "losingDay": 3.0, "extraFront": 0.5, "dayAtWar": 0.5 },
     "decayPerDay": 2.0,
-    "peaceSpendRate": 0.2,
     "player": { "nagAt": [35, 55, 75], "extreme": 90 },
     "nags": [
       { "contactId": "archie", "text": "\"This war's costing us. Not fatal yet. Worth deciding how it ends before they decide for us.\"" },

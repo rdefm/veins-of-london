@@ -847,19 +847,11 @@ static func _buy_shortfall(faction_id: String, kind: String, good_type: String) 
 	var price: int = Market.quote(kind, good_type)
 	if price <= 0 or price > float(knobs["maxBuyMult"]) * Market.base_price(kind, good_type):
 		return
-	var cash_before: int = GameState.state["factions"][faction_id]["resources"]
-	var held_before := held(faction_id, kind, good_type)
 	var want := reserve(faction_id, kind, good_type)
 	# The war target of an item it crafts is met at the bench, not bought.
 	if kind != "ore" and GameData.FACTIONS[faction_id].get("crafts", []).has(good_type):
 		want -= maxi(0, war_target(faction_id, good_type) - _peace_reserve(faction_id, good_type))
-	_buy(faction_id, kind, good_type, want - held_before)
-	var bought := held(faction_id, kind, good_type) - held_before
-	var prep := FactionAI.war_prep_stock(faction_id, good_type) if kind != "ore" else 0
-	if bought > 0 and prep > 0:
-		# Only the units on top of the ordinary reserve are prep spend.
-		var cost := cash_before - int(GameState.state["factions"][faction_id]["resources"])
-		FactionAI.note_spend(faction_id, float(cost) * mini(bought, prep) / bought)
+	_buy(faction_id, kind, good_type, want - held(faction_id, kind, good_type))
 
 
 # A good the faction is withholding (FactionAI escalation) is never sold.

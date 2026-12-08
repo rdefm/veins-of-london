@@ -97,7 +97,7 @@ A rolling score of the player's violent hostile acts (raids, stockpile raids) ov
 Two parties (two factions, or the player and a faction) are at war while their stance is Hostile and a hostile act (raid, flood, stockpile raid, shortfall steal) passed between them within the last week. It ends after a quiet week, when the stance leaves Hostile, or on a truce. Civil business rivalry, however bitter, is not war. A faction-pair war is a Ticker headline.
 
 **Weariness**:
-How worn down a side is by its wars, 0–100. It rises each day at war: most from losses (veins, stock, fights), then cash spent above peacetime, then extra wars at once, least from days at war. It eases out of war. A faction's thresholds say when it will accept peace and when it will offer it; the player's meter makes Archie and James nag, and at the extreme the next peace offer binds.
+How worn down a side is by its wars, 0–100. It rises each day at war: most from losses (veins, stock, fights), then extra wars at once and, for a faction, each day it loses money; least from days at war. It eases out of war. A faction's thresholds say when it will accept peace and when it will offer it; the player's meter makes Archie and James nag, and at the extreme the next peace offer binds.
 
 **Truce**:
 A signed ceasefire between two parties for a set number of days: no moves between them, their relation reset to just above Hostile, and a small relation boost each day it holds. Moving against a truce partner breaks it and costs the breaker relation with every faction. Factions at war sign truces with each other once both are weary enough; a signed faction truce is a Ticker headline.

@@ -203,13 +203,33 @@ func run() -> void:
 		assert_almost_eq(FactionAI.weariness("guild"), after_war - float(GameData.FACTION_WAR["decayPerDay"]), 0.001, "eases a step a day")
 	)
 
-	run_case("spend_above_peacetime_wears_a_side_down", func():
+	run_case("a_losing_day_at_war_adds_flat_weariness_once", func():
 		_fresh()
 		_hostile_pair("firm", "guild")
 		_raid_on(1, "firm", "guild")
-		FactionAI.note_spend("guild", 500.0)
 		_war_day(1)
-		assert_true(FactionAI.weariness("guild") > FactionAI.weariness("firm"), "the spender tires")
+		var weights: Dictionary = GameData.FACTION_WAR["weights"]
+		var day_at_war := float(weights["dayAtWar"])
+		var before := FactionAI.weariness("guild")
+		var firm_before := FactionAI.weariness("firm")
+		GameState.state["factions"]["guild"]["resources"] -= 500
+		GameState.state["factions"]["firm"]["resources"] += 500
+		_war_day(2)
+		assert_eq(FactionAI.weariness("guild"), before + day_at_war + float(weights["losingDay"]), "loser")
+		assert_eq(FactionAI.weariness("firm"), firm_before + day_at_war, "profit adds none")
+		before = FactionAI.weariness("guild")
+		_war_day(3)
+		assert_eq(FactionAI.weariness("guild"), before + day_at_war, "break-even adds none")
+	)
+
+	run_case("a_save_without_a_cash_mark_adds_no_losing_day", func():
+		_fresh()
+		_hostile_pair("firm", "guild")
+		_raid_on(1, "firm", "guild")
+		GameState.state["factionWar"].erase("cashMark")
+		_war_day(1)
+		assert_eq(FactionAI.weariness("guild"), float(GameData.FACTION_WAR["weights"]["dayAtWar"]))
+		assert_true(GameState.state["factionWar"].has("cashMark"))
 	)
 
 	run_case("the_players_weariness_crossing_nag_sends_escalating_messages", func():

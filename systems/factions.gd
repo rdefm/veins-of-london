@@ -261,7 +261,6 @@ static func _fortify(faction_id: String, veins: Array) -> bool:
 		return not v.get("features", {}).get("alarm", false)))
 	if vein != null and faction_state["resources"] >= cost:
 		faction_state["resources"] -= cost
-		FactionAI.note_spend(faction_id, float(cost))
 		var features: Dictionary = vein.get("features", {})
 		features["alarm"] = true
 		vein["features"] = features
@@ -281,7 +280,6 @@ static func _hire_guard(faction_id: String, veins: Array) -> bool:
 		return false
 	var advance := GuardUpkeep.faction_hire_advance(faction_id, level)
 	GameState.state["factions"][faction_id]["resources"] -= advance
-	FactionAI.note_spend(faction_id, float(advance))
 	Muscle.faction_hire(faction_id, counts, level)
 	return true
 
@@ -326,7 +324,6 @@ static func _apply_tier_upgrade(faction_id: String, veins: Array) -> bool:
 		return false
 	var next_id: String = Cultivating.next_security_tier_id(vein["security"])
 	faction_state["resources"] -= Cultivating.security_tier_cost(next_id)
-	FactionAI.note_spend(faction_id, float(Cultivating.security_tier_cost(next_id)))
 	vein["security"] = next_id
 	sync_ward(vein)
 	return true

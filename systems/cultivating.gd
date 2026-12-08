@@ -946,7 +946,6 @@ static func upgrade_vein_security(vein_id: String) -> Dictionary:
 		return { "ok": false, "reason": "Not enough cash." }
 	player["cash"] -= cost
 	Bank.record(-cost, "Vein security: %s" % upgrade["label"])
-	FactionAI.note_spend(Shares.PLAYER, float(cost))
 
 	vein["security"] = upgrade["tierId"]
 	Notify.push("Installed %s on your %s vein." % [upgrade["label"], GameData.ORE_TYPES[vein["oreType"]]["name"]], Notify.CATEGORY_SUCCESS)
