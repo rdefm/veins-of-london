@@ -16,9 +16,9 @@ Applies to war claims from the player and from factions. All rates and modifier 
 
 **Status:** ready-for-agent
 
-- [ ] Every faction has a sell rate in data, replacing the Collective-only on/off setting
-- [ ] Ore type, low cash and few veins shift the chance in the stated direction; clamped 5–95%
-- [ ] No buyer: attacker keeps the vein; bidding rules unchanged
-- [ ] Works for claims from the player and from factions
-- [ ] Tests per factor, the clamp and the no-buyer case
-- [ ] REFERENCE.md updated, values marked TBD
+- [x] Every faction has a sell rate in data, replacing the Collective-only on/off setting
+- [x] Ore type, low cash and few veins shift the chance in the stated direction; clamped 5–95%
+- [x] No buyer: attacker keeps the vein; bidding rules unchanged
+- [x] Works for claims from the player and from factions
+- [x] Tests per factor, the clamp and the no-buyer case
+- [x] REFERENCE.md updated, values marked TBD
