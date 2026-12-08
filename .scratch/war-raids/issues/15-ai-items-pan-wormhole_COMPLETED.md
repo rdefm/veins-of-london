@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Rule table signed off before code; recorded in REFERENCE.md
-- [ ] State whether these join the player's guard-kit allowlist (ask in sign-off)
-- [ ] Each item used by both sides per its rule
-- [ ] Tests per item
+- [x] Rule table signed off before code; recorded in REFERENCE.md
+- [x] State whether these join the player's guard-kit allowlist (ask in sign-off)
+- [x] Each item used by both sides per its rule
+- [x] Tests per item

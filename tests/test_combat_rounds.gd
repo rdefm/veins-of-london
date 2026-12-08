@@ -181,6 +181,19 @@ func _start_raiders(items: Dictionary, count: int, with_ally: bool) -> Dictionar
 	return GameState.state["combat"]
 
 
+# A seeded fight against two slow striking muggers with one hired guard (at
+# `guard_hp`) drawing on `items` as the guard kit.
+func _start_kit_guard(items: Dictionary, guard_hp: int) -> Dictionary:
+	GameState.reset()
+	var hired: Dictionary = Contacts.build_combat_ally("archie")
+	hired["guardAlly"] = true
+	hired["hp"] = guard_hp
+	Combat._start_round_combat(Combat.CONTEXT_EVENT_MUGGING, null, [_slow_mugger(200), _slow_mugger(200)], [], "",
+		[hired], null, { "seed": 1, "fog": false, "enemyPlans": [_strikes_at_player(), _strikes_at_player()] },
+		{ "guardKit": { "items": items.duplicate(true), "used": {} } })
+	return GameState.state["combat"]
+
+
 # A seeded street mugging against `count` guarding muggers, any past the
 # third waiting in enemyQueue.
 func _start_reinforced(count: int) -> Dictionary:
@@ -3118,6 +3131,69 @@ func run() -> void:
 				assert_eq(int(combat["combatants"][0]["actionsLost"]), 0, "never its own side")
 				var used := _first(combat["log"], recipe_key)
 				assert_eq(used.get("affected"), [2, 3], "the enemies")
+	)
+
+	# ── Kit Pan items and Wormhole (R§3.7b Table 5) ───────────────────────
+
+	run_case("a_raider_kit_pan_item_lands_on_the_healthiest_opponent", func():
+		for recipe_key in ["panic", "pansRapture", "panger", "pandemonium"]:
+			var combat := _start_raiders({ recipe_key: { "1": 1 } }, 1, true)
+			var action: Dictionary = combat["combatants"][2]["plan"][0]
+			assert_eq(action["move"], recipe_key)
+			var target := int(action["target"])
+			var other: int = 1 if target == CombatRounds.PLAYER_INDEX else CombatRounds.PLAYER_INDEX
+			assert_true(int(combat["combatants"][target]["hp"]) >= int(combat["combatants"][other]["hp"]), "most hp")
+			Combat.choose_move("guard")
+			assert_eq(combat["raiderKit"]["used"], { recipe_key: { "1": 1 } })
+			var effect: String = CombatRounds.move(recipe_key)["effect"]
+			assert_eq(int(_first(combat["log"], effect).get("target", -1)), target)
+	)
+
+	run_case("a_raider_kit_pandemonium_needs_two_opponents", func():
+		var combat := _start_raiders({ "pandemonium": { "1": 1 } }, 1, false)
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "strike")
+	)
+
+	run_case("a_high_tier_kit_pan_item_hits_every_opponent_and_outranks_blast", func():
+		var combat := _start_raiders({ "pansRapture": { "3": 1 }, "blast": { "1": 1 } }, 1, true)
+		var action: Dictionary = combat["combatants"][2]["plan"][0]
+		assert_eq(action["move"], "pansRapture")
+		assert_eq(int(action["target"]), -1)
+		Combat.choose_move("guard")
+		assert_eq(_first(combat["log"], "rapture").get("affected"), [0, 1])
+	)
+
+	run_case("a_guard_kit_pan_item_lands_on_an_enemy", func():
+		for recipe_key in ["panic", "pansRapture", "panger", "pandemonium"]:
+			var combat := _start_kit_guard({ recipe_key: { "1": 1 } }, 30)
+			assert_eq(combat["combatants"][1]["plan"][0]["move"], recipe_key)
+			assert_true(int(combat["combatants"][1]["plan"][0]["target"]) >= 2, "an enemy")
+			Combat.choose_move("guard")
+			assert_eq(combat["guardKit"]["used"], { recipe_key: { "1": 1 } })
+	)
+
+	run_case("a_hurt_raider_wormholes_out_and_counts_as_defeated", func():
+		GameState.reset()
+		var mugger := _slow_mugger(200)
+		mugger["hp"] = 10
+		Combat._start_round_combat(Combat.CONTEXT_EVENT_MUGGING, null, [mugger], [], "", [], null,
+			{ "seed": 1, "fog": false, "enemyPlans": [_strikes_at_player()] },
+			{ "raiderKit": { "items": { "wormhole": { "1": 1 } }, "used": {} } })
+		var combat: Dictionary = GameState.state["combat"]
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "wormhole")
+		Combat.choose_move("guard")
+		assert_true(bool(combat["combatants"][1]["escaped"]))
+		assert_eq(combat["outcome"], "win")
+	)
+
+	run_case("a_hurt_guard_wormholes_out_alone_and_unhurt", func():
+		var combat := _start_kit_guard({ "wormhole": { "1": 1 } }, 5)
+		assert_eq(combat["combatants"][1]["plan"][0]["move"], "wormhole")
+		Combat.choose_move("guard")
+		assert_true(bool(combat["combatants"][1]["escaped"]))
+		assert_eq(int(combat["combatants"][1]["hp"]), 5)
+		assert_true(not bool(combat["allies"][0]["koed"]), "no injury at settlement")
+		assert_eq(combat["outcome"], null, "the fight goes on")
 	)
 
 	run_case("a_guard_uses_a_stocked_be_a_lady_in_round_one", func():

@@ -113,6 +113,9 @@ const KIT_REVIVE := "smellingSalts"
 const KIT_INVISIBILITY := "invisibility"
 const KIT_STUTTER := "stutter"
 const KIT_LADY := "beALady"
+const KIT_WORMHOLE := "wormhole"
+# In planning order.
+const KIT_PAN: Array[String] = ["panic", "pansRapture", "panger", "pandemonium"]
 # The kit pools' crowd items, in rule order.
 const KIT_CROWD: Array[String] = ["blackHole", "timePearl"]
 # The ally's own reactive save (R§3.7b Rewind): never planned, so no round
@@ -392,7 +395,7 @@ static func _cleanse_pan(combatant: Dictionary) -> void:
 	combatant["fury"] = false
 
 
-# The status turn (STATUS_PANIC or STATUS_RAPTURE) enemy `actor` plays at
+# The status turn (STATUS_PANIC or STATUS_RAPTURE) AI fighter `actor` plays at
 # its plan position `index` this round (with next_round, next round's), or
 # "": its pending status turns take its upcoming positions in order, after
 # the ones it's due to lose (a lost action never ticks a status, R§3.7b
@@ -404,7 +407,7 @@ static func status_turn(cp: Dictionary, actor: int, index: int, next_round: bool
 		status = STATUS_PANIC
 	elif int(combatant["raptureActions"]) > 0:
 		status = STATUS_RAPTURE
-	if status == "" or combatant["side"] != SIDE_ENEMY:
+	if status == "" or actor == PLAYER_INDEX:
 		return ""
 	var turns: int = combatant["panicActions"] if status == STATUS_PANIC else combatant["raptureActions"]
 	var lost: int = combatant["actionsLost"]
@@ -980,6 +983,9 @@ static func _kit_action(cp: Dictionary, actor: int, recipe_key: String, target: 
 	var pool := _kit_pool(cp, actor)
 	var tier_key := GuardKit.highest_tier_key(pool["items"][recipe_key])
 	_kit_move(pool, recipe_key, tier_key, "items", "reserved")
+	# A high-tier Pan unit covers every opponent (target -1).
+	if KIT_PAN.has(recipe_key) and int(tier_key) >= int(GameData.LOADOUT["multiTarget"]["minTier"]):
+		target = -1
 	var powers: Array = GameData.RECIPES[recipe_key]["effectPower"]
 	return { "move": recipe_key, "target": target, "part": 0, "kit": cp["combatants"][actor]["kit"],
 		"tier": int(tier_key), "power": int(powers[clampi(int(tier_key), 1, powers.size() - 1)]) }
@@ -1066,6 +1072,38 @@ static func _kit_crowd(cp: Dictionary, actor: int, planned: Dictionary) -> Dicti
 	return {}
 
 
+# `actor`'s first kit Pan item (KIT_PAN order) with a target: an ally's is
+# _ally_pan_target(), an enemy's _enemy_pan_target(). Pandemonium needs 2+
+# opponents standing. {} for none.
+static func _kit_pan(cp: Dictionary, actor: int, planned: Dictionary) -> Dictionary:
+	var pool := _kit_pool(cp, actor)
+	var enemy: bool = cp["combatants"][actor]["side"] == SIDE_ENEMY
+	for recipe_key in KIT_PAN:
+		if not _kit_has(pool, recipe_key):
+			continue
+		var effect: String = move(recipe_key)["effect"]
+		if effect == ITEM_FURY and _living_opponents(cp, actor).size() < 2:
+			continue
+		var target := _enemy_pan_target(cp, actor, planned["panned"]) if enemy else _ally_pan_target(cp, actor, planned["panned"], effect == ITEM_ANGER)
+		if target >= 0:
+			return _kit_action(cp, actor, recipe_key, target)
+	return {}
+
+
+# An enemy commits before the other side plans: the visible opponent under no
+# Pan status, not immune nor in `panned`, with the most hp (ties to the first
+# in combatant order); -1 for none.
+static func _enemy_pan_target(cp: Dictionary, actor: int, panned: Array) -> int:
+	var combatants: Array = cp["combatants"]
+	var best := -1
+	for e in _visible_opponents(cp, actor):
+		if has_pan_status(combatants[e]) or is_emotion_immune(cp, combatants[e]) or panned.has(e):
+			continue
+		if best < 0 or int(combatants[e]["hp"]) > int(combatants[best]["hp"]):
+			best = e
+	return best
+
+
 # `actor`'s kit Enhancement Powder while none runs, once per fight; {} for none.
 static func _kit_powder(cp: Dictionary, actor: int, plan: Array) -> Dictionary:
 	var combatant: Dictionary = cp["combatants"][actor]
@@ -1083,12 +1121,13 @@ static func _kit_lady(cp: Dictionary, actor: int) -> Dictionary:
 
 # The next kit-pool action for `actor` (guard ally or enemy) given its `plan`
 # so far, or {} when no rule fires; `planned` as _new_planned(). In order:
-# Smelling Salts; a heal as _ally_heal_patient(); Prophet's Breath, giving the
+# Smelling Salts; a heal as _ally_heal_patient(); a Wormhole while under
+# wormholeBelow of hpMax; Prophet's Breath, giving the
 # player sight, while the player stands under allyHealBelow of hpMax with no
 # sight running or planned; a Shield on the worst-off of itself and its
 # teammates with no Shield up or planned; Near Miss, Ricochet, Invisibility on
 # itself while exposed; Stutter at _stutter_slot()'s target; Black Hole, else
-# Time Pearl, as _kit_crowd(); a Blast at the lowest-hp opponent; Enhancement
+# Time Pearl, as _kit_crowd(); a Pan item as _kit_pan(); a Blast at the lowest-hp opponent; Enhancement
 # Powder as _kit_powder(); Be a Lady as _kit_lady() on the round's first
 # action. A guard ally is exposed while a read enemy Strike aims at it; an
 # enemy while below enemyEvasiveBelow of hpMax. Enemies use no Smelling Salts
@@ -1108,6 +1147,8 @@ static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: D
 		var patient := _ally_heal_patient(cp, actor, KIT_HEAL, planned["patients"])
 		if patient >= 0:
 			return _kit_action(cp, actor, KIT_HEAL, patient)
+	if _kit_has(pool, KIT_WORMHOLE) and float(me["hp"]) < float(me["hpMax"]) * float(_data()["wormholeBelow"]) and not plan.any(func(a): return a["move"] == KIT_WORMHOLE):
+		return _kit_action(cp, actor, KIT_WORMHOLE, actor)
 	if not enemy and _kit_has(pool, KIT_SIGHT):
 		var player: Dictionary = combatants[PLAYER_INDEX]
 		var hurt: bool = float(player["hp"]) < float(player["hpMax"]) * float(_data()["allyHealBelow"])
@@ -1138,6 +1179,9 @@ static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: D
 	var crowd := _kit_crowd(cp, actor, planned)
 	if not crowd.is_empty():
 		return crowd
+	var pan := _kit_pan(cp, actor, planned)
+	if not pan.is_empty():
+		return pan
 	var seen := _visible_opponents(cp, actor)
 	if _kit_has(pool, KIT_BLAST) and not seen.is_empty():
 		return _kit_action(cp, actor, KIT_BLAST, _lowest_hp(seen, combatants))
@@ -1987,7 +2031,7 @@ static func _koed_teammates(cp: Dictionary, actor: int) -> Array:
 	var enemy_side: bool = combatants[actor]["side"] == SIDE_ENEMY
 	var result: Array = []
 	for i in range(combatants.size()):
-		if i != actor and i != PLAYER_INDEX and (combatants[i]["side"] == SIDE_ENEMY) == enemy_side and combatants[i]["koed"]:
+		if i != actor and i != PLAYER_INDEX and (combatants[i]["side"] == SIDE_ENEMY) == enemy_side and combatants[i]["koed"] and not combatants[i].get("escaped", false):
 			result.append(i)
 	return result
 
@@ -2957,7 +3001,7 @@ static func _use_item(cp: Dictionary, actor_idx: int, action: Dictionary, m: Dic
 	var actor: Dictionary = combatants[actor_idx]
 	var slot: Dictionary
 	if action.has("kit"):
-		slot = { "power": int(action["power"]), "tier": maxi(1, int(action["tier"])), "multi": false }
+		slot = { "power": int(action["power"]), "tier": maxi(1, int(action["tier"])), "multi": m["effect"] in PAN_EFFECTS and int(action["target"]) < 0 }
 	elif action.has("dial"):
 		slot = actor["dial"]["casts"][int(action["dial"])]
 	else:
@@ -3127,10 +3171,17 @@ static func _use_item(cp: Dictionary, actor_idx: int, action: Dictionary, m: Dic
 			if actor_idx == PLAYER_INDEX:
 				cp["outcome"] = "fled"
 		ITEM_WORMHOLE:
-			# Player only: the fight ends fled, no roll, no parting shot.
+			# The player's ends the fight fled; anyone else leaves it alone,
+			# out like a KO: an enemy counts as defeated, an ally keeps its hp.
 			_beat(cp, beats, "wormhole", actor_idx, -1, move_id, {})
 			if actor_idx == PLAYER_INDEX:
 				cp["outcome"] = "fled"
+			else:
+				actor["koed"] = true
+				actor["escaped"] = true
+				if actor["side"] == SIDE_ENEMY:
+					actor["hp"] = 0
+				_check_outcome(cp)
 
 
 # Enemy `actor`'s Enhancement Powder extra: its pattern's next move, read, on

@@ -1676,7 +1676,8 @@ static func _sync_round_allies(combat: Dictionary) -> void:
 		var ally: Dictionary = allies[i]
 		var fighter := _round_ally_fighter(combat, i)
 		ally["hp"] = int(fighter["hp"])
-		ally["koed"] = bool(fighter["koed"])
+		# One gone through a Wormhole isn't hurt.
+		ally["koed"] = bool(fighter["koed"]) and not fighter.get("escaped", false)
 		var used: Array = ally.get("slotsUsed", [])
 		for entry in fighter["loadout"]:
 			if entry["used"] and not used.has(int(entry["sourceSlot"])):

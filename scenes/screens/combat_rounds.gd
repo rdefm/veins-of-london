@@ -680,6 +680,9 @@ static func _position_text(cp: Dictionary, position: Dictionary, pick: Dictionar
 			return "(%s, cont.)" % CombatRounds.move(picked["move"])["name"]
 		return _aimed(cp, CombatRounds.move(picked["move"])["name"], picked["move"], int(picked["target"]))
 	if combatants[actor]["side"] == CombatRounds.SIDE_ALLY:
+		var status := CombatRounds.status_turn(cp, actor, index)
+		if status != "":
+			return GameData.COMBAT_ROUNDS["statusTurns"][status]["name"]
 		var planned: Dictionary = combatants[actor]["plan"][index]
 		var label: String = CombatRounds.move(planned["move"])["name"]
 		if planned.has("slot"):
@@ -1442,7 +1445,7 @@ func _patch_strip_entry(entries: Array, playing: int, beat: Dictionary) -> void:
 			entry["actionUnread"] = false
 		if beat.has("actorGuard"):
 			entry["guardBadge"] = str(beat["actorGuard"]).capitalize()
-	if beat["kind"] in ["ko", "bolt"]:
+	if beat["kind"] in ["ko", "bolt", "wormhole"]:
 		var gone: int = int(beat["target"] if beat["kind"] == "ko" else beat["actor"])
 		for i in range(playing + 1, entries.size()):
 			if entries[i]["actor"] == gone:
