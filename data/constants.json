@@ -717,6 +717,7 @@
     "intelLevel": "stockpileLocation",
     "targetsLevel": "stockpileSecurity",
     "fallbackContact": "archie",
+    "targetEntry": "{district} {ore} (Lv {level})",
     "lines": {
       "insideMan": "My lot are putting something big together. Your veins, {day}.",
       "archie": "Heard something. Big job on your veins, {day}. {faction} behind it.",

@@ -62,6 +62,10 @@ func run() -> void:
 		_set_intel("targetsLevel")
 		assert_eq(RaidForecast.visible_raids()[0]["veinIds"].size(), 3)
 		assert_eq(_brief_rows().size(), 1)
+		var entry: String = String(GameData.RAID_FORECAST["targetEntry"]).format({
+			"district": GameData.DISTRICTS["shoreditch"]["name"], "ore": GameData.ORE_TYPES["life"]["name"], "level": 1,
+		})
+		assert_eq(String(_brief_rows()[0]["consequence"]).count(entry), 3, "every target listed")
 	)
 
 	run_case("prophets_breath_and_raid_warnings_each_unlock_it", func():

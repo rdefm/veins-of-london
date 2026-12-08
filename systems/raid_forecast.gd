@@ -32,15 +32,17 @@ static func visible_raids() -> Array:
 	return raids
 
 
-# "Shoreditch, Camden": the districts of the given player veins.
+# One raidForecast.targetEntry (district, ore, vein level) per given player vein.
 static func places_text(vein_ids: Array) -> String:
-	var names := PackedStringArray()
+	var entries := PackedStringArray()
 	for vein in GameState.state["player"]["veins"]:
 		if vein["id"] in vein_ids:
-			var district: String = GameData.DISTRICTS[vein["district"]]["name"]
-			if not district in names:
-				names.append(district)
-	return ", ".join(names)
+			entries.append(String(_cfg()["targetEntry"]).format({
+				"district": GameData.DISTRICTS[vein["district"]]["name"],
+				"ore": GameData.ORE_TYPES[vein["oreType"]]["name"],
+				"level": int(vein.get("level", 1)),
+			}))
+	return ", ".join(entries)
 
 
 # Texts each newly visible raid day once, from the faction's inside man or
