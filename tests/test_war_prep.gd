@@ -45,10 +45,10 @@ func test_conclave_prep_buys_up_its_holdings() -> void:
 	var shelf: Array[int] = []
 	shelf.resize(Market.tier_count())
 	shelf.fill(20)
-	Market._set_tier_stocks("consumable", "nearMiss", shelf)
-	FactionSim._buy_shortfall("conclave", "consumable", "nearMiss")
-	assert_eq(FactionSim.item_held("conclave", "nearMiss"), FactionSim.reserve("conclave", "consumable", "nearMiss"))
-	assert_true(FactionSim.item_held("conclave", "nearMiss") >= FactionAI.war_prep_stock("conclave", "nearMiss"), "stocked up")
+	Market._set_tier_stocks("consumable", "sodsLaw", shelf)
+	FactionSim._buy_shortfall("conclave", "consumable", "sodsLaw")
+	assert_eq(FactionSim.item_held("conclave", "sodsLaw"), FactionSim.reserve("conclave", "consumable", "sodsLaw"))
+	assert_true(FactionSim.item_held("conclave", "sodsLaw") >= FactionAI.war_prep_stock("conclave", "sodsLaw"), "stocked up")
 
 
 func test_conclave_big_raid_squad_is_boosted() -> void:

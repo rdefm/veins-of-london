@@ -6,7 +6,6 @@
 
 **Relevant files:** `data/factions.json` (`raidKits`, `startingHoldings`, `craftTargets`). REFERENCE §1.8.
 
-**Status:** ready-for-human
 
-- [ ] Proposal table per faction (attack, defend), signed off
-- [ ] Data, war targets and REFERENCE.md updated
+- [x] Proposal table per faction (attack, defend), signed off
+- [x] Data, war targets and REFERENCE.md updated

@@ -351,33 +351,33 @@ Most factions tend anything at/under neutral and harvest back to just above it, 
 
 | id | craftSkill | craftTargets `item kitUse/sellQuota` |
 |---|---|---|
-| collective | 2 | healingSalve 1/28, enhancementPowder 0/31, rootFeed 2/3 |
-| firm | 2 | blast 2/29, shield 2/34, healingBurst 2/34 |
-| guild | 4 | timePearl 0/23, rewind 0/23, wormhole 0/28, prophetsBreath 0/25, rejuvenation 0/24, blackHole 0/27 |
-| network | 3 | panic 1/56, panger 0/56, pandemonium 0/56, pansRapture 0/56 |
-| conclave | 3 | failsafe 1/37, beALady 0/56 |
+| collective | 2 | healingSalve 1/36, enhancementPowder 1/31, bloom 0/36, smellingSalts 2/36, stiffUpperLip 0/36, goodYear 0/36, rootFeed 2/36 |
+| firm | 2 | blast 2/29, shield 2/34, healingBurst 2/34, ricochet 1/36, navvysDraught 0/36, skeletonKey 0/36, trueLevel 0/36, stutter 2/36, invisibility 2/36 |
+| guild | 4 | timePearl 1/23, rewind 1/23, wormhole 1/36, prophetsBreath 0/25, rejuvenation 0/24, blackHole 1/27, signalFailure 0/36, patina 0/36, coldFeet 0/36, deadweight 0/36, borrowedTime 0/36 |
+| network | 3 | panic 1/56, panger 1/56, pandemonium 1/56, pansRapture 1/56, secondImpression 0/36, heavyMetal 0/36, nostalgia 0/36, introduction 0/36 |
+| conclave | 3 | failsafe 1/37, beALady 1/56, dejaVu 0/36, nearMiss 2/36, sodsLaw 0/36, cleanSlate 0/36, happyAccident 0/36, goodYear 0/36 |
 
 **`warTargets`** (wartime stockpiling; values **TBD**): `warTargets = { recipeKey: qty }`, one per item in the faction's attack/defend `raidKits`. While the faction has any war (`FactionAI.wars_of`), `FactionSim.war_target` applies: craft target = `max(craft target, war target)`; item reserve = `max(reserve, war target)` (war-prep stock adds on top of both); no sale (shop, trade, escalation, stabiliser) takes the item below it. An item not in the faction's `crafts` is bought up to it (§3.1 buy pass: `maxBuyMult` gate applies, spend down to £0, no cash floor, no debt); a crafted one is only bought up to its peace reserve. At peace everything reverts and surplus sells.
 
 | id | warTargets |
 |---|---|
-| collective | healingBurst 6 |
-| firm | blast 10, shield 10, healingBurst 8, stutter 6, invisibility 6 |
-| guild | stutter 6, invisibility 6 |
-| network | panic 6 |
-| conclave | failsafe 6 |
+| collective | healingBurst 6, smellingSalts 6, enhancementPowder 6 |
+| firm | blast 10, shield 10, healingBurst 8, stutter 6, invisibility 6, enhancementPowder 6, ricochet 6 |
+| guild | stutter 6, invisibility 6, timePearl 6, blackHole 6, rewind 6, wormhole 6 |
+| network | panic 6, panger 6, prophetsBreath 6, pansRapture 6, pandemonium 6 |
+| conclave | failsafe 6, beALady 6, nearMiss 6 |
 
-**`raidKits` + consumption** (biz-act2-faction-economy §Consumption — **placeholder kits, awaiting human OK**; Firm and Guild each add 1 `stutter` + 1 `invisibility` to attack and defend, with 3 of each in starting holdings — placeholder): `raidKits = { attack: {recipeKey: qty}, defend: {recipeKey: qty} }`. A fight logs the kit it used into `factions[id].kitBurns` (`FactionSim.log_kit_burn`); `FactionSim.consume()` (§3.1 step ⑤g) applies them. Per faction, per `consumes` item, in integer thousandths of an item (`CONSUME_UNIT` 1000, so the carry survives a JSON save): `owed = consumeAccrued[item] + round(weekly × Barometer.get_item_demand_mult(item) × 1000 / 7)`, draw `floor(owed / 1000)`, carry `owed mod 1000` in `consumeAccrued` (a week draws `weekly` at multiplier 1). Logged burns are taken first, capped by holdings (`take_items`, highest tier first); a `defend` burn also releases that much of the kit reserve; then each draw takes at most `held − remaining reserve` (see Per-vein kit allocation); `kitBurns` clears; `shortfall = {item: (burns + draw) − taken}` (only items short), overwritten each consume.
+**`raidKits` + consumption** (biz-act2-faction-economy §Consumption — kits signed off; quantities, starting holdings and war targets are placeholders; every kit item has starting stock): `raidKits = { attack: {recipeKey: qty}, defend: {recipeKey: qty} }`. A fight logs the kit it used into `factions[id].kitBurns` (`FactionSim.log_kit_burn`); `FactionSim.consume()` (§3.1 step ⑤g) applies them. Per faction, per `consumes` item, in integer thousandths of an item (`CONSUME_UNIT` 1000, so the carry survives a JSON save): `owed = consumeAccrued[item] + round(weekly × Barometer.get_item_demand_mult(item) × 1000 / 7)`, draw `floor(owed / 1000)`, carry `owed mod 1000` in `consumeAccrued` (a week draws `weekly` at multiplier 1). Logged burns are taken first, capped by holdings (`take_items`, highest tier first); a `defend` burn also releases that much of the kit reserve; then each draw takes at most `held − remaining reserve` (see Per-vein kit allocation); `kitBurns` clears; `shortfall = {item: (burns + draw) − taken}` (only items short), overwritten each consume.
 
 **Per-vein kit allocation** (biz-act2-faction-economy §Per-vein kit allocation): `FactionSim.allocate_kits()` (§3.1 step ⑤g2, after consumption) assigns each faction's held `defend` kit items to its veins' guards. Veins are served most valuable first (`Cultivating.value_order`: `combined_magnitude` desc, ties by `siteId` ascending — the one vein value order shared by player and faction veins); each takes up to one `defend` kit per item (`min(defend[item], still unassigned)`, partial kits allowed) from the item's total across tiers, so a short faction's least valuable veins go without first. Result is stored on `site.factionVein.kit = {recipeKey: qty}` (only items it has; `{}` for a faction with no `defend` kit or none left). Holdings are **not** reduced — `kit` is a record of assignment — but assigned items are **reserved** (`FactionSim.item_reserved` = sum of the faction's vein kits): everyday `consumes` draws and shop sales (`FactionSim.for_sale`) only touch unreserved stock, so an unfought vein's kit never needs topping up; only kit burns spend it. Hidden from the player; read per site via `FactionSim.vein_kit(siteId)` (`{}` for no faction vein). The kit is dropped when a vein changes hands into `player.veins`.
 
 | id | attack kit | defend kit |
 |---|---|---|
-| collective | healingBurst 1 | healingBurst 1 |
-| firm | blast 2, healingBurst 1 | shield 2, healingBurst 1 |
-| guild | — | — |
-| network | panic 1 | — |
-| conclave | — | failsafe 1 |
+| collective | healingBurst 1, smellingSalts 1 | healingBurst 1, smellingSalts 1, enhancementPowder 1 |
+| firm | blast 2, healingBurst 1, stutter 1, invisibility 1, enhancementPowder 1 | shield 2, healingBurst 1, stutter 1, invisibility 1, ricochet 1 |
+| guild | stutter 1, invisibility 1, timePearl 1, blackHole 1 | stutter 1, invisibility 1, rewind 1, wormhole 1 |
+| network | panic 1, panger 1, prophetsBreath 1 | pansRapture 1, pandemonium 1 |
+| conclave | beALady 1, nearMiss 1 | failsafe 1, nearMiss 1 |
 
 **`trading` + faction cash** (biz-act2-faction-economy §Buying and selling, §Faction cash — **placeholder values**): `resources` is the faction's £ wallet, never below £0. In: London sales, shop sales to the player (§3.6a), `industryIncome` (£/day, §3.1 ⑤h, regardless of vein count; replaces the old per-industry table — `industries` is flavour only). Out: London buys, buying from the player (§3.6a), security upgrades and guard hires (⑤j, see **Faction guard hiring** below), Monday guard wages (⑤h2, see **Faction guard wages** below). `FactionSim.trade()` (§3.1 step ⑤g3), per faction, per good — every ore type, then every item it consumes, crafts, carries in a kit or holds:
 - **Reserve:** item = `consumes[item]` (weekly) + kit use (`craftTargets[item].kitUse` if crafted, else `attack[item] + defend[item]`); the sell quota is not reserved; at war at least `warTargets[item]` (§1.8). Ore = Σ over `crafts` of `calc_cost(recipe, craftSkill)[ore] × (max(0, craft target − held) + ceil(craft target × reserveDays / 7))`.

@@ -22,10 +22,11 @@ static func _seed_veins(veins: Array) -> void:
 		sites.append(Fixtures.site_with_vein(vein["siteId"], vein))
 	GameState.state["world"]["sites"] = sites
 	GameState.state["world"]["day"] = 5
-	# The raiders' Stutter / Invisibility stock is out of scope for the kit-allocation cases.
+	# The Firm's and Guild's evasion stock is out of scope for the kit-allocation cases.
 	for faction_id in ["firm", "guild"]:
 		GameState.state["factions"][faction_id]["holdings"]["items"].erase("stutter")
 		GameState.state["factions"][faction_id]["holdings"]["items"].erase("invisibility")
+		GameState.state["factions"][faction_id]["holdings"]["items"].erase("ricochet")
 
 
 static func _growth(site_id: String) -> int:
@@ -568,9 +569,12 @@ func run() -> void:
 
 	run_case("an_empty_kit_logs_nothing", func():
 		GameState.reset()
-		FactionSim.log_kit_burn("guild", "attack", "rivalry")
+		var kits: Dictionary = GameData.FACTIONS["network"]["raidKits"]
+		var authored: Dictionary = kits["defend"]
+		kits["defend"] = {}
 		FactionSim.log_kit_burn("network", "defend", "rivalry")
-		assert_eq(GameState.state["factions"]["network"]["kitBurns"], [], "the Network carries no defend kit")
+		kits["defend"] = authored
+		assert_eq(GameState.state["factions"]["network"]["kitBurns"], [], "an empty kit logs no burn")
 	)
 
 	run_case("an_old_save_without_consumption_keys_backfills_them", func():
@@ -597,8 +601,8 @@ func run() -> void:
 		FactionSim.allocate_kits()
 		for site in GameState.state["world"]["sites"]:
 			assert_true(site["factionVein"].has("kit"), "%s vein has a kit" % site["id"])
-		assert_eq(FactionSim.vein_kit("s2"), {}, "the Guild defends with no kit")
-		assert_eq(FactionSim.vein_kit("s3"), {}, "the Network defends with no kit")
+		assert_eq(FactionSim.vein_kit("s2"), { "rewind": 1, "wormhole": 1 }, "the Guild's defend kit")
+		assert_eq(FactionSim.vein_kit("s3"), { "pansRapture": 1, "pandemonium": 1 }, "the Network's defend kit")
 	)
 
 	run_case("a_short_faction_leaves_its_least_valuable_veins_without_kit", func():
@@ -867,7 +871,7 @@ func run() -> void:
 
 	run_case("raider_kit_is_capped_by_two_units_per_raider_and_authored_quantities", func():
 		GameState.reset()
-		GameState.state["factions"]["firm"]["holdings"]["items"] = { "blast": { "1": 9 }, "healingBurst": { "1": 9 }, "stutter": { "1": 9 }, "invisibility": { "1": 9 } }
+		GameState.state["factions"]["firm"]["holdings"]["items"] = { "blast": { "1": 9 }, "healingBurst": { "1": 9 }, "stutter": { "1": 9 }, "invisibility": { "1": 9 }, "enhancementPowder": { "1": 9 } }
 		var wanted: Dictionary = GameData.FACTIONS["firm"]["raidKits"]["attack"]
 		var full: Dictionary = GuardKit.recipe_totals(FactionSim.raider_kit("firm", "attack")["items"])
 		assert_eq(full, wanted, "no roster cap: authored quantities, not holdings")
