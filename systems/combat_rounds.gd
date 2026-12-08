@@ -596,7 +596,7 @@ static func open_fight(cp: Dictionary, seed_value: int) -> void:
 	cp["round"] = 1
 	_roll_move_levels(cp, seed_value)
 	var combatants: Array = cp["combatants"]
-	var planned := { "patients": [], "crowd": false }
+	var planned := _new_planned()
 	for i in range(combatants.size()):
 		if combatants[i]["side"] == SIDE_ENEMY:
 			combatants[i]["plan"] = _roll_plan(cp, i, 1, rng)
@@ -827,6 +827,9 @@ static func _plan_from(cp: Dictionary, actor: int, moves: Array, rng: RandomNumb
 			plan.append({ "move": entry["move"], "target": int(entry["target"]), "part": 0 })
 		else:
 			plan.append({ "move": entry, "target": _pick_target(cp, actor, entry, rng), "part": 0 })
+	# The move the pattern gives next, for an Enhancement Powder's extra action.
+	if not plan.is_empty():
+		plan[0]["extra"] = moves[plan.size() % moves.size()]
 	return plan
 
 
@@ -995,55 +998,58 @@ static func _release_kits(cp: Dictionary) -> void:
 					_kit_move(pool, recipe_key, tier_key, "reserved", "items")
 
 
-# Enemy `actor`'s just-committed plan with its first Strike swapped for a
-# raider-kit item when a rule fires on the round-start state, in order: a
-# heal on the worst-off teammate under allyHealBelow of hpMax not already in
-# `patients` (enemies commit in array order; the patient joins it); a Shield
-# on itself while its own pool is 0; Invisibility on itself below
-# enemyInvisibleBelow of hpMax; Stutter at a Strike's target that isn't
-# Guarded; Black Hole, else Time Pearl, as _kit_crowd(); a Blast at the
-# Strike's target; Enhancement Powder as _kit_powder(); Be a Lady as
-# _kit_lady(), the Strike standing for the round's first action. At most one
-# per enemy per round; the item keeps the Strike's fog. `planned` holds the
-# patients and whether a crowd item is out among the enemies this round.
+# Enemy `actor`'s just-committed plan with at most one raider-kit item in it,
+# chosen by _kit_plan_action() on the round-start state: it takes the round's
+# first action (Stutter: the Strike it replaces), keeping that action's fog.
 static func _commit_kit_item(cp: Dictionary, actor: int, planned: Dictionary) -> void:
-	var pool := _kit_pool(cp, actor)
-	if pool.get("items", {}).is_empty():
+	var plan: Array = cp["combatants"][actor]["plan"]
+	if plan.is_empty():
 		return
+	var action := _kit_plan_action(cp, actor, [], planned)
+	if action.is_empty():
+		return
+	var slot: int = maxi(0, _stutter_slot(cp, actor)) if action["move"] == KIT_STUTTER else 0
+	for key in ["unread", "allyReads", "extra"]:
+		if plan[slot].has(key):
+			action[key] = plan[slot][key]
+	plan[slot] = action
+	_note_planned(cp, actor, action, planned)
+
+
+# The first Strike in enemy `actor`'s plan aimed at a target that isn't
+# Guarded; -1 for none.
+static func _stutter_slot(cp: Dictionary, actor: int) -> int:
 	var plan: Array = cp["combatants"][actor]["plan"]
 	for i in range(plan.size()):
-		if plan[i]["move"] != MOVE_STRIKE:
-			continue
-		var action := {}
-		if _kit_has(pool, KIT_HEAL):
-			var patient := _ally_heal_patient(cp, actor, KIT_HEAL, planned["patients"])
-			if patient >= 0:
-				planned["patients"].append(patient)
-				action = _kit_action(cp, actor, KIT_HEAL, patient)
-		if action.is_empty() and _kit_has(pool, KIT_SHIELD) and int(cp["combatants"][actor]["shield"]) == 0:
-			action = _kit_action(cp, actor, KIT_SHIELD, actor)
-		if action.is_empty() and _kit_has(pool, KIT_INVISIBILITY) and not is_invisible(cp, cp["combatants"][actor]):
-			var me: Dictionary = cp["combatants"][actor]
-			if float(me["hp"]) < float(me["hpMax"]) * float(_data()["enemyInvisibleBelow"]):
-				action = _kit_action(cp, actor, KIT_INVISIBILITY, actor)
 		var aimed := int(plan[i]["target"])
-		if action.is_empty() and _kit_has(pool, KIT_STUTTER) and aimed >= 0 and cp["combatants"][aimed]["guard"] != GUARDED:
-			action = _kit_action(cp, actor, KIT_STUTTER, aimed)
-		if action.is_empty():
-			action = _kit_crowd(cp, actor, planned)
-			if not action.is_empty():
-				planned["crowd"] = true
-		if action.is_empty() and _kit_has(pool, KIT_BLAST):
-			action = _kit_action(cp, actor, KIT_BLAST, aimed)
-		if action.is_empty():
-			action = _kit_powder(cp, actor, [])
-		if action.is_empty():
-			action = _kit_lady(cp, actor)
-		if not action.is_empty():
-			action["unread"] = bool(plan[i].get("unread", false))
-			action["allyReads"] = plan[i].get("allyReads", [])
-			plan[i] = action
-		return
+		if plan[i]["move"] == MOVE_STRIKE and aimed >= 0 and cp["combatants"][aimed]["guard"] != GUARDED:
+			return i
+	return -1
+
+
+# A fresh record of the item uses one side has planned this round: combatant
+# index per heal or revive, per Shield and per Pan status, whether a Time
+# Pearl or Black Hole is out, and whether a Prophet's Breath is.
+static func _new_planned() -> Dictionary:
+	return { "patients": [], "shielded": [], "panned": [], "crowd": false, "sight": false }
+
+
+static func _note_planned(cp: Dictionary, actor: int, action: Dictionary, planned: Dictionary) -> void:
+	var effect: String = move(action["move"]).get("effect", "")
+	# A multi unit (target -1) covers its whole side.
+	var aimed: Array = [action["target"]] if int(action["target"]) >= 0 else []
+	if effect == ITEM_REVIVE:
+		planned["patients"].append_array(aimed)
+	elif effect == ITEM_HEAL:
+		planned["patients"].append_array(aimed if not aimed.is_empty() else _team(cp, actor))
+	elif effect == ITEM_SHIELD:
+		planned["shielded"].append_array(aimed if not aimed.is_empty() else _team(cp, actor))
+	elif effect == ITEM_SIGHT:
+		planned["sight"] = true
+	elif effect in [ITEM_FREEZE, ITEM_BLACK_HOLE]:
+		planned["crowd"] = true
+	elif effect in PAN_EFFECTS:
+		planned["panned"].append_array(aimed if not aimed.is_empty() else _living_opponents(cp, actor))
 
 
 # `actor`'s kit Black Hole, else Time Pearl, while allyCrowdEnemies or more
@@ -1075,63 +1081,70 @@ static func _kit_lady(cp: Dictionary, actor: int) -> Dictionary:
 	return _kit_action(cp, actor, KIT_LADY, actor)
 
 
-# Guard ally `ally`'s next guard-kit action given its `plan` so far, or {}
-# when no rule fires; `planned` as in _plan_allies(). In order: a heal as
-# _ally_heal_patient(); Prophet's Breath, giving the player sight, while the
-# player stands under allyHealBelow of hpMax with no sight running or
-# planned; a Shield on the worst-off of itself and its teammates with no
-# Shield up or planned; Black Hole, else Time Pearl, on the same crowd rule
-# as _ally_item_action(); a Blast at the lowest-hp enemy; Enhancement Powder
-# on itself as _kit_powder(); Be a Lady as _kit_lady() on its round's first
-# action.
-static func _kit_ally_action(cp: Dictionary, ally: int, plan: Array, planned: Dictionary) -> Dictionary:
-	var pool := _kit_pool(cp, ally)
+# The next kit-pool action for `actor` (guard ally or enemy) given its `plan`
+# so far, or {} when no rule fires; `planned` as _new_planned(). In order:
+# Smelling Salts; a heal as _ally_heal_patient(); Prophet's Breath, giving the
+# player sight, while the player stands under allyHealBelow of hpMax with no
+# sight running or planned; a Shield on the worst-off of itself and its
+# teammates with no Shield up or planned; Near Miss, Ricochet, Invisibility on
+# itself while exposed; Stutter at _stutter_slot()'s target; Black Hole, else
+# Time Pearl, as _kit_crowd(); a Blast at the lowest-hp opponent; Enhancement
+# Powder as _kit_powder(); Be a Lady as _kit_lady() on the round's first
+# action. A guard ally is exposed while a read enemy Strike aims at it; an
+# enemy while below enemyEvasiveBelow of hpMax. Enemies use no Smelling Salts
+# or Prophet's Breath; only enemies Stutter.
+static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: Dictionary) -> Dictionary:
+	var pool := _kit_pool(cp, actor)
 	if pool.get("items", {}).is_empty():
 		return {}
 	var combatants: Array = cp["combatants"]
-	if _kit_has(pool, KIT_REVIVE):
-		var fallen := _ally_revive_patient(cp, ally, planned["patients"])
+	var me: Dictionary = combatants[actor]
+	var enemy: bool = me["side"] == SIDE_ENEMY
+	if not enemy and _kit_has(pool, KIT_REVIVE):
+		var fallen := _ally_revive_patient(cp, actor, planned["patients"])
 		if fallen >= 0:
-			return _kit_action(cp, ally, KIT_REVIVE, fallen)
+			return _kit_action(cp, actor, KIT_REVIVE, fallen)
 	if _kit_has(pool, KIT_HEAL):
-		var patient := _ally_heal_patient(cp, ally, KIT_HEAL, planned["patients"])
+		var patient := _ally_heal_patient(cp, actor, KIT_HEAL, planned["patients"])
 		if patient >= 0:
-			return _kit_action(cp, ally, KIT_HEAL, patient)
-	var player: Dictionary = combatants[PLAYER_INDEX]
-	var hurt: bool = float(player["hp"]) < float(player["hpMax"]) * float(_data()["allyHealBelow"])
-	if _kit_has(pool, KIT_SIGHT) and hurt and not player["koed"] and not has_sight(cp) and not planned["sight"]:
-		return _kit_action(cp, ally, KIT_SIGHT, PLAYER_INDEX)
+			return _kit_action(cp, actor, KIT_HEAL, patient)
+	if not enemy and _kit_has(pool, KIT_SIGHT):
+		var player: Dictionary = combatants[PLAYER_INDEX]
+		var hurt: bool = float(player["hp"]) < float(player["hpMax"]) * float(_data()["allyHealBelow"])
+		if hurt and not player["koed"] and not has_sight(cp) and not planned["sight"]:
+			return _kit_action(cp, actor, KIT_SIGHT, PLAYER_INDEX)
 	if _kit_has(pool, KIT_SHIELD):
 		var shielded := -1
 		var best := INF
-		for i in _team(cp, ally):
+		for i in _team(cp, actor):
 			var fraction: float = float(combatants[i]["hp"]) / float(combatants[i]["hpMax"])
 			if int(combatants[i]["shield"]) == 0 and not planned["shielded"].has(i) and fraction < best:
 				shielded = i
 				best = fraction
 		if shielded >= 0:
-			return _kit_action(cp, ally, KIT_SHIELD, shielded)
-	var kit_struck := _read_strike_targets(cp, ally)
-	if _kit_has(pool, KIT_NEAR_MISS) and kit_struck.has(ally) and int(combatants[ally]["dodges"]) == 0:
-		return _kit_action(cp, ally, KIT_NEAR_MISS, ally)
-	if _kit_has(pool, KIT_RICOCHET) and kit_struck.has(ally) and int(combatants[ally]["reflect"]) == 0:
-		return _kit_action(cp, ally, KIT_RICOCHET, ally)
-	if _kit_has(pool, KIT_INVISIBILITY) and kit_struck.has(ally) and not is_invisible(cp, combatants[ally]):
-		return _kit_action(cp, ally, KIT_INVISIBILITY, ally)
-	var crowd := _kit_crowd(cp, ally, planned)
+			return _kit_action(cp, actor, KIT_SHIELD, shielded)
+	var exposed: bool = float(me["hp"]) < float(me["hpMax"]) * float(_data()["enemyEvasiveBelow"]) if enemy else _read_strike_targets(cp, actor).has(actor)
+	if exposed:
+		if _kit_has(pool, KIT_NEAR_MISS) and int(me["dodges"]) == 0:
+			return _kit_action(cp, actor, KIT_NEAR_MISS, actor)
+		if _kit_has(pool, KIT_RICOCHET) and int(me["reflect"]) == 0:
+			return _kit_action(cp, actor, KIT_RICOCHET, actor)
+		if _kit_has(pool, KIT_INVISIBILITY) and not is_invisible(cp, me):
+			return _kit_action(cp, actor, KIT_INVISIBILITY, actor)
+	if enemy and _kit_has(pool, KIT_STUTTER):
+		var slot := _stutter_slot(cp, actor)
+		if slot >= 0:
+			return _kit_action(cp, actor, KIT_STUTTER, int(me["plan"][slot]["target"]))
+	var crowd := _kit_crowd(cp, actor, planned)
 	if not crowd.is_empty():
 		return crowd
-	var seen := _visible_opponents(cp, ally)
+	var seen := _visible_opponents(cp, actor)
 	if _kit_has(pool, KIT_BLAST) and not seen.is_empty():
-		var weakest: int = seen[0]
-		for e in seen:
-			if int(combatants[e]["hp"]) < int(combatants[weakest]["hp"]):
-				weakest = e
-		return _kit_action(cp, ally, KIT_BLAST, weakest)
-	var powder := _kit_powder(cp, ally, plan)
+		return _kit_action(cp, actor, KIT_BLAST, _lowest_hp(seen, combatants))
+	var powder := _kit_powder(cp, actor, plan)
 	if not powder.is_empty():
 		return powder
-	return _kit_lady(cp, ally) if plan.is_empty() else {}
+	return _kit_lady(cp, actor) if plan.is_empty() else {}
 
 
 # An ally's own failsafe on its lethal hit (R§3.7b Rewind): a guard's from
@@ -1163,7 +1176,7 @@ static func _ally_failsafe(cp: Dictionary, idx: int, beats: Array) -> bool:
 # Guarded enemy the Feint leaves Open for that next action's Strike; else,
 # with chance allyChipStrikeChance, chip-Strike a Guarded enemy; else Guard.
 # Before those, a guard ally's kit item takes the action when
-# _kit_ally_action() has one, else an unspent loadout slot or Dial cast by
+# _kit_plan_action() has one, else an unspent loadout slot or Dial cast by
 # _ally_item_action()'s rules. Allies plan in array order, each reading the
 # earlier ones' Feints and leaving alone what an earlier one (or its own
 # earlier action) already covers this round: a patient, a Shield, a Pan
@@ -1173,10 +1186,7 @@ static func _plan_allies(cp: Dictionary, rng: RandomNumberGenerator) -> void:
 	var combatants: Array = cp["combatants"]
 	# { actor, index, target } per Feint planned so far this round.
 	var feints: Array = []
-	# Item uses planned so far this round: combatant index per heal, per
-	# Shield and per Pan status, whether a Time Pearl or Black Hole is out,
-	# and whether a Prophet's Breath is.
-	var planned := { "patients": [], "shielded": [], "panned": [], "crowd": false, "sight": false }
+	var planned := _new_planned()
 	for i in range(combatants.size()):
 		var ally: Dictionary = combatants[i]
 		if ally["side"] != SIDE_ALLY:
@@ -1189,28 +1199,14 @@ static func _plan_allies(cp: Dictionary, rng: RandomNumberGenerator) -> void:
 			var plan: Array = []
 			var count := actions_this_round(cp, i)
 			for a in range(count):
-				var action := _kit_ally_action(cp, i, plan, planned)
+				var action := _kit_plan_action(cp, i, plan, planned)
 				if action.is_empty():
 					action = _ally_item_action(cp, i, plan, planned)
 				if action.is_empty():
 					action = _ally_action(cp, i, a, count, feints, rng)
 				if action["move"] == MOVE_FEINT:
 					feints.append({ "actor": i, "index": a, "target": action["target"] })
-				var effect: String = move(action["move"]).get("effect", "")
-				# A multi unit (target -1) covers its whole side.
-				var aimed: Array = [action["target"]] if int(action["target"]) >= 0 else []
-				if effect == ITEM_REVIVE:
-					planned["patients"].append_array(aimed)
-				elif effect == ITEM_HEAL:
-					planned["patients"].append_array(aimed if not aimed.is_empty() else _team(cp, i))
-				elif effect == ITEM_SHIELD:
-					planned["shielded"].append_array(aimed if not aimed.is_empty() else _team(cp, i))
-				elif effect == ITEM_SIGHT:
-					planned["sight"] = true
-				elif effect in [ITEM_FREEZE, ITEM_BLACK_HOLE]:
-					planned["crowd"] = true
-				elif effect in PAN_EFFECTS:
-					planned["panned"].append_array(aimed if not aimed.is_empty() else _living_opponents(cp, i))
+				_note_planned(cp, i, action, planned)
 				plan.append(action)
 			ally["plan"] = plan
 
@@ -2401,7 +2397,7 @@ static func _end_round(cp: Dictionary, rng: RandomNumberGenerator, beats: Array)
 	cp["cursor"] = _new_cursor()
 	var entrants := _admit_reserves(cp, rng, fog_rng, beats)
 	_release_kits(cp)
-	var planned := { "patients": [], "crowd": false }
+	var planned := _new_planned()
 	for i in range(combatants.size()):
 		combatants[i]["firstHitSpent"] = false
 		var ability = combatants[i]["ability"]
@@ -3035,9 +3031,9 @@ static func _use_item(cp: Dictionary, actor_idx: int, action: Dictionary, m: Dic
 			actor["powderUntil"] = maxi(actor["powderUntil"], int(cp["round"]) + rounds - 1)
 			actor["powderUsed"] = true
 			# An ally's or enemy's round is planned up front: the action Powder
-			# adds gets a move of its own (an ally-AI move; an enemy Strike).
+			# adds gets a move of its own (an ally-AI move; an enemy's next pattern move).
 			if actor["side"] == SIDE_ENEMY:
-				_add_powder_strikes(cp, actor_idx, rng)
+				_add_powder_actions(cp, actor_idx, rng)
 			elif actor["side"] == SIDE_ALLY:
 				var plan: Array = actor["plan"]
 				if plan.size() < actions_this_round(cp, actor_idx):
@@ -3137,17 +3133,21 @@ static func _use_item(cp: Dictionary, actor_idx: int, action: Dictionary, m: Dic
 				cp["outcome"] = "fled"
 
 
-# Enemy `actor`'s Enhancement Powder extra: a Strike, read, on the end of
-# this round's plan and of the next round's while the Powder lasts into it.
-static func _add_powder_strikes(cp: Dictionary, actor: int, rng: RandomNumberGenerator) -> void:
+# Enemy `actor`'s Enhancement Powder extra: its pattern's next move, read, on
+# the end of this round's plan and of the next round's while the Powder lasts
+# into it.
+static func _add_powder_actions(cp: Dictionary, actor: int, rng: RandomNumberGenerator) -> void:
 	var combatant: Dictionary = cp["combatants"][actor]
 	var round_no := int(cp["round"])
 	for key in ["plan", "nextPlan"]:
 		var plan: Array = combatant[key]
 		if round_no <= int(combatant["powderUntil"]) and plan.size() == actions_per_round(combatant):
-			var extra := [{ "move": MOVE_STRIKE, "target": _pick_target(cp, actor, MOVE_STRIKE, rng), "part": 0, "unread": false }]
-			_preroll_crits(cp, actor, extra, round_no, rng)
-			plan.append_array(extra)
+			var entry = plan[0]["extra"]
+			var move_id: String = entry["move"] if entry is Dictionary else entry
+			var target: int = int(entry["target"]) if entry is Dictionary else _pick_target(cp, actor, move_id, rng)
+			var added := [{ "move": move_id, "target": target, "part": 0, "unread": false }]
+			_preroll_crits(cp, actor, added, round_no, rng)
+			plan.append_array(added)
 		round_no += 1
 
 

@@ -2979,7 +2979,7 @@ func run() -> void:
 		pool["reserved"] = {}
 		combat["combatants"][1]["plan"][0] = { "move": "strike", "target": CombatRounds.PLAYER_INDEX, "part": 0 }
 		combat["combatants"][CombatRounds.PLAYER_INDEX]["guard"] = CombatRounds.OPEN
-		CombatRounds._commit_kit_item(combat, 1, { "patients": [], "crowd": false })
+		CombatRounds._commit_kit_item(combat, 1, CombatRounds._new_planned())
 		assert_eq(combat["combatants"][1]["plan"][0]["move"], "stutter", "open target: Stutter beats Blast")
 	)
 
@@ -3057,7 +3057,7 @@ func run() -> void:
 		assert_eq(combat["combatants"][1]["plan"][0]["move"], "strike")
 	)
 
-	run_case("raider_kit_powder_adds_a_strike_for_the_enemy", func():
+	run_case("raider_kit_powder_adds_the_enemys_next_pattern_move", func():
 		var combat := _start_raiders({ "enhancementPowder": { "5": 1 } }, 1, false)
 		assert_eq(combat["combatants"][1]["plan"][0]["move"], "enhancementPowder")
 		Combat.choose_move("guard")
@@ -3077,6 +3077,22 @@ func run() -> void:
 		assert_eq(int(combat["combatants"][1]["ladyTier"]), 4)
 		assert_eq(int(combat["combatants"][1]["ladyUntil"]), 2)
 		assert_eq(int(combat["combatants"][0]["ladyUntil"]), 0)
+	)
+
+	run_case("raider_kit_evasive_items_wait_for_half_hp", func():
+		for recipe_key in ["nearMiss", "ricochet"]:
+			var combat := _start_raiders({ recipe_key: { "1": 1 } }, 1, false)
+			assert_eq(combat["combatants"][1]["plan"][0]["move"], "strike", "healthy: keeps swinging")
+			combat["combatants"][1]["hp"] = 60
+			CombatRounds._commit_kit_item(combat, 1, CombatRounds._new_planned())
+			assert_eq(combat["combatants"][1]["plan"][0]["move"], recipe_key)
+	)
+
+	run_case("raider_kit_item_takes_the_first_action_whatever_it_is", func():
+		GameState.reset()
+		Combat._start_round_combat(Combat.CONTEXT_EVENT_MUGGING, null, [_slow_mugger(200)], [], "", [], null,
+			{ "seed": 1, "fog": false, "enemyPlans": [[["guard", "guard"]]] }, { "raiderKit": { "items": { "beALady": { "1": 1 } }, "used": {} } })
+		assert_eq(GameState.state["combat"]["combatants"][1]["plan"][0]["move"], "beALady")
 	)
 
 	run_case("raider_kit_blast_outranks_powder_and_lady", func():
