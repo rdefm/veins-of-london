@@ -720,10 +720,10 @@
     "targetEntry": "{district} {ore} (Lv {level})",
     "lines": {
       "insideMan": "My lot are putting something big together. Your veins, {day}.",
-      "archie": "Heard something. Big job on your veins, {day}. {faction} behind it.",
-      "moved": "Change of plan. That job on your veins is {day} now.",
-      "off": "That job on your veins is on hold. I'll shout if it's back.",
-      "backOn": "That job on your veins is back on, {day}.",
+      "archie": "Heard something. Big raid on your veins, {day}. {faction} behind it.",
+      "moved": "Change of plan. That raid on your veins is {day} now.",
+      "off": "That raid on your veins is on hold. I'll shout if it's back.",
+      "backOn": "That raid on your veins is back on, {day}.",
       "targets": "On the list: {places}."
     }
   },
