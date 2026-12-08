@@ -92,7 +92,7 @@ Each entry: **Type** · **Item(s)** · **Hook** · **Beat** · **Memorable momen
 - **Item:** Nostalgia (sealed case)
 - **Hook:** Wren quietly hires the player as an outsider via a favour: a sealed Guild case never arrived, and the Guild can't be seen losing its own cargo. Trace the cycle courier across Clerkenwell.
 - **Beat:** The Nostalgia leaked. Choices: report him (the Guild punishes hard) or cover for him.
-- **Memorable moment:** He's on a bench, crying at a pigeon over a meal deal.
+- **Memorable moment:** He's on a bench, crying at a pigeon over a meal deal. (RDFM: if it's nostalgia that leaked, he should be crying over something he reminisces over, which is funny e.g. upset over who shot Phil Mitchell in Eastenders)
 - **Review:** pending
 
 ### G3. Invigilation
