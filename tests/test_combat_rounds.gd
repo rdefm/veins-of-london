@@ -3163,6 +3163,17 @@ func run() -> void:
 		assert_eq(_first(combat["log"], "rapture").get("affected"), [0, 1])
 	)
 
+	run_case("a_player_under_rapture_is_asked_for_no_pick_until_it_ends", func():
+		var combat := _start_raiders({ "pansRapture": { "1": 1 } }, 1, false)
+		var result: Dictionary = Combat.choose_move("guard")
+		assert_true(result["ok"])
+		var beats: Array = combat["log"].filter(func(b): return b["kind"] == "enraptured" and int(b["actor"]) == 0)
+		assert_eq(beats.size(), int(GameData.RECIPES["pansRapture"]["effectPower"][1]), "played without picks")
+		assert_eq(int(combat["combatants"][0]["raptureActions"]), 0)
+		assert_true(CombatRounds.decision_position(combat) >= 0, "picks resume")
+		assert_true(CombatRounds.can_rewind_rounds(combat))
+	)
+
 	run_case("a_guard_kit_pan_item_lands_on_an_enemy", func():
 		for recipe_key in ["panic", "pansRapture", "panger", "pandemonium"]:
 			var combat := _start_kit_guard({ recipe_key: { "1": 1 } }, 30)

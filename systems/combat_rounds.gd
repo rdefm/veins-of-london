@@ -395,7 +395,7 @@ static func _cleanse_pan(combatant: Dictionary) -> void:
 	combatant["fury"] = false
 
 
-# The status turn (STATUS_PANIC or STATUS_RAPTURE) AI fighter `actor` plays at
+# The status turn (STATUS_PANIC or STATUS_RAPTURE) `actor` plays at
 # its plan position `index` this round (with next_round, next round's), or
 # "": its pending status turns take its upcoming positions in order, after
 # the ones it's due to lose (a lost action never ticks a status, R§3.7b
@@ -407,13 +407,13 @@ static func status_turn(cp: Dictionary, actor: int, index: int, next_round: bool
 		status = STATUS_PANIC
 	elif int(combatant["raptureActions"]) > 0:
 		status = STATUS_RAPTURE
-	if status == "" or actor == PLAYER_INDEX:
+	if status == "":
 		return ""
 	var turns: int = combatant["panicActions"] if status == STATUS_PANIC else combatant["raptureActions"]
 	var lost: int = combatant["actionsLost"]
 	# [round offset, index] per upcoming position, this round's then next's.
 	var upcoming: Array = []
-	for i in range(combatant["plan"].size()):
+	for i in range(_plan_of(cp, actor).size()):
 		if not is_resolved(cp, actor, i):
 			upcoming.append([0, i])
 	for i in range(combatant["nextPlan"].size()):
@@ -2303,7 +2303,7 @@ static func guard_preview(cp: Dictionary, actor: int, next_round: bool = false) 
 	var result: Array = [state]
 	for index in range(plan.size()):
 		var action = plan[index]
-		if action != null:
+		if action != null or status_turn(cp, actor, index, next_round) != "":
 			var effect := _planned_guard(cp, actor, index, action, next_round)
 			if effect != UNCHANGED:
 				state = effect
@@ -2362,7 +2362,8 @@ static func _advance(cp: Dictionary, rng: RandomNumberGenerator, beats: Array, r
 		var combatant: Dictionary = combatants[actor]
 		var action = _plan_of(cp, actor)[entry["index"]]
 		var round_projecting: bool = cp.get("projectRound", false)
-		if not cursor["done"].has(actor) and combatant["actionsLost"] == 0 and action == null:
+		var held: bool = actor == PLAYER_INDEX and _status_held(combatant)
+		if not cursor["done"].has(actor) and combatant["actionsLost"] == 0 and action == null and not held:
 			if round_projecting:
 				cursor["index"] = entry["index"]
 				cursor["actor"] = actor
@@ -2384,6 +2385,9 @@ static func _advance(cp: Dictionary, rng: RandomNumberGenerator, beats: Array, r
 			_beat(cp, beats, "frozen" if frozen else "lost", actor, -1, action["move"] if action != null else "", {})
 			beats[-1]["marks"] = stage_marks(cp)
 			continue
+		# The status turn takes the position; no pick was asked for.
+		if action == null:
+			action = { "move": MOVE_STRIKE, "target": -1, "part": 0 }
 		var fleeing: bool = move(fury_move(cp, actor, action["move"]))["effect"] == EFFECT_FLEE
 		var projecting: bool = actor == PLAYER_INDEX and cp.get("projectStop", false)
 		if projecting:
@@ -2399,6 +2403,11 @@ static func _advance(cp: Dictionary, rng: RandomNumberGenerator, beats: Array, r
 	cursor["pause"] = -1
 
 
+# Whether Panic or Pan's Rapture takes the combatant's next action.
+static func _status_held(combatant: Dictionary) -> bool:
+	return int(combatant["panicActions"]) > 0 or int(combatant["raptureActions"]) > 0
+
+
 # Whether a countering enemy's action at `index` waits on the player's pick
 # there: the enemy answers the pick (_counter_pick()), so when it acts
 # ahead of the player the fight pauses on the enemy's slot.
@@ -2407,7 +2416,7 @@ static func _awaits_counter_pick(cp: Dictionary, actor: int, index: int) -> bool
 		return false
 	var player: Dictionary = cp["combatants"][PLAYER_INDEX]
 	var plan: Array = cp["playerPlan"]
-	return not cp["cursor"]["done"].has(PLAYER_INDEX) and player["actionsLost"] == 0 and not player["koed"] and index < plan.size() and plan[index] == null
+	return not cp["cursor"]["done"].has(PLAYER_INDEX) and player["actionsLost"] == 0 and not _status_held(player) and not player["koed"] and index < plan.size() and plan[index] == null
 
 
 # One of the combatant's action slots (acted or lost) passes a Stun L5 hold.

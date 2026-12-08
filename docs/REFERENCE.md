@@ -1150,7 +1150,7 @@ Power unchanged (REFERENCE §1 recipe table). "Actions" below count the target's
 - **Kit Pan items and Wormhole (enemy and guard-ally pools; signed off 2026-12-08):**
   - **Wormhole** fires right after Healing Burst, while the user is below `wormholeBelow` (0.25, placeholder) of hpMax. Only the user leaves (`escaped`, out like a KO, never revived). An enemy counts as defeated (win/XP as a KO); a guard ally keeps its hp and takes no injury.
   - **Pan items** come after Black Hole/Time Pearl, before Blast, tried in order Panic, Pan's Rapture, Panger, Pandemonium (Pandemonium only while 2+ opponents stand). Targets are visible, unstatused, not immune, not already planned at. Guard ally: the recruit rule below (Panger only at an attacker). Enemy (plans first, so reads nothing): the opponent with most current HP, ties to the player; Panger unconditional. A unit of tier ≥ `loadout.multiTarget.minTier` hits every valid opponent.
-  - A Pan status on the player's side works as Table 4 (a Panic bolt is a KO).
+  - A Pan status on the player's side works as Table 4 (a Panic bolt is a KO). Under Panic or Rapture the player's positions read as the status and play with no pick (as when frozen); Rewind is back at the next pick.
 - **Recruit slots (Archie, James; signed off 2026-10-17):** at plan time, on the round-start state, a recruit's unspent slot takes an action by the first rule that fires, in this order (same reserve-at-commit/spend-on-resolve rule; intents always read; any new numbers live in `data/combat_rounds.json`):
 
   | Item | Fires when | Target |

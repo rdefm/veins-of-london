@@ -624,6 +624,20 @@ static func _position_loss(cp: Dictionary, position: Dictionary) -> String:
 	return ""
 
 
+# The Panic or Pan's Rapture turn a friendly position played or will play,
+# or "". An enemy's comes from its intents.
+static func _position_status(cp: Dictionary, position: Dictionary) -> String:
+	var actor: int = position["actor"]
+	if cp["combatants"][actor]["side"] == CombatRounds.SIDE_ENEMY:
+		return ""
+	if not CombatRounds.is_resolved(cp, actor, position["index"]):
+		return CombatRounds.status_turn(cp, actor, position["index"])
+	for beat in _position_beats(cp, position):
+		if beat["actor"] == actor and beat["kind"] in ["cower", "enraptured", "bolt"]:
+			return beat["status"]
+	return ""
+
+
 # A position's guard badge: the actor's guard state after that action --
 # resolved, as its beats left it; ahead, from guard_preview() (a freeze reads
 # Open).
@@ -667,6 +681,9 @@ static func _position_text(cp: Dictionary, position: Dictionary, pick: Dictionar
 	var combatants: Array = cp["combatants"]
 	var actor: int = position["actor"]
 	var index: int = position["index"]
+	var status := _position_status(cp, position)
+	if status != "":
+		return GameData.COMBAT_ROUNDS["statusTurns"][status]["name"]
 	if actor == CombatRounds.PLAYER_INDEX:
 		var pause := CombatRounds.decision_position(cp)
 		var picked = cp["playerPlan"][index] if index < cp["playerPlan"].size() else null
@@ -680,9 +697,6 @@ static func _position_text(cp: Dictionary, position: Dictionary, pick: Dictionar
 			return "(%s, cont.)" % CombatRounds.move(picked["move"])["name"]
 		return _aimed(cp, CombatRounds.move(picked["move"])["name"], picked["move"], int(picked["target"]))
 	if combatants[actor]["side"] == CombatRounds.SIDE_ALLY:
-		var status := CombatRounds.status_turn(cp, actor, index)
-		if status != "":
-			return GameData.COMBAT_ROUNDS["statusTurns"][status]["name"]
 		var planned: Dictionary = combatants[actor]["plan"][index]
 		var label: String = CombatRounds.move(planned["move"])["name"]
 		if planned.has("slot"):
