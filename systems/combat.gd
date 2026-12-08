@@ -2045,9 +2045,11 @@ static func _exit_event_raid(outcome) -> Dictionary:
 # whole-vein-loss transfer as the no-alarm path on a loss) -- this just
 # tells it which happened, then routes home either way.
 static func _exit_defend_vein(outcome, raider_items_used: Dictionary) -> Dictionary:
-	Raiding.resolve_defend_outcome(outcome == "win", raider_items_used)
+	# Routed first: resolving can spend a block, whose rollover autosaves and
+	# may open its own screen.
 	_route_phone_home()
-	return { "nextScreen": "phone" }
+	Raiding.resolve_defend_outcome(outcome == "win", raider_items_used)
+	return { "nextScreen": GameState.state["currentScreen"] }
 
 
 # A raid win opens the bag drawer over the phone home grid so the loot is

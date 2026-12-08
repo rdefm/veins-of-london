@@ -501,7 +501,8 @@ func run() -> void:
 		for faction_id in GameData.FACTIONS.keys():
 			_raid_war(faction_id, 1)
 			var cadence := int(FactionAI.war_doctrine(faction_id)["raidCadenceDays"])
-			assert_eq(_raid_days(faction_id, 8), range(1, 9, cadence), faction_id)
+			var interval := int(FactionAI.war_doctrine(faction_id)["raidDayIntervalDays"])
+			assert_eq(_raid_days(faction_id, interval), range(1, interval + 1, cadence), faction_id)
 	)
 
 	run_case("a_war_raid_costs_the_vein_raid_price_and_is_skipped_unaffordable", func():
@@ -530,6 +531,38 @@ func run() -> void:
 		assert_eq(FactionAI.war_plan("player", "firm"), FactionAI.new_war_plan())
 		_war_day(2 + int(GameData.FACTION_WAR["windowDays"]))
 		assert_eq(FactionAI.war_plan("player", "firm"), {})
+	)
+
+	run_case("a_big_raid_day_queues_one_raid_on_every_affordable_vein", func():
+		_raid_war("firm", 1)
+		for id in ["pv_big_b", "pv_big_c", "pv_big_d"]:
+			Fixtures.seed_vein(id, 50)
+		var cost := int(GameData.FACTION_ESCALATION["moveCosts"]["veinRaid"])
+		var day := 1 + int(FactionAI.war_doctrine("firm")["raidDayIntervalDays"])
+		GameState.state["world"]["day"] = day
+		GameState.state["factions"]["firm"]["resources"] = cost * 10
+		FactionAI.apply_escalation()
+		var queued := FactionAI.take_queued_raids(true).filter(func(r: Dictionary) -> bool: return r.get("bigRaid", false))
+		var vein_ids := {}
+		for raid in queued:
+			vein_ids[raid["veinId"]] = true
+		assert_eq(queued.size(), GameState.state["player"]["veins"].size(), "every vein")
+		assert_eq(vein_ids.size(), queued.size(), "distinct veins")
+		assert_eq(int(FactionAI.war_plan("firm", "player")["lastBigRaidDay"]), day)
+	)
+
+	run_case("a_big_raid_day_waits_until_the_minimum_is_affordable", func():
+		_raid_war("firm", 1)
+		for id in ["pv_big_b", "pv_big_c", "pv_big_d"]:
+			Fixtures.seed_vein(id, 50)
+		var cost := int(GameData.FACTION_ESCALATION["moveCosts"]["veinRaid"])
+		GameState.state["world"]["day"] = 1 + int(FactionAI.war_doctrine("firm")["raidDayIntervalDays"])
+		GameState.state["factions"]["firm"]["resources"] = cost * 2
+		FactionAI.apply_escalation()
+		var queued := FactionAI.take_queued_raids(true)
+		assert_eq(queued.size(), 1, "regular raid only")
+		assert_true(not queued[0].get("bigRaid", false))
+		assert_eq(int(FactionAI.war_plan("firm", "player")["lastBigRaidDay"]), -1, "not stamped")
 	)
 
 	run_case("the_forecast_lists_the_next_war_raid", func():

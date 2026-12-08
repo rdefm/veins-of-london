@@ -1663,6 +1663,45 @@ func run() -> void:
 			assert_eq(FactionSim.item_held("firm", recipe_key), held_before[recipe_key] - GuardKit.unit_count({ recipe_key: used[recipe_key] }), "used units left stock now")
 	)
 
+	run_case("defending_one_big_raid_alarm_spends_a_block_and_resolves_the_rest_undefended", func():
+		GameState.reset()
+		var veins := []
+		var sites := []
+		var pending := []
+		for i in 3:
+			var vein := _player_vein_of(30, "life", "none", "shoreditch", "s_%d" % i)
+			vein["id"] = "pv_%d" % i
+			veins.append(vein)
+			sites.append(_player_site_with_vein("s_%d" % i, vein))
+			pending.append({ "attackerId": "firm", "veinId": vein["id"], "siteId": "s_%d" % i, "success": true, "outcomeType": "claim", "bigRaid": true })
+		GameState.state["player"]["veins"] = veins
+		GameState.state["world"]["sites"] = sites
+		GameState.state["world"]["pendingDefendRaids"] = pending.slice(1)
+		GameState.state["world"]["activeDefendRaid"] = pending[0]
+		var block: int = GameState.state["world"]["timeBlock"]
+
+		Raiding.resolve_defend_outcome(true)
+
+		assert_eq(GameState.state["world"]["pendingDefendRaids"], [], "no other alarm left to defend")
+		assert_eq(GameState.state["player"]["veins"].map(func(v: Dictionary) -> String: return v["id"]), ["pv_0"], "the two unguarded veins are taken")
+		assert_eq(GameState.state["world"]["timeBlock"], block + 1, "one block spent")
+	)
+
+	run_case("a_big_raid_defence_in_the_last_block_rolls_the_day_from_the_phone", func():
+		GameState.reset()
+		var vein := _player_vein_of(30, "life", "none", "shoreditch")
+		GameState.state["player"]["veins"] = [vein]
+		GameState.state["world"]["sites"] = [_player_site_with_vein("s_player", vein)]
+		GameState.state["world"]["pendingDefendRaids"] = [{ "attackerId": "firm", "veinId": "pv_test", "siteId": "s_player", "success": true, "outcomeType": "claim", "bigRaid": true }]
+		GameState.state["world"]["timeBlock"] = TimeSystem.BLOCKS_PER_DAY - 1
+		var day: int = GameState.state["world"]["day"]
+		assert_true(Raiding.trigger_defend("pv_test"))
+		GameState.state["combat"]["outcome"] = "win"
+		Combat.exit_combat()
+		assert_eq(GameState.state["world"]["day"], day + 1, "day rolled")
+		assert_true(GameState.state["currentScreen"] != "combat", "not left on the combat screen")
+	)
+
 	run_case("maybe_trigger_defend_starts_combat_and_pops_the_matching_pending_entry", func():
 		GameState.reset()
 		var vein := _player_vein_of(30, "time", "none", "camden")

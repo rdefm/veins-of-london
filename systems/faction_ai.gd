@@ -1051,10 +1051,14 @@ static func poach_lapsed(offer: Dictionary) -> void:
 static func _vein_raid_candidate(observer: String, target: String) -> Dictionary:
 	var best := {}
 	for option in _scored_raid_options(observer, target):
-		var damage := float(option["score"]) * raid_bias(observer, option["vein"]["oreType"])
+		var damage := _raid_damage(observer, option)
 		if best.is_empty() or damage > float(best["damage"]):
 			best = { "move": MOVE_VEIN_RAID, "damage": damage, "cost": _move_cost(MOVE_VEIN_RAID), "veinId": option["vein"]["id"], "siteId": option["siteId"] }
 	return best
+
+
+static func _raid_damage(observer: String, option: Dictionary) -> float:
+	return float(option["score"]) * raid_bias(observer, option["vein"]["oreType"])
 
 
 # _raidable_veins with each option's value and intel score filled in.
@@ -1212,10 +1216,11 @@ static func _shortfall_steal_candidate(observer: String, ore_type: String) -> Di
 	return best
 
 
-static func _queue_vein_raid(observer: String, target: String, move: Dictionary) -> void:
-	GameState.state["factionEscalation"]["queuedRaids"].append({
-		"attackerId": observer, "targetId": target, "veinId": move["veinId"], "siteId": move["siteId"],
-	})
+static func _queue_vein_raid(observer: String, target: String, move: Dictionary, big: bool = false) -> void:
+	var entry := { "attackerId": observer, "targetId": target, "veinId": move["veinId"], "siteId": move["siteId"] }
+	if big:
+		entry["bigRaid"] = true
+	GameState.state["factionEscalation"]["queuedRaids"].append(entry)
 	if target == Shares.PLAYER:
 		NetworkHandler.warn_of_raid(observer, move["siteId"])
 
@@ -1639,16 +1644,17 @@ static func _planned_move(observer: String, target: String, day: int) -> Diction
 
 
 # ── War plans ───────────────────────────────────────────────────────────
-# R§3.1 "War plans": factionWar.plans { warKey: { lastRaidDay (-1 = none) } },
-# one per live war. At war with the player a faction raids their veins every
-# warDoctrine.raidCadenceDays (factions.json), paying moveCosts.veinRaid.
+# R§3.1 "War plans": factionWar.plans { warKey: { lastRaidDay, lastBigRaidDay
+# (-1 = none) } }, one per live war. At war with the player a faction raids
+# their veins every warDoctrine.raidCadenceDays (factions.json), and every
+# raidDayIntervalDays hits several at once, paying moveCosts.veinRaid a vein.
 
 static func war_doctrine(faction_id: String) -> Dictionary:
 	return GameData.FACTIONS[faction_id]["warDoctrine"]
 
 
 static func new_war_plan() -> Dictionary:
-	return { "lastRaidDay": -1 }
+	return { "lastRaidDay": -1, "lastBigRaidDay": -1 }
 
 
 static func war_plan(party_a: String, party_b: String) -> Dictionary:
@@ -1659,17 +1665,60 @@ static func _apply_war_raids() -> void:
 	var day: int = GameState.state["world"]["day"]
 	for war in wars_of(Shares.PLAYER):
 		var faction_id := war_enemy(war, Shares.PLAYER)
+		if _big_raid_due(war, faction_id, day):
+			var moves := _big_raid_moves(faction_id)
+			if not moves.is_empty():
+				_commit_war_raids(faction_id, moves, day, true)
+				continue
 		if _war_raid_due_day(faction_id, day) > day:
 			continue
 		var move := _war_raid_candidate(faction_id)
-		if move.is_empty():
-			continue
-		var key := war_key(faction_id, Shares.PLAYER)
-		if not _war()["plans"].has(key):
-			_war()["plans"][key] = new_war_plan()
-		_war()["plans"][key]["lastRaidDay"] = day
+		if not move.is_empty():
+			_commit_war_raids(faction_id, [move], day, false)
+
+
+static func _commit_war_raids(faction_id: String, moves: Array, day: int, big: bool) -> void:
+	var key := war_key(faction_id, Shares.PLAYER)
+	if not _war()["plans"].has(key):
+		_war()["plans"][key] = new_war_plan()
+	_war()["plans"][key]["lastRaidDay"] = day
+	if big:
+		_war()["plans"][key]["lastBigRaidDay"] = day
+	for move in moves:
 		GameState.state["factions"][faction_id]["resources"] -= int(move["cost"])
-		_queue_vein_raid(faction_id, Shares.PLAYER, move)
+		_queue_vein_raid(faction_id, Shares.PLAYER, move, big)
+
+
+# Counted from the last big raid day, or from the war's start before the first.
+static func _big_raid_due(war: Dictionary, faction_id: String, day: int) -> bool:
+	var last := int(war_plan(faction_id, Shares.PLAYER).get("lastBigRaidDay", -1))
+	var from: int = int(war["startDay"]) if last < 0 else last
+	return day >= from + int(war_doctrine(faction_id)["raidDayIntervalDays"])
+
+
+# One raid per raidable player vein the faction can pay for, most damaging
+# first. [] (the big day waits) if that is fewer than raidsPerRaidDay and
+# some vein would be left out for want of cash.
+static func _big_raid_moves(faction_id: String) -> Array:
+	if _war_raids_blocked(faction_id):
+		return []
+	var options := _scored_raid_options(faction_id, Shares.PLAYER)
+	var cost := _move_cost(MOVE_VEIN_RAID)
+	var count := options.size()
+	if cost > 0:
+		count = mini(count, floori(float(GameState.state["factions"][faction_id]["resources"]) / cost))
+	if count < mini(options.size(), int(war_doctrine(faction_id)["raidsPerRaidDay"])):
+		return []
+	options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _raid_damage(faction_id, a) > _raid_damage(faction_id, b))
+	var moves := []
+	for option in options.slice(0, count):
+		moves.append({ "move": MOVE_VEIN_RAID, "cost": cost, "veinId": option["vein"]["id"], "siteId": option["siteId"] })
+	return moves
+
+
+static func _war_raids_blocked(faction_id: String) -> bool:
+	return moves_blocked(faction_id, Shares.PLAYER) or Perks.racket_blocks(faction_id, Shares.PLAYER, MOVE_VEIN_RAID)
 
 
 # The first day from `from_day` on which the faction's cadence allows a raid.
@@ -1682,7 +1731,7 @@ static func _war_raid_due_day(faction_id: String, from_day: int) -> int:
 
 # The vein raid the faction can make on the player now, or {}.
 static func _war_raid_candidate(faction_id: String) -> Dictionary:
-	if moves_blocked(faction_id, Shares.PLAYER) or Perks.racket_blocks(faction_id, Shares.PLAYER, MOVE_VEIN_RAID):
+	if _war_raids_blocked(faction_id):
 		return {}
 	var move := _vein_raid_candidate(faction_id, Shares.PLAYER)
 	if move.is_empty() or int(move["cost"]) > int(GameState.state["factions"][faction_id]["resources"]):

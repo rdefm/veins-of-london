@@ -52,6 +52,7 @@ static func _base_rows() -> Array[Dictionary]:
 			"district": GameData.DISTRICTS[vein["district"]]["name"],
 			"deadline": _deadline_label(),
 			"consequence": consequence,
+			"bigRaid": outcome.get("bigRaid", false),
 		})
 	return rows
 

@@ -1331,6 +1331,7 @@ func _restore_int_types(state: Dictionary) -> void:
 	_int_dict_values(war.get("lastHostile", {}))
 	for plan in war.get("plans", {}).values():
 		_int_key(plan, "lastRaidDay")
+		_int_key(plan, "lastBigRaidDay")
 	_int_key(war, "nagLevel")
 	for truce in war.get("truces", []):
 		for key in ["startDay", "endDay", "dailyBonus"]:

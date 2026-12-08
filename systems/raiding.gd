@@ -589,6 +589,7 @@ static func queued_raid_attempts() -> Array:
 			"siteId": vein["siteId"],
 			"move": entry.get("move", FactionAI.MOVE_VEIN_RAID),
 			"jointBonus": joint,
+			"bigRaid": entry.get("bigRaid", false),
 		})
 	return attempts
 
@@ -889,7 +890,11 @@ static func _expire_pending_defend_raids() -> void:
 	var world: Dictionary = GameState.state["world"]
 	var pending: Array = world["pendingDefendRaids"]
 	world["pendingDefendRaids"] = []
-	for outcome in pending:
+	_resolve_unattended(pending)
+
+
+static func _resolve_unattended(outcomes: Array) -> void:
+	for outcome in outcomes:
 		FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
 		if _guards_repel_defend_raid(outcome):
 			continue
@@ -1030,6 +1035,7 @@ static func leave_undefended(vein_id: String, notification_id: String) -> bool:
 # win notification). A loss reuses resolve_raid_outcome() so the transfer
 # and its Notify text match every other whole-vein-loss path in this file.
 # Either way the attacker is billed only the kit items its raiders used.
+# Defending a big raid day alarm spends a time block (R§3.1 "War plans").
 static func resolve_defend_outcome(won: bool, raider_items_used: Dictionary = {}) -> void:
 	var outcome: Variant = GameState.state["world"]["activeDefendRaid"]
 	GameState.state["world"]["activeDefendRaid"] = null
@@ -1044,6 +1050,19 @@ static func resolve_defend_outcome(won: bool, raider_items_used: Dictionary = {}
 		Collective.award_a2_defend_win()
 	Objectives.refresh()
 	Collective.maybe_trigger_a2_checkpoint()
-	if won or outcome == null:
+	if outcome == null:
 		return
-	resolve_raid_outcome(outcome)
+	if not won:
+		resolve_raid_outcome(outcome)
+	if outcome.get("bigRaid", false):
+		_resolve_other_big_raids()
+		TimeSystem.advance_time_block()
+
+
+# Big raid day alarms are simultaneous: the ones not defended resolve in the
+# block the player spends on the one that was.
+static func _resolve_other_big_raids() -> void:
+	var world: Dictionary = GameState.state["world"]
+	var others: Array = world["pendingDefendRaids"].filter(func(o: Dictionary) -> bool: return o.get("bigRaid", false))
+	world["pendingDefendRaids"] = world["pendingDefendRaids"].filter(func(o: Dictionary) -> bool: return not o.get("bigRaid", false))
+	_resolve_unattended(others)

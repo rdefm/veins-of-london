@@ -29,6 +29,8 @@ func _build_alarm_row(row: Dictionary) -> Control:
 	c["content"].add_child(UI.label("Deadline: %s" % row["deadline"]))
 	c["content"].add_child(UI.muted_label(row["consequence"]))
 	c["content"].add_child(UI.label(row["responders"]))
+	if row.get("bigRaid", false):
+		c["content"].add_child(UI.muted_label("Raid day. Defending takes a time block; the other raids go ahead without you."))
 	var actions := UI.hbox()
 	actions.add_child(UI.button("Go and defend", func():
 		if not RaidAlarmsSystem.defend(row["id"]):
