@@ -48,6 +48,7 @@
       "healingSalve": 3
     },
     "raidKits": { "attack": { "healingBurst": 1 }, "defend": { "healingBurst": 1 } },
+    "warTargets": { "healingBurst": 6 },
     "speaker": "nadia",
     "keyMembers": [
       {"id": "nadia", "contactId": "nadia", "seat": "speaker", "outlook": "hawk", "want": "collective", "aggressionMult": 1.3, "relationBaseline": -10, "startStanding": 50, "name": "Nadia", "role": "The Collective · Hackney", "unlock": "quest", "giftPrefs": ["timePearl", "enhancementPowder"], "intro": ""},
@@ -125,6 +126,7 @@
       "navvysDraught": 2
     },
     "raidKits": { "attack": { "blast": 2, "healingBurst": 1, "stutter": 1, "invisibility": 1 }, "defend": { "shield": 2, "healingBurst": 1, "stutter": 1, "invisibility": 1 } },
+    "warTargets": { "blast": 10, "shield": 10, "healingBurst": 8, "stutter": 6, "invisibility": 6 },
     "speaker": "lusk",
     "keyMembers": [
       {"id": "lusk", "contactId": "lusk", "seat": "speaker", "outlook": "hawk", "want": "firm_ascendancy", "aggressionMult": 1.3, "relationBaseline": -10, "startStanding": 50, "name": "Lusk", "role": "The Firm · Bermondsey", "unlock": "firstMessage", "giftPrefs": ["rejuvenation", "prophetsBreath"], "intro": "\"Lusk. I look after the Firm's interests south of the river. Some of those interests appear to be yours now. We'll keep this civil for as long as it stays that way.\""},
@@ -206,6 +208,7 @@
       "borrowedTime": 1
     },
     "raidKits": { "attack": { "stutter": 1, "invisibility": 1 }, "defend": { "stutter": 1, "invisibility": 1 } },
+    "warTargets": { "stutter": 6, "invisibility": 6 },
     "speaker": "ingram",
     "keyMembers": [
       {"id": "ingram", "contactId": "ingram", "seat": "speaker", "outlook": "hawk", "want": "guild_audit", "aggressionMult": 1.3, "relationBaseline": -10, "startStanding": 50, "name": "Ingram", "role": "The Guild · Assay Warden", "unlock": "firstMessage", "giftPrefs": ["failsafe", "panic"], "intro": "\"Dr Ingram, Assay Warden to the Guild of Applied Alchemists. Your name has come before the Court twice this month. Once would have been sufficient.\""},
@@ -283,6 +286,7 @@
       "dejaVu": 2
     },
     "raidKits": { "attack": { "panic": 1 }, "defend": {} },
+    "warTargets": { "panic": 6 },
     "speaker": "handler",
     "keyMembers": [
       {"id": "handler", "contactId": "handler", "seat": "speaker", "outlook": "dove", "want": "network_quiet_trade", "aggressionMult": 0.7, "relationBaseline": 10, "startStanding": 50, "name": "Handler", "role": "The Network · Clerkenwell", "unlock": "quest", "giftPrefs": ["prophetsBreath", "beALady"], "intro": ""},
@@ -360,6 +364,7 @@
       "introduction": 2
     },
     "raidKits": { "attack": {}, "defend": { "failsafe": 1 } },
+    "warTargets": { "failsafe": 6 },
     "speaker": "fairweather",
     "keyMembers": [
       {"id": "fairweather", "contactId": "fairweather", "seat": "speaker", "outlook": "dove", "want": "conclave_discretion", "aggressionMult": 0.7, "relationBaseline": 10, "startStanding": 50, "name": "Fairweather", "role": "The Conclave · Westminster", "unlock": "firstMessage", "giftPrefs": ["timePearl", "wormhole"], "intro": "\"Good afternoon. Fairweather, on behalf of the Conclave. There is nothing you need to do. We simply prefer people to know whom to call.\""},

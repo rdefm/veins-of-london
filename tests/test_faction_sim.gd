@@ -314,6 +314,91 @@ func run() -> void:
 		assert_true(FactionSim.item_held("guild", "timePearl") <= 2, "no more items than attempts")
 	)
 
+	# ── Wartime stockpiling ──
+	run_case("at_war_a_faction_crafts_to_its_war_target_and_reverts_at_peace", func():
+		GameState.reset()
+		var peace := FactionSim.craft_target("firm", "blast")
+		var target: int = GameData.FACTIONS["firm"]["warTargets"]["blast"]
+		var data: Dictionary = GameData.FACTIONS["firm"]
+		var authored: Dictionary = data["craftTargets"]["blast"].duplicate()
+		data["craftTargets"]["blast"] = { "kitUse": 0, "sellQuota": 0 }
+		var low := FactionSim.craft_target("firm", "blast")
+		_start_test_war("firm", "guild")
+		assert_eq(FactionSim.craft_target("firm", "blast"), maxi(low, target), "war raises the craft target")
+		data["craftTargets"]["blast"] = authored
+		GameState.state["factionWar"]["wars"].clear()
+		assert_eq(FactionSim.craft_target("firm", "blast"), peace, "peace reverts it")
+	)
+
+	run_case("at_war_kit_items_are_held_back_from_sale_and_sell_at_peace", func():
+		GameState.reset()
+		var target: int = GameData.FACTIONS["firm"]["warTargets"]["blast"]
+		_set_item("firm", "blast", target)
+		_set_quote("consumable", "blast", Market.base_price("consumable", "blast"))
+		_start_test_war("player", "firm")
+		assert_eq(FactionSim.for_sale("firm", "consumable", "blast"), 0, "nothing under the target on the shelf")
+		FactionSim.trade()
+		assert_eq(FactionSim.item_held("firm", "blast"), target, "trade keeps the target")
+		GameState.state["factionWar"]["wars"].clear()
+		FactionSim.trade()
+		assert_true(FactionSim.item_held("firm", "blast") < target, "surplus sells at peace")
+	)
+
+	run_case("at_war_a_faction_buys_kit_items_it_cannot_craft_down_to_zero_cash", func():
+		GameState.reset()
+		_set_item("guild", "stutter", 0)
+		_set_quote("consumable", "stutter", Market.base_price("consumable", "stutter"))
+		GameState.state["market"]["goods"]["consumable"]["stutter"]["tiers"] = { "1": 100 }
+		_start_test_war("guild", "firm")
+		var price: int = Market.quote("consumable", "stutter")
+		GameState.state["factions"]["guild"]["resources"] = 100000
+		FactionSim._buy_shortfall("guild", "consumable", "stutter")
+		assert_eq(FactionSim.item_held("guild", "stutter"), int(GameData.FACTIONS["guild"]["warTargets"]["stutter"]), "buys up to the target")
+		_set_item("guild", "stutter", 0)
+		GameState.state["factions"]["guild"]["resources"] = price * 2
+		FactionSim._buy_shortfall("guild", "consumable", "stutter")
+		assert_true(FactionSim.item_held("guild", "stutter") > 0, "spends what it has")
+		assert_true(int(GameState.state["factions"]["guild"]["resources"]) >= 0, "never into debt")
+	)
+
+	run_case("at_war_a_crafted_kit_item_is_not_bought_up_to_the_war_target", func():
+		GameState.reset()
+		_start_test_war("firm", "guild")
+		var peace_keep := FactionSim._peace_reserve("firm", "blast")
+		_set_item("firm", "blast", peace_keep)
+		_set_quote("consumable", "blast", Market.base_price("consumable", "blast"))
+		GameState.state["market"]["goods"]["consumable"]["blast"]["tiers"] = { "1": 100 }
+		FactionSim._buy_shortfall("firm", "consumable", "blast")
+		assert_eq(FactionSim.item_held("firm", "blast"), peace_keep, "the rest is crafted")
+	)
+
+	run_case("at_war_craft_attempts_run_up_to_the_war_target", func():
+		GameState.reset()
+		_stock_at_targets("conclave")
+		var data: Dictionary = GameData.FACTIONS["conclave"]
+		var authored: Dictionary = data["craftTargets"]["failsafe"].duplicate()
+		data["craftTargets"]["failsafe"] = { "kitUse": 0, "sellQuota": 0 }
+		_set_item("conclave", "failsafe", FactionSim.craft_target("conclave", "failsafe"))
+		for ore_type in GameData.ORE_TYPES:
+			_set_ore("conclave", ore_type, 1000)
+		var cost: Dictionary = Crafting.calc_cost_shared("failsafe", int(data["craftSkill"]))
+		var ore_type: String = cost.keys()[0]
+		FactionSim._craft_toward_target("conclave", "failsafe")
+		var peace_ore := FactionSim.ore_held("conclave", ore_type)
+		_start_test_war("conclave", "network")
+		FactionSim._craft_toward_target("conclave", "failsafe")
+		data["craftTargets"]["failsafe"] = authored
+		assert_true(FactionSim.ore_held("conclave", ore_type) < peace_ore, "war spends ore on attempts peace did not")
+	)
+
+	run_case("at_war_the_stabiliser_does_not_sell_below_the_war_target", func():
+		GameState.reset()
+		var target: int = GameData.FACTIONS["conclave"]["warTargets"]["failsafe"]
+		_set_item("conclave", "failsafe", target + 2)
+		_start_test_war("conclave", "network")
+		assert_eq(FactionSim.stabilise_sell("conclave", "consumable", "failsafe", 99, 1.0), 2, "only the surplus")
+	)
+
 	# ── Opportunistic outside crafting ──
 	run_case("outside_craft_buys_ore_and_crafts_an_eligible_good", func():
 		_prime_outside_craft()
@@ -999,6 +1084,10 @@ static func _costs_subset(a: Dictionary, b: Dictionary) -> bool:
 		if int(b.get(ore_type, 0)) < int(a[ore_type]):
 			return false
 	return true
+
+
+static func _start_test_war(party_a: String, party_b: String) -> void:
+	FactionAI.enter_war(party_a, party_b)
 
 
 static func _set_ore(faction_id: String, ore_type: String, qty: int) -> void:

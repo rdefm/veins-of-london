@@ -56,14 +56,26 @@ static func item_reserved(faction_id: String, recipe_key: String) -> int:
 
 
 # What a faction will sell: all its ore, but only its unreserved items, and
-# nothing it is withholding (FactionAI escalation) or holding in the Conclave
+# nothing under its war target (war_target), nothing it is withholding
+# (FactionAI escalation) or holding in the Conclave
 # stabiliser stockpile (FactionAI.stockpile_held) or a Conclave position
 # (FactionAI.position_held).
 static func for_sale(faction_id: String, kind: String, item_type: String) -> int:
 	if FactionAI.is_withholding(faction_id, kind, item_type):
 		return 0
 	var free: int = ore_held(faction_id, item_type) if kind == "ore" else item_held(faction_id, item_type) - item_reserved(faction_id, item_type)
-	return maxi(0, free - FactionAI.stockpile_held(faction_id, kind, item_type) - FactionAI.position_held(faction_id, kind, item_type))
+	free -= FactionAI.stockpile_held(faction_id, kind, item_type) + FactionAI.position_held(faction_id, kind, item_type)
+	if kind != "ore":
+		free = mini(free, item_held(faction_id, item_type) - war_target(faction_id, item_type))
+	return maxi(0, free)
+
+
+# The holding of a raid-kit item a faction at war keeps up (factions.json
+# `warTargets`, R§1.8); 0 at peace.
+static func war_target(faction_id: String, recipe_key: String) -> int:
+	if FactionAI.wars_of(faction_id).is_empty():
+		return 0
+	return int(GameData.FACTIONS[faction_id].get("warTargets", {}).get(recipe_key, 0))
 
 
 static func add_ore(faction_id: String, ore_type: String, qty: int) -> void:
@@ -340,7 +352,7 @@ static func raid_harvest(raider_id: String, vein: Dictionary) -> int:
 
 # ── Crafting toward target (spec §Crafting) ───────────────────────────────
 # Target holding per crafted item = weekly `consumes` + craftTargets kitUse
-# + sellQuota. Rollover step: each faction walks its `crafts` in data order
+# + sellQuota, raised to war_target while at war. Rollover step: each faction walks its `crafts` in data order
 # and makes up to (target − held) attempts per item, stopping when its ore
 # can't cover calc_cost at craftSkill. Every attempt spends its ore; a
 # success (faction_craft_chance at craftSkill) files one item at tier
@@ -353,7 +365,7 @@ static func craft_target(faction_id: String, recipe_key: String) -> int:
 		target += root_feed_want(faction_id)
 	else:
 		target += boost_want(faction_id, recipe_key)
-	return target + FactionAI.war_prep_stock(faction_id, recipe_key)
+	return maxi(target, war_target(faction_id, recipe_key)) + FactionAI.war_prep_stock(faction_id, recipe_key)
 
 
 static func craft() -> void:
@@ -713,8 +725,14 @@ static func ore_reserve(faction_id: String, ore_type: String) -> int:
 
 # Items kept back: a week's `consumes` plus expected kit use -- craftTargets
 # kitUse for a crafted item, else one attack plus one defend kit. The sell
-# quota is not reserved: it is what crafting makes to sell.
+# quota is not reserved: it is what crafting makes to sell. At war the keep is
+# at least war_target.
 static func item_reserve(faction_id: String, recipe_key: String) -> int:
+	var keep := maxi(_peace_reserve(faction_id, recipe_key), war_target(faction_id, recipe_key))
+	return keep + FactionAI.war_prep_stock(faction_id, recipe_key)
+
+
+static func _peace_reserve(faction_id: String, recipe_key: String) -> int:
 	var data: Dictionary = GameData.FACTIONS[faction_id]
 	var kit_use: int
 	if data.get("craftTargets", {}).has(recipe_key):
@@ -726,7 +744,7 @@ static func item_reserve(faction_id: String, recipe_key: String) -> int:
 		kit_use += root_feed_want(faction_id)
 	else:
 		kit_use += boost_want(faction_id, recipe_key)
-	return int(data.get("consumes", {}).get(recipe_key, 0)) + kit_use + FactionAI.war_prep_stock(faction_id, recipe_key)
+	return int(data.get("consumes", {}).get(recipe_key, 0)) + kit_use
 
 
 # The craft/consume reserve plus today's smart-reserve boost; while the
@@ -831,7 +849,11 @@ static func _buy_shortfall(faction_id: String, kind: String, good_type: String) 
 		return
 	var cash_before: int = GameState.state["factions"][faction_id]["resources"]
 	var held_before := held(faction_id, kind, good_type)
-	_buy(faction_id, kind, good_type, reserve(faction_id, kind, good_type) - held_before)
+	var want := reserve(faction_id, kind, good_type)
+	# The war target of an item it crafts is met at the bench, not bought.
+	if kind != "ore" and GameData.FACTIONS[faction_id].get("crafts", []).has(good_type):
+		want -= maxi(0, war_target(faction_id, good_type) - _peace_reserve(faction_id, good_type))
+	_buy(faction_id, kind, good_type, want - held_before)
 	var bought := held(faction_id, kind, good_type) - held_before
 	var prep := FactionAI.war_prep_stock(faction_id, good_type) if kind != "ore" else 0
 	if bought > 0 and prep > 0:
@@ -916,7 +938,8 @@ static func deny(faction_id: String, kind: String, good_type: String, qty: int) 
 static func stabilise_sell(faction_id: String, kind: String, good_type: String, qty: int, price_mult: float) -> int:
 	if FactionAI.is_withholding(faction_id, kind, good_type):
 		return 0
-	var sold: int = mini(qty, held(faction_id, kind, good_type))
+	var floor_held: int = 0 if kind == "ore" else war_target(faction_id, good_type)
+	var sold: int = mini(qty, held(faction_id, kind, good_type) - floor_held)
 	if sold <= 0:
 		return 0
 	_sell_below(faction_id, "stabiliseSell", kind, good_type, sold, price_mult)
