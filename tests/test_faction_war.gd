@@ -635,3 +635,34 @@ func run() -> void:
 		assert_eq(raids.size(), 1)
 		assert_eq(int(raids[0]["day"]), 1 + int(FactionAI.war_doctrine("guild")["raidCadenceDays"]))
 	)
+
+	run_case("a_won_war_raid_claims_or_loots_by_the_attackers_doctrine", func():
+		var claims := {}
+		for faction_id in GameData.FACTIONS.keys():
+			_fresh()
+			# Relation 0: above every conquerThreshold, which war raids ignore.
+			var vein := Fixtures.seed_vein("pv_claim", 50)
+			vein["hospitability"] = { "tier": "saturated" }
+			claims[faction_id] = 0
+			for i in 400:
+				var outcome := Raiding.roll_raid_odds({ "attackerId": faction_id, "veinId": "pv_claim", "warRaid": true, "jointBonus": 1.0 })
+				assert_true(outcome["success"])
+				if outcome["outcomeType"] == "claim":
+					claims[faction_id] += 1
+		assert_eq(claims["guild"], 0)
+		assert_eq(claims["network"], 0)
+		assert_true(claims["firm"] > 0 and claims["firm"] < 80, "Firm claims rarely")
+		assert_true(claims["conclave"] > 250, "Conclave at terroir odds")
+		assert_true(claims["collective"] > 250, "Collective at terroir odds")
+	)
+
+	run_case("the_firm_goes_back_to_a_vein_it_looted_and_the_guild_does_not", func():
+		for faction_id in ["firm", "guild"]:
+			_raid_war(faction_id, 0)
+			Fixtures.seed_vein("pv_poor", 10)
+			Fixtures.seed_vein("pv_fat", 90)
+			assert_eq(FactionAI._war_raid_candidate(faction_id)["veinId"], "pv_fat")
+			Raiding.resolve_raid_outcome({ "attackerId": faction_id, "veinId": "pv_poor", "siteId": "site_pv_poor", "success": true, "outcomeType": "loot", "warRaid": true })
+			var expected := "pv_poor" if faction_id == "firm" else "pv_fat"
+			assert_eq(FactionAI._war_raid_candidate(faction_id)["veinId"], expected, faction_id)
+	)

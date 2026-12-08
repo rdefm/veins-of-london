@@ -101,7 +101,7 @@
     "primaryOre": "physics",
     "secondaryOre": "life",
     "aggressionPersonality": 1.69,
-    "warDoctrine": { "raidCadenceDays": 1, "raidDayIntervalDays": 5, "raidsPerRaidDay": 3, "squad": { "size": 3, "levelOffset": 1 }, "claimPolicy": { "policy": "loot", "chance": 0.1 }, "prepDays": 0, "ambushChance": 0.3, "hqRaidAfterRaids": 0 },
+    "warDoctrine": { "raidCadenceDays": 1, "raidDayIntervalDays": 5, "raidsPerRaidDay": 3, "squad": { "size": 3, "levelOffset": 1 }, "claimPolicy": { "policy": "loot", "chance": 0.1, "retargetLooted": true }, "prepDays": 0, "ambushChance": 0.3, "hqRaidAfterRaids": 0 },
     "weariness": { "acceptPeace": 60, "offerPeace": 85 },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [

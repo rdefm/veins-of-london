@@ -637,10 +637,9 @@ static func claim_chance(vein: Dictionary) -> float:
 # claim_chance()). Pure computation -- mutation and the Notify push are
 # resolve_raid_outcome()'s job. A vanished target vein reads as chance 0
 # rather than indexing a null vein (same defensive shape as
-# Factions.rivalry_success_chance()). claim_chance() only rolls when the
-# attacker's relation clears its own conquerThreshold
-# (_faction_may_conquer()); below that a successful raid is capped at
-# "loot" regardless of claim_chance()'s odds. A shortfall steal is always
+# Factions.rivalry_success_chance()). A war raid claims by the attacker's
+# doctrine (R§3.12 "War claim policy"); any other only below its
+# conquerThreshold (_faction_may_conquer()). A shortfall steal is always
 # "loot".
 static func roll_raid_odds(attempt: Dictionary) -> Dictionary:
 	var outcome: Dictionary = attempt.duplicate()
@@ -650,9 +649,20 @@ static func roll_raid_odds(attempt: Dictionary) -> Dictionary:
 		return outcome
 	outcome["success"] = Rng.chance(clampf(raid_success_chance(attempt["attackerId"], vein) + float(attempt.get("jointBonus", 0.0)), 0.0, 1.0))
 	if outcome["success"]:
-		var may_conquer: bool = _faction_may_conquer(attempt["attackerId"]) and attempt.get("move", FactionAI.MOVE_VEIN_RAID) != FactionAI.MOVE_SHORTFALL_STEAL
-		outcome["outcomeType"] = "claim" if (may_conquer and Rng.chance(claim_chance(vein))) else "loot"
+		outcome["outcomeType"] = "claim" if _rolls_claim(attempt, vein) else "loot"
 	return outcome
+
+
+static func _rolls_claim(attempt: Dictionary, vein: Dictionary) -> bool:
+	if attempt.get("move", FactionAI.MOVE_VEIN_RAID) == FactionAI.MOVE_SHORTFALL_STEAL:
+		return false
+	var attacker_id: String = attempt["attackerId"]
+	if attempt.get("warRaid", false):
+		if not Rng.chance(float(FactionAI.war_doctrine(attacker_id)["claimPolicy"]["chance"])):
+			return false
+	elif not _faction_may_conquer(attacker_id):
+		return false
+	return Rng.chance(claim_chance(vein))
 
 
 # Applies one already-rolled outcome. A failed attempt is a no-op (no
@@ -696,6 +706,8 @@ static func resolve_raid_outcome(outcome: Dictionary, missed_defend: bool = fals
 	Grudges.record(outcome["attackerId"], vein["district"], "" if is_loot else String(outcome["siteId"]))
 
 	if is_loot:
+		if outcome.get("warRaid", false):
+			FactionAI.note_war_loot(outcome["attackerId"], String(outcome["veinId"]))
 		_apply_raid_loot(vein, outcome["attackerId"], faction_name, district_name, missed_defend)
 		return
 

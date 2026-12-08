@@ -1048,9 +1048,11 @@ static func poach_lapsed(offer: Dictionary) -> void:
 # The target vein with the highest success chance × Factions.vein_value(),
 # as the observer's intel sees them (Intel.score_raid_options), × raidBias
 # on veins of the observer's primary/secondary ore.
-static func _vein_raid_candidate(observer: String, target: String) -> Dictionary:
+static func _vein_raid_candidate(observer: String, target: String, only_veins: Variant = null) -> Dictionary:
 	var best := {}
 	for option in _scored_raid_options(observer, target):
+		if only_veins != null and not only_veins.has(option["vein"]["id"]):
+			continue
 		var damage := _raid_damage(observer, option)
 		if best.is_empty() or damage > float(best["damage"]):
 			best = { "move": MOVE_VEIN_RAID, "damage": damage, "cost": _move_cost(MOVE_VEIN_RAID), "veinId": option["vein"]["id"], "siteId": option["siteId"] }
@@ -1647,7 +1649,7 @@ static func _planned_move(observer: String, target: String, day: int) -> Diction
 
 # ── War plans ───────────────────────────────────────────────────────────
 # R§3.1 "War plans": factionWar.plans { warKey: { lastRaidDay, lastBigRaidDay
-# (-1 = none) } }, one per live war. At war with the player a faction raids
+# (-1 = none), lootedVeins? [veinId] } }, one per live war. At war with the player a faction raids
 # their veins every warDoctrine.raidCadenceDays (factions.json), and every
 # raidDayIntervalDays hits several at once, paying moveCosts.veinRaid a vein.
 
@@ -1661,6 +1663,18 @@ static func new_war_plan() -> Dictionary:
 
 static func war_plan(party_a: String, party_b: String) -> Dictionary:
 	return _war()["plans"].get(war_key(party_a, party_b), {})
+
+
+# A vein a war raid looted; a claimPolicy.retargetLooted faction goes back
+# to it (_war_raid_candidate).
+static func note_war_loot(faction_id: String, vein_id: String) -> void:
+	var plan := war_plan(faction_id, Shares.PLAYER)
+	if plan.is_empty():
+		return
+	var looted: Array = plan.get("lootedVeins", [])
+	if not looted.has(vein_id):
+		looted.append(vein_id)
+	plan["lootedVeins"] = looted
 
 
 static func _apply_war_raids() -> void:
@@ -1735,7 +1749,12 @@ static func _war_raid_due_day(faction_id: String, from_day: int) -> int:
 static func _war_raid_candidate(faction_id: String) -> Dictionary:
 	if _war_raids_blocked(faction_id):
 		return {}
-	var move := _vein_raid_candidate(faction_id, Shares.PLAYER)
+	var move := {}
+	if war_doctrine(faction_id)["claimPolicy"].get("retargetLooted", false):
+		var looted: Array = war_plan(faction_id, Shares.PLAYER).get("lootedVeins", [])
+		move = _vein_raid_candidate(faction_id, Shares.PLAYER, looted)
+	if move.is_empty():
+		move = _vein_raid_candidate(faction_id, Shares.PLAYER)
 	if move.is_empty() or int(move["cost"]) > int(GameState.state["factions"][faction_id]["resources"]):
 		return {}
 	return move
