@@ -31,6 +31,9 @@ func _build_alarm_row(row: Dictionary) -> Control:
 	c["content"].add_child(UI.label(row["responders"]))
 	if row.get("bigRaid", false):
 		c["content"].add_child(UI.muted_label("Raid day. Defending takes a time block; the other raids go ahead without you."))
+	if row.get("ambushWarning", false):
+		# PROSE-REVIEW: planned-ambush warning.
+		c["content"].add_child(UI.label("Prophet's Breath: there's an ambush waiting. You know the way round."))
 	var actions := UI.hbox()
 	actions.add_child(UI.button("Go and defend", func():
 		if not RaidAlarmsSystem.defend(row["id"]):

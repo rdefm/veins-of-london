@@ -53,6 +53,7 @@ static func _base_rows() -> Array[Dictionary]:
 			"deadline": _deadline_label(),
 			"consequence": consequence,
 			"bigRaid": outcome.get("bigRaid", false),
+			"ambushWarning": outcome.get("ambush", false) and ActiveEffects.prophets_breath_active(),
 		})
 	return rows
 

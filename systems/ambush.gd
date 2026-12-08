@@ -7,6 +7,9 @@ extends RefCounted
 # CombatPrep.request(KIND_FACTION_AMBUSH). The roll is a keyed stable value, so
 # it never draws from the global Rng stream (DistrictDeck's roll order is
 # untouched) and a district with no hostile faction costs nothing.
+#
+# A planned ambush is the war version: plans_ambush() marks a war raid, and
+# defending it fights the squad first (Raiding.prepare_defend), no event.
 
 
 static func _cfg() -> Dictionary:
@@ -20,6 +23,16 @@ static func _unit(district_id: String, salt: String, block: int = -1) -> float:
 	if block < 0:
 		block = int(world["timeBlock"])
 	return Rng.stable_unit("ambush|%d|%d|%d|%s|%s" % [int(world["rollSeed"]), int(world["day"]), block, district_id, salt])
+
+
+# Whether a war raid on vein_id carries a planned ambush: only a faction with
+# warDoctrine.ambushChance, always on its big raid day, else a keyed roll.
+static func plans_ambush(faction_id: String, vein_id: String, big: bool) -> bool:
+	var chance := float(FactionAI.war_doctrine(faction_id)["ambushChance"])
+	if chance <= 0.0:
+		return false
+	var world: Dictionary = GameState.state["world"]
+	return big or Rng.stable_unit("warambush|%d|%d|%s|%s" % [int(world["rollSeed"]), int(world["day"]), faction_id, vein_id]) < chance
 
 
 # Rolls the district's ambush chance. True when it hit and the intro event
@@ -87,12 +100,14 @@ static func _pick_faction(chances: Dictionary, unit: float) -> String:
 
 # Settles a finished ambush fight. A win costs the faction's goodwill
 # (winRelationHit) and answers any grudge it held; a loss hands it a grudge
-# in the district the player was acting in.
-static func resolve(faction_id: String, won: bool) -> void:
+# in `district` ("" = the district the player was acting in).
+static func resolve(faction_id: String, won: bool, district: String = "") -> void:
 	if not GameState.state["factions"].has(faction_id):
 		return
 	if won:
 		Factions.adjust_player_relation(faction_id, -int(_cfg()["winRelationHit"]))
 		Grudges.answer(faction_id)
 	else:
-		Grudges.record(faction_id, str(GameState.state["world"].get("currentDistrict", "")))
+		if district == "":
+			district = str(GameState.state["world"].get("currentDistrict", ""))
+		Grudges.record(faction_id, district)

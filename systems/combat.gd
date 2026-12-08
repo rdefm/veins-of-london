@@ -479,8 +479,10 @@ static func start_event_fight(groups: Array, win_card: int, lose_card: int, ally
 # Faction-ambush intro event's fight (Ambush): a weighted pick from the
 # faction's data/enemies.json factionSquads, built from raidGuards templates,
 # at the level of the faction's Turf tier in `district_id` (the ambush's;
-# "" = the current district).
-static func start_faction_ambush(faction_id: String, district_id: String = "") -> void:
+# "" = the current district). `raid` is the queued defence a planned ambush
+# stands in front of, { veinId, notificationId } ({} for a district ambush);
+# combat.ambushRaid adds its district.
+static func start_faction_ambush(faction_id: String, district_id: String = "", raid: Dictionary = {}) -> void:
 	if district_id == "":
 		district_id = GameState.state["world"]["currentDistrict"]
 	var level := enemy_level_for_ambush(district_id, faction_id)
@@ -489,6 +491,8 @@ static func start_faction_ambush(faction_id: String, district_id: String = "") -
 	var log_lines := ["%s squad closes in. This was planned." % GameData.FACTIONS[faction_id]["shortName"]]
 	_start_combat(CONTEXT_FACTION_AMBUSH, null, enemies, log_lines, "")
 	GameState.state["combat"]["ambushFactionId"] = faction_id
+	if not raid.is_empty():
+		GameState.state["combat"]["ambushRaid"] = raid.merged({ "district": district_id })
 
 
 # Called by combat_intro events via the start_home_raid_combat effect op.
@@ -1892,6 +1896,7 @@ static func exit_combat() -> Dictionary:
 	var raider_items_used: Dictionary = combat.get("raiderKit", {}).get("used", {})
 	var stockpile_faction_id: String = combat.get("stockpileFactionId", "")
 	var ambush_faction_id: String = combat.get("ambushFactionId", "")
+	var ambush_raid: Dictionary = combat.get("ambushRaid", {})
 	var script_resume := -1
 	if combat.get("eventFight") is Dictionary:
 		var route: Dictionary = combat["eventFight"]
@@ -1957,6 +1962,8 @@ static func exit_combat() -> Dictionary:
 	if context == CONTEXT_SCRIPTED or context == CONTEXT_EVENT_FIGHT:
 		return _exit_scripted(script_resume)
 	if context == CONTEXT_FACTION_AMBUSH:
+		if not ambush_raid.is_empty():
+			return _exit_planned_ambush(ambush_faction_id, ambush_raid, outcome == "win")
 		Ambush.resolve(ambush_faction_id, outcome == "win")
 		return _exit_event_mugging()
 	if context == CONTEXT_HOME_RAID:
@@ -2057,6 +2064,16 @@ static func _exit_defend_vein(outcome, raider_items_used: Dictionary) -> Diction
 	_route_phone_home()
 	Raiding.resolve_defend_outcome(outcome == "win", raider_items_used)
 	return { "nextScreen": GameState.state["currentScreen"] }
+
+
+# A planned ambush has no event to resume: a win lands on the alarms list.
+static func _exit_planned_ambush(faction_id: String, raid: Dictionary, won: bool) -> Dictionary:
+	_route_phone_home()
+	Ambush.resolve(faction_id, won, raid["district"])
+	Raiding.resolve_planned_ambush(raid, won)
+	if won:
+		RaidAlarms.open()
+	return { "nextScreen": "phone" }
 
 
 # A raid win opens the bag drawer over the phone home grid so the loot is

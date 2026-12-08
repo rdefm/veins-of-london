@@ -591,6 +591,7 @@ static func queued_raid_attempts() -> Array:
 			"jointBonus": joint,
 			"bigRaid": entry.get("bigRaid", false),
 			"warRaid": entry.get("warRaid", false),
+			"ambush": entry.get("ambush", false),
 		})
 	return attempts
 
@@ -962,12 +963,21 @@ static func maybe_prepare_defend(district_id: String) -> bool:
 	return false
 
 
-# The Defend buttons' entry: parks vein_id's queued raid in preparation.
+# The Defend buttons' entry: parks vein_id's queued raid in preparation. A
+# planned ambush (R§3.1d) parks its forced fight instead, unless Prophet's
+# Breath lets the player go round it.
 static func prepare_defend(vein_id: String) -> bool:
 	var i := _pending_defend_index(vein_id)
 	if i == -1 or Cultivating.find_vein(vein_id) == null:
 		return false
 	var outcome: Dictionary = GameState.state["world"]["pendingDefendRaids"][i]
+	if outcome.get("ambush", false) and not ActiveEffects.prophets_breath_active():
+		CombatPrep.request(CombatPrep.KIND_FACTION_AMBUSH, {
+			"factionId": outcome["attackerId"],
+			"district": Cultivating.find_vein(vein_id)["district"],
+			"raid": { "veinId": vein_id, "notificationId": str(outcome.get("notificationId", "")) },
+		})
+		return true
 	CombatPrep.request(CombatPrep.KIND_VEIN_DEFEND, { "veinId": vein_id, "attackerId": str(outcome.get("attackerId", "")) })
 	return true
 
@@ -1045,21 +1055,39 @@ static func _start_defend_combat(outcome: Dictionary, vein: Dictionary, ally_ids
 # then run the ordinary guard-repel/loss path. Removing it first makes
 # repeated, stale, or re-entrant confirms a harmless no-op.
 static func leave_undefended(vein_id: String, notification_id: String) -> bool:
+	var i := _pending_raid_index(vein_id, notification_id)
+	if i == -1:
+		return false
+	var pending: Array = GameState.state["world"]["pendingDefendRaids"]
+	var outcome: Dictionary = pending[i]
+	pending.remove_at(i)
+	FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
+	if not _guards_repel_defend_raid(outcome):
+		resolve_raid_outcome(outcome)
+	EventBus.mark_changed()
+	return true
+
+
+# Index of the one queued raid a warning identified, or -1.
+static func _pending_raid_index(vein_id: String, notification_id: String) -> int:
 	var pending: Array = GameState.state["world"]["pendingDefendRaids"]
 	for i in range(pending.size()):
-		var outcome: Dictionary = pending[i]
-		if outcome.get("veinId", "") != vein_id:
-			continue
-		if str(outcome.get("notificationId", "")) != notification_id:
-			continue
+		if pending[i].get("veinId", "") == vein_id and str(pending[i].get("notificationId", "")) == notification_id:
+			return i
+	return -1
 
-		pending.remove_at(i)
-		FactionSim.log_kit_burn(outcome["attackerId"], "attack", "raid")
-		if not _guards_repel_defend_raid(outcome):
-			resolve_raid_outcome(outcome)
-		EventBus.mark_changed()
-		return true
-	return false
+
+# A planned ambush fought on the way to `raid` ({ veinId, notificationId }). A
+# win leaves the raid queued with the ambush spent; a loss resolves it
+# undefended.
+static func resolve_planned_ambush(raid: Dictionary, won: bool) -> void:
+	if not won:
+		leave_undefended(raid["veinId"], raid["notificationId"])
+		return
+	var i := _pending_raid_index(raid["veinId"], raid["notificationId"])
+	if i != -1:
+		GameState.state["world"]["pendingDefendRaids"][i].erase("ambush")
+	EventBus.mark_changed()
 
 
 # Called by Combat.exit_combat()'s "defend_vein" branch. A win leaves the

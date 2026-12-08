@@ -1224,6 +1224,8 @@ static func _queue_vein_raid(observer: String, target: String, move: Dictionary,
 		entry["bigRaid"] = true
 	if war:
 		entry["warRaid"] = true
+		if Ambush.plans_ambush(observer, move["veinId"], big):
+			entry["ambush"] = true
 	GameState.state["factionEscalation"]["queuedRaids"].append(entry)
 	if target == Shares.PLAYER:
 		NetworkHandler.warn_of_raid(observer, move["siteId"])

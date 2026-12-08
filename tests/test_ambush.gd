@@ -1,5 +1,7 @@
 extends "res://tests/test_base.gd"
 
+const Fixtures := preload("res://tests/support/fixtures.gd")
+
 # Ambush squads: Turf.ambush_chance, the keyed roll, the intro event's combat
 # op, and win/loss settlement into relation and grudges.
 
@@ -45,6 +47,27 @@ static func _block_hits(seed: int, day: int, with_lens: bool, from_block: int = 
 		GameState.state["world"]["timeBlock"] = block
 		hits.append(Ambush.maybe_trigger("shoreditch"))
 	return hits
+
+
+# A fresh state with one alarm-pending Firm war raid on a player vein, marked
+# with a planned ambush.
+static func _planned() -> Dictionary:
+	_fresh(-60)
+	var vein: Dictionary = Fixtures.seed_vein("pv_ambush", 50)
+	var outcome := {
+		"attackerId": "firm", "veinId": vein["id"], "siteId": vein["siteId"], "move": FactionAI.MOVE_VEIN_RAID,
+		"success": true, "outcomeType": "claim", "warRaid": true, "ambush": true, "notificationId": "n_ambush",
+	}
+	GameState.state["world"]["pendingDefendRaids"] = [outcome]
+	return vein
+
+
+# Defends the planned raid and ends the ambush fight with `result`.
+static func _fight_planned(result: String) -> void:
+	RaidAlarms.defend("vein:n_ambush")
+	CombatPrep.commit()
+	GameState.state["combat"]["outcome"] = result
+	Combat.exit_combat()
 
 
 func run() -> void:
@@ -232,4 +255,56 @@ func run() -> void:
 		assert_eq(rows.size(), 1)
 		assert_eq([rows[0]["tier"], rows[0]["kind"], rows[0]["action"]], ["urgent", "ambushForewarning", { "to": "map" }])
 		assert_true(String(rows[0]["label"]).contains("Shoreditch"), rows[0]["label"])
+	)
+
+	run_case("war_plan_marks_every_big_day_firm_raid_and_only_the_firm", func():
+		_fresh(-60)
+		var saw := {}
+		for day in range(1, 60):
+			GameState.state["world"]["day"] = day
+			assert_true(Ambush.plans_ambush("firm", "v", true))
+			assert_true(not Ambush.plans_ambush("guild", "v", true))
+			saw[Ambush.plans_ambush("firm", "v", false)] = true
+		assert_eq(saw.size(), 2, "regular raids sometimes, not always")
+	)
+
+	run_case("defending_an_ambushed_raid_fights_the_ambush_first", func():
+		_planned()
+		assert_true(RaidAlarms.defend("vein:n_ambush"))
+		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_FACTION_AMBUSH)
+	)
+
+	run_case("beating_a_planned_ambush_leaves_the_raid_open_on_the_alarms_list", func():
+		var vein := _planned()
+		_fight_planned("win")
+		assert_eq(RaidAlarms.count(), 1)
+		assert_eq(GameState.state["phoneNav"]["app"], "alarms")
+		assert_true(Cultivating.find_vein(vein["id"]) != null)
+		RaidAlarms.defend("vein:n_ambush")
+		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_VEIN_DEFEND)
+	)
+
+	run_case("losing_a_planned_ambush_resolves_the_raid_undefended", func():
+		var vein := _planned()
+		_fight_planned("loss")
+		assert_eq(GameState.state["world"]["pendingDefendRaids"], [])
+		assert_eq(GameState.state["grudges"]["firm"]["district"], vein["district"])
+		assert_true(Cultivating.find_vein(vein["id"]) == null, "vein taken")
+	)
+
+	run_case("prophets_breath_warns_of_and_skips_a_planned_ambush", func():
+		_planned()
+		assert_true(not RaidAlarms.summary_rows()[0]["ambushWarning"], "no warning without it")
+		Crafting.inventory_add(ActiveEffects.PROPHETS_BREATH, 1, 1)
+		ActiveEffects.use(ActiveEffects.PROPHETS_BREATH)
+		assert_true(RaidAlarms.summary_rows()[0]["ambushWarning"])
+		RaidAlarms.defend("vein:n_ambush")
+		assert_eq(CombatPrep.pending()["kind"], CombatPrep.KIND_VEIN_DEFEND)
+	)
+
+	run_case("a_queued_war_raid_carries_the_ambush_mark_to_the_raid_attempt", func():
+		var vein := _planned()
+		FactionAI._queue_vein_raid("firm", Shares.PLAYER, { "veinId": vein["id"], "siteId": vein["siteId"] }, true, true)
+		var attempts := Raiding.queued_raid_attempts()
+		assert_true(attempts[0]["ambush"])
 	)
