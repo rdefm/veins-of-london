@@ -1,0 +1,13 @@
+# 11 — War sim + balance pass
+
+**What to build:** Run the faction economy and combat balance sims with war doctrine live (player and faction-vs-faction wars) and tune every TBD war value. Targets: a war feels big; a player with 3+ veins and no guards can't hold them by defending alone; the Firm raids most often; wars still end via weariness in a sane time; the faction economy doesn't collapse (vein counts, cash, holdings). Report findings and proposed values for human sign-off before pinning them in REFERENCE.md.
+
+**Blocked by:** 01–10.
+
+**Relevant files:** `scripts/sim_faction_economy.gd`, `scripts/sim_faction_economy_impl.gd`, `scripts/sim_combat_balance.gd`, `scripts/sim_combat_balance_impl.gd`, `data/constants.json`, `data/factions.json`. REFERENCE §1.11 "Faction war", §1.8 weariness thresholds, §3.7b tables.
+
+**Status:** ready-for-agent
+
+- [ ] Sim scenarios: player at war with each faction (0/1/3+ guards, 1/3/5 veins); faction pair wars
+- [ ] Metrics: veins lost per war, raids/day, raid days, war length, weariness curve, faction cash/vein counts, defend-fight win rates per squad
+- [ ] Proposed values + findings written up; human sign-off before REFERENCE.md TBDs are replaced
