@@ -8,6 +8,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] Per item and side rules signed off before code; recorded in REFERENCE.md
-- [ ] Implemented per sign-off; player's Rewind behaviour unaffected
-- [ ] Tests per item
+- [x] Per item and side rules signed off before code; recorded in REFERENCE.md
+- [x] Implemented per sign-off; player's Rewind behaviour unaffected
+- [x] Tests per item

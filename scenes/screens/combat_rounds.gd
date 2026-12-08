@@ -2050,11 +2050,11 @@ func _wait(seconds: float) -> void:
 		await get_tree().create_timer(seconds, true, false, true).timeout
 
 
-# The beat after a pick whose KO a Failsafe or an ally's rewind undid
-# (Combat's "savedBy"). Failsafe: freeze on the killing hit, the player's
+# The beat after a pick whose KO a Failsafe, or an ally's or enemy's
+# rewind, undid (Combat's "savedBy"). Failsafe: freeze on the killing hit, the player's
 # silhouette, a short local rewind into the restored fight, the flag. Ally
 # rewind: the ally glows cyan, then the pick's beats play back in the full
-# stage Rewind.
+# stage Rewind. An enemy's rewind plays as an ally's, on that enemy.
 func _play_save(by: Dictionary, beats: Array) -> void:
 	if by.is_empty() or not is_inside_tree():
 		return

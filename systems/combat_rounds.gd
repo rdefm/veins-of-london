@@ -118,8 +118,8 @@ const KIT_WORMHOLE := "wormhole"
 const KIT_PAN: Array[String] = ["panic", "pansRapture", "panger", "pandemonium"]
 # The kit pools' crowd items, in rule order.
 const KIT_CROWD: Array[String] = ["blackHole", "timePearl"]
-# The ally's own reactive save (R§3.7b Rewind): never planned, so no round
-# item, but a kit or recruit slot can hold it.
+# An AI fighter's own reactive save (R§3.7b Rewind): never planned, so no
+# round item, but a kit or recruit slot can hold it.
 const FAILSAFE := "failsafe"
 
 # Move conditions: null (always) or CONDITION_TARGET_OPEN (fizzles on a
@@ -513,7 +513,7 @@ static func status_peek_lines(cp: Dictionary, index: int) -> Array:
 			"feintBonus":
 				line = str(text["feintBonus"]).replace("{pct}", str(c["feintPct"]))
 			"sight":
-				line = str(text["sightFight"] if n == 0 else text["sight"])
+				line = str(text["sightEnemy"] if c["side"] == SIDE_ENEMY else text["sightFight"] if n == 0 else text["sight"])
 			"lady":
 				line = str(text["ladyFight"] if n == 0 else text["lady"])
 			"angerHot", "angerCold", "fury":
@@ -736,7 +736,7 @@ static func new_combatant(side: String, name: String, level: int, hp: int, hp_ma
 		"weapon": null, "ability": null, "disarmed": false,
 		# Items: { item, tier, power, used } per slot, plus multi for a
 		# multi-target unit and sourceSlot for a live fight's real slot. A
-		# recruit's failsafe sits here too, never planned (_ally_failsafe()).
+		# recruit's failsafe sits here too, never planned (_ai_failsafe()).
 		"loadout": [],
 		# The shared kit pool it plans items from (KIT_POOLS; "" for none),
 		# and whether an ally's Enhancement Powder (kit, slot or Dial cast)
@@ -1050,7 +1050,7 @@ static func _note_planned(cp: Dictionary, actor: int, action: Dictionary, planne
 		planned["patients"].append_array(aimed if not aimed.is_empty() else _team(cp, actor))
 	elif effect == ITEM_SHIELD:
 		planned["shielded"].append_array(aimed if not aimed.is_empty() else _team(cp, actor))
-	elif effect == ITEM_SIGHT:
+	elif effect == ITEM_SIGHT and cp["combatants"][actor]["side"] != SIDE_ENEMY:
 		planned["sight"] = true
 	elif effect in [ITEM_FREEZE, ITEM_BLACK_HOLE]:
 		planned["crowd"] = true
@@ -1122,16 +1122,16 @@ static func _kit_lady(cp: Dictionary, actor: int) -> Dictionary:
 # The next kit-pool action for `actor` (guard ally or enemy) given its `plan`
 # so far, or {} when no rule fires; `planned` as _new_planned(). In order:
 # Smelling Salts; a heal as _ally_heal_patient(); a Wormhole while under
-# wormholeBelow of hpMax; Prophet's Breath, giving the
-# player sight, while the player stands under allyHealBelow of hpMax with no
-# sight running or planned; a Shield on the worst-off of itself and its
+# wormholeBelow of hpMax; Prophet's Breath (a guard: giving the player
+# sight, while the player stands under allyHealBelow of hpMax with no sight
+# running or planned; an enemy: its own, while it has none); a Shield on the worst-off of itself and its
 # teammates with no Shield up or planned; Near Miss, Ricochet, Invisibility on
 # itself while exposed; Stutter at _stutter_slot()'s target; Black Hole, else
 # Time Pearl, as _kit_crowd(); a Pan item as _kit_pan(); a Blast at the lowest-hp opponent; Enhancement
 # Powder as _kit_powder(); Be a Lady as _kit_lady() on the round's first
 # action. A guard ally is exposed while a read enemy Strike aims at it; an
-# enemy while below enemyEvasiveBelow of hpMax. Enemies use no Smelling Salts
-# or Prophet's Breath; only enemies Stutter.
+# enemy while below enemyEvasiveBelow of hpMax. Only enemies Stutter; an
+# enemy revives only with room on its side (_enemy_cap()).
 static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: Dictionary) -> Dictionary:
 	var pool := _kit_pool(cp, actor)
 	if pool.get("items", {}).is_empty():
@@ -1139,7 +1139,8 @@ static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: D
 	var combatants: Array = cp["combatants"]
 	var me: Dictionary = combatants[actor]
 	var enemy: bool = me["side"] == SIDE_ENEMY
-	if not enemy and _kit_has(pool, KIT_REVIVE):
+	var rising: int = planned["patients"].filter(func(i): return combatants[i]["koed"]).size()
+	if _kit_has(pool, KIT_REVIVE) and (not enemy or _standing(cp, SIDE_ENEMY) + rising < _enemy_cap(cp)):
 		var fallen := _ally_revive_patient(cp, actor, planned["patients"])
 		if fallen >= 0:
 			return _kit_action(cp, actor, KIT_REVIVE, fallen)
@@ -1149,6 +1150,8 @@ static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: D
 			return _kit_action(cp, actor, KIT_HEAL, patient)
 	if _kit_has(pool, KIT_WORMHOLE) and float(me["hp"]) < float(me["hpMax"]) * float(_data()["wormholeBelow"]) and not plan.any(func(a): return a["move"] == KIT_WORMHOLE):
 		return _kit_action(cp, actor, KIT_WORMHOLE, actor)
+	if enemy and _kit_has(pool, KIT_SIGHT) and not _has_foresight(cp, actor) and not plan.any(func(a): return a["move"] == KIT_SIGHT):
+		return _kit_action(cp, actor, KIT_SIGHT, actor)
 	if not enemy and _kit_has(pool, KIT_SIGHT):
 		var player: Dictionary = combatants[PLAYER_INDEX]
 		var hurt: bool = float(player["hp"]) < float(player["hpMax"]) * float(_data()["allyHealBelow"])
@@ -1191,13 +1194,13 @@ static func _kit_plan_action(cp: Dictionary, actor: int, plan: Array, planned: D
 	return _kit_lady(cp, actor) if plan.is_empty() else {}
 
 
-# An ally's own failsafe on its lethal hit (R§3.7b Rewind): a guard's from
-# its kit, a recruit's from an unspent loadout slot; one unit puts it back
+# An AI fighter's own failsafe on its lethal hit (R§3.7b Rewind): a guard's
+# or enemy's from its kit, a recruit's from an unspent loadout slot; one unit puts it back
 # on 1 hp. Whether one fired.
-static func _ally_failsafe(cp: Dictionary, idx: int, beats: Array) -> bool:
-	var ally: Dictionary = cp["combatants"][idx]
-	if ally["side"] != SIDE_ALLY:
+static func _ai_failsafe(cp: Dictionary, idx: int, beats: Array) -> bool:
+	if idx == PLAYER_INDEX:
 		return false
+	var ally: Dictionary = cp["combatants"][idx]
 	var pool := _kit_pool(cp, idx)
 	if _kit_has(pool, FAILSAFE):
 		_kit_move(pool, FAILSAFE, GuardKit.highest_tier_key(pool["items"][FAILSAFE]), "items", "used")
@@ -1556,7 +1559,7 @@ static func play_pick(cp: Dictionary, action: Dictionary, stack_id: String) -> D
 	var entry = _normalize_action(cp, action)
 	_push_snapshot(cp, stack_id)
 	var position := decision_position(cp)
-	_counter_pick(cp, position, entry["move"])
+	_counter_pick(cp, position, entry)
 	for part in range(move_cost(entry["move"])):
 		var filled: Dictionary = entry.duplicate()
 		filled["part"] = part
@@ -1590,7 +1593,7 @@ static func project_pick(cp: Dictionary, action: Dictionary) -> Dictionary:
 	sim["projectHideCrit"] = not bool(cp["combatants"][PLAYER_INDEX].get("fateCritSight", false))
 	var entry = _normalize_action(sim, action)
 	var position := decision_position(sim)
-	_counter_pick(sim, position, entry["move"])
+	_counter_pick(sim, position, entry)
 	for part in range(move_cost(entry["move"])):
 		var filled: Dictionary = entry.duplicate()
 		filled["part"] = part
@@ -1654,7 +1657,7 @@ static func project_round(cp: Dictionary, action: Dictionary = {}) -> Dictionary
 	if not action.is_empty():
 		var entry = _normalize_action(sim, action)
 		var position := decision_position(sim)
-		_counter_pick(sim, position, entry["move"])
+		_counter_pick(sim, position, entry)
 		for part in range(move_cost(entry["move"])):
 			var filled: Dictionary = entry.duplicate()
 			filled["part"] = part
@@ -1888,24 +1891,86 @@ static func _countered(move_id: String) -> bool:
 	return not is_item(move_id) and (move_id == MOVE_GUARD or move(move_id)["effect"] in [EFFECT_DAMAGE, EFFECT_OPEN, EFFECT_STUN])
 
 
-# In a countering fight, each standing enemy rewrites its unresolved
-# action at `index` to answer the player's pick there: Guard against a
+# Each standing enemy answers the player's `pick` at `index`: in a
+# countering fight by rewriting its unresolved action there (Guard against a
 # Strike, Feint or Stun; against a Guard, a Feint, or a Strike straight
-# after its own Feint. Item and Leg it picks leave its plan as rolled.
-# The rewritten action resolves in normal timeline order.
-static func _counter_pick(cp: Dictionary, index: int, move_id: String) -> void:
-	if not _counters(cp) or not _countered(move_id):
-		return
-	var attack := move_id != MOVE_GUARD
+# after its own Feint; item and Leg it picks leave its plan as rolled); an
+# enemy with Prophet's Breath as _foresee().
+static func _counter_pick(cp: Dictionary, index: int, pick: Dictionary) -> void:
+	var move_id: String = pick["move"]
 	for e in side_indices(cp, SIDE_ENEMY):
-		var enemy: Dictionary = cp["combatants"][e]
-		var plan: Array = enemy["plan"]
-		if enemy["koed"] or index >= plan.size() or is_item(plan[index]["move"]) or is_resolved(cp, e, index):
+		if not _counters(cp):
+			if _has_foresight(cp, e):
+				_foresee(cp, e, index, pick)
+		elif _countered(move_id) and _rewritable(cp, e, index):
+			_rewrite(cp, e, index, MOVE_GUARD if move_id != MOVE_GUARD else _guard_breaker(cp, e, index), PLAYER_INDEX)
+
+
+# Whether enemy `e` has Prophet's Breath sight this round.
+static func _has_foresight(cp: Dictionary, e: int) -> bool:
+	var enemy: Dictionary = cp["combatants"][e]
+	return enemy["side"] == SIDE_ENEMY and not enemy["koed"] and int(cp["round"]) <= int(enemy["sightUntil"])
+
+
+# Whether enemy `e` still has an unresolved move (not an item) at `index`.
+static func _rewritable(cp: Dictionary, e: int, index: int) -> bool:
+	var enemy: Dictionary = cp["combatants"][e]
+	var plan: Array = enemy["plan"]
+	return not enemy["koed"] and index < plan.size() and not is_item(plan[index]["move"]) and not is_resolved(cp, e, index)
+
+
+# A Feint, or a Strike where `e`'s move before `index` (planned, else last
+# resolved) is a Feint.
+static func _guard_breaker(cp: Dictionary, e: int, index: int) -> String:
+	var enemy: Dictionary = cp["combatants"][e]
+	var before: String = enemy["lastMove"]
+	if index > 0 and not is_resolved(cp, e, index - 1):
+		before = enemy["plan"][index - 1]["move"]
+	return MOVE_STRIKE if before == MOVE_FEINT else MOVE_FEINT
+
+
+# Rewrites enemy `e`'s action at `index` to `reply` (a Guard on itself, else
+# at `target`); it resolves in normal timeline order.
+static func _rewrite(cp: Dictionary, e: int, index: int, reply: String, target: int) -> void:
+	var plan: Array = cp["combatants"][e]["plan"]
+	var old: Dictionary = plan[index]
+	var action := { "move": reply, "target": e if reply == MOVE_GUARD else target, "part": 0, "unread": old.get("unread", false), "crit": old.get("crit", false) }
+	for key in ["allyReads", "extra"]:
+		if old.has(key):
+			action[key] = old[key]
+	plan[index] = action
+
+
+# Enemy `e` under Prophet's Breath answers the other side's actions at
+# `index` (allies' plans, and the player's `pick`): Guard where one still to
+# resolve Strikes, Feints or Stuns it; else, where its own action is aimed at
+# one who Guards there, a Feint or Strike (_guard_breaker()).
+static func _foresee(cp: Dictionary, e: int, index: int, pick: Dictionary = {}) -> void:
+	if not _rewritable(cp, e, index):
+		return
+	var aimed := int(cp["combatants"][e]["plan"][index]["target"])
+	var guarded := false
+	for i in range(cp["combatants"].size()):
+		var other: Dictionary = cp["combatants"][i]
+		if other["side"] == SIDE_ENEMY or other["koed"]:
 			continue
-		var reply := MOVE_GUARD
-		if not attack:
-			reply = MOVE_STRIKE if enemy["lastMove"] == MOVE_FEINT else MOVE_FEINT
-		plan[index] = { "move": reply, "target": e if reply == MOVE_GUARD else PLAYER_INDEX, "part": 0, "unread": plan[index].get("unread", false), "crit": plan[index].get("crit", false) }
+		var plan: Array = _plan_of(cp, i)
+		var action = pick if i == PLAYER_INDEX and not pick.is_empty() else (plan[index] if index < plan.size() else null)
+		if action == null or is_item(action["move"]):
+			continue
+		if action["move"] == MOVE_GUARD:
+			guarded = guarded or i == aimed
+		elif move(action["move"])["effect"] in [EFFECT_DAMAGE, EFFECT_OPEN, EFFECT_STUN] and int(action["target"]) == e and not is_resolved(cp, i, index):
+			_rewrite(cp, e, index, MOVE_GUARD, e)
+			return
+	if guarded:
+		_rewrite(cp, e, index, _guard_breaker(cp, e, index), aimed)
+
+
+# _foresee() over every position of enemy `e`'s plan this round.
+static func _foresee_round(cp: Dictionary, e: int) -> void:
+	for index in range(cp["combatants"][e]["plan"].size()):
+		_foresee(cp, e, index)
 
 
 # ── Scripted fights (R§3.7b Scripted fights) ─────────────────────────────
@@ -2408,11 +2473,13 @@ static func _status_held(combatant: Dictionary) -> bool:
 	return int(combatant["panicActions"]) > 0 or int(combatant["raptureActions"]) > 0
 
 
-# Whether a countering enemy's action at `index` waits on the player's pick
-# there: the enemy answers the pick (_counter_pick()), so when it acts
-# ahead of the player the fight pauses on the enemy's slot.
+# Whether an enemy's action at `index` waits on the player's pick there: a
+# countering or foreseeing enemy answers the pick (_counter_pick()), so when
+# it acts ahead of the player the fight pauses on the enemy's slot.
 static func _awaits_counter_pick(cp: Dictionary, actor: int, index: int) -> bool:
-	if actor == PLAYER_INDEX or not _counters(cp) or cp["combatants"][actor]["side"] != SIDE_ENEMY:
+	if actor == PLAYER_INDEX or cp["combatants"][actor]["side"] != SIDE_ENEMY:
+		return false
+	if not _counters(cp) and not (_has_foresight(cp, actor) and _rewritable(cp, actor, index)):
 		return false
 	var player: Dictionary = cp["combatants"][PLAYER_INDEX]
 	var plan: Array = cp["playerPlan"]
@@ -2468,6 +2535,9 @@ static func _end_round(cp: Dictionary, rng: RandomNumberGenerator, beats: Array)
 	cp["fogRngState"] = fog_rng.state
 	_plan_allies(cp, rng)
 	cp["playerPlan"] = _empty_player_plan(cp)
+	for e in side_indices(cp, SIDE_ENEMY):
+		if _has_foresight(cp, e):
+			_foresee_round(cp, e)
 
 
 # R§3.7b Reinforcements: while a side has fewer than SQUAD_SIZE (enemies:
@@ -2483,9 +2553,7 @@ static func _admit_reserves(cp: Dictionary, rng: RandomNumberGenerator, fog_rng:
 	var entrants: Array = []
 	for side in [SIDE_ALLY, SIDE_ENEMY]:
 		var queue: Array = cp.get(QUEUE_KEYS[side], [])
-		var cap: int = SQUAD_SIZE
-		if side == SIDE_ENEMY and int(cp.get("enemyWaves", 0)) > 0:
-			cap = mini(cap, int(cp["enemyWaves"]))
+		var cap: int = _enemy_cap(cp) if side == SIDE_ENEMY else SQUAD_SIZE
 		while not queue.is_empty() and _standing(cp, side) < cap:
 			# A timed entry waits for its round unless the field is empty.
 			if int(queue[0].get("arriveRound", 0)) > int(cp["round"]) and _standing(cp, side) > 0:
@@ -2503,6 +2571,12 @@ static func _admit_reserves(cp: Dictionary, rng: RandomNumberGenerator, fog_rng:
 			_beat(cp, beats, "enter", index, -1, "", {})
 			entrants.append(index)
 	return entrants
+
+
+# Enemies standing at once: SQUAD_SIZE, or enemyWaves when set.
+static func _enemy_cap(cp: Dictionary) -> int:
+	var waves := int(cp.get("enemyWaves", 0))
+	return mini(SQUAD_SIZE, waves) if waves > 0 else SQUAD_SIZE
 
 
 # No enemy left standing with reinforcements waiting: the round ends at
@@ -2968,8 +3042,8 @@ static func evade_chance(cp: Dictionary, actor: Dictionary, target: Dictionary) 
 
 # `dmg`, scaled by the target's anger (anger_factor()), drains its Shield
 # pool 1:1 before its HP (R§3.7b Damage); beats `kind` with dmg, absorbed and
-# hpAfter, then the KO if it drops (an ally's own failsafe can hold it on
-# 1 hp instead, _ally_failsafe()). A `strike` hit with damage left then
+# hpAfter, then the KO if it drops (an AI fighter's own failsafe can hold it on
+# 1 hp instead, _ai_failsafe()). A `strike` hit with damage left then
 # takes the Physics Lens flat: + the attacker's physicsFlat, - the target's,
 # floored at 1 (R§3.7b Damage).
 static func _deal_damage(cp: Dictionary, actor_idx: int, target_idx: int, dmg: int, kind: String, move_id: String, beats: Array, extra: Dictionary, strike := false) -> void:
@@ -2991,7 +3065,7 @@ static func _deal_damage(cp: Dictionary, actor_idx: int, target_idx: int, dmg: i
 	var fields := { "dmg": dmg, "absorbed": absorbed, "hpAfter": target["hp"] }
 	fields.merge(extra)
 	_beat(cp, beats, kind, actor_idx, target_idx, move_id, fields)
-	if target["hp"] == 0 and not _ally_failsafe(cp, target_idx, beats):
+	if target["hp"] == 0 and not _ai_failsafe(cp, target_idx, beats):
 		target["koed"] = true
 		_beat(cp, beats, "ko", actor_idx, target_idx, move_id, {})
 		_check_outcome(cp)
@@ -3094,8 +3168,13 @@ static func _use_item(cp: Dictionary, actor_idx: int, action: Dictionary, m: Dic
 			_beat(cp, beats, "powder", actor_idx, -1, move_id, {})
 		ITEM_SIGHT:
 			# Sight covers the `power` rounds after this one (planning them
-			# reads their targets/damage and the round after's plans); it's
-			# always the player's, whoever breathes it in.
+			# reads their targets/damage and the round after's plans). An
+			# enemy's is its own; anyone else's is the player's.
+			if actor["side"] == SIDE_ENEMY:
+				actor["sightUntil"] = maxi(actor["sightUntil"], int(cp["round"]) + power)
+				_beat(cp, beats, "sight", actor_idx, -1, move_id, {})
+				_foresee_round(cp, actor_idx)
+				return
 			var seer: Dictionary = combatants[PLAYER_INDEX]
 			seer["sightUntil"] = maxi(seer["sightUntil"], int(cp["round"]) + power)
 			_beat(cp, beats, "sight" if actor_idx == PLAYER_INDEX else "sightGiven", actor_idx, -1, move_id, {})
@@ -3173,6 +3252,17 @@ static func _use_item(cp: Dictionary, actor_idx: int, action: Dictionary, m: Dic
 			var risen: Dictionary = combatants[int(action["target"])]
 			risen["koed"] = false
 			risen["hp"] = mini(power, int(risen["hpMax"]))
+			# It acts from the next round: nothing left over from before its
+			# KO plays, and a KO'd enemy rolled no next plan.
+			if risen["side"] == SIDE_ENEMY:
+				risen["plan"] = []
+			if risen["side"] == SIDE_ENEMY and risen["nextPlan"].is_empty():
+				var round_no := int(cp["round"]) + 1
+				risen["nextPlan"] = _roll_plan(cp, int(action["target"]), round_no, rng)
+				var fog_rng := RandomNumberGenerator.new()
+				fog_rng.state = int(cp["fogRngState"])
+				_roll_fog(cp, int(action["target"]), risen["nextPlan"], round_no, fog_rng)
+				cp["fogRngState"] = fog_rng.state
 			_beat(cp, beats, "revive", actor_idx, int(action["target"]), move_id, { "amount": risen["hp"], "hpAfter": risen["hp"] })
 		ITEM_COLD_FEET:
 			# Player only: a Leg it that cannot fail, for the whole squad; no roll, no parting shot.
@@ -3245,6 +3335,8 @@ static func _item_fizzles(cp: Dictionary, actor_idx: int, action: Dictionary, m:
 	if m["effect"] == ITEM_SIGNAL_FAILURE:
 		return cp.get(QUEUE_KEYS[SIDE_ENEMY], []).is_empty()
 	if m["effect"] == ITEM_REVIVE:
+		if cp["combatants"][actor_idx]["side"] == SIDE_ENEMY and _standing(cp, SIDE_ENEMY) >= _enemy_cap(cp):
+			return true
 		return aimed < 0 or not cp["combatants"][aimed]["koed"] or aimed == PLAYER_INDEX
 	if m["effect"] in PAN_EFFECTS:
 		return _pan_targets(cp, actor_idx, aimed, multi).is_empty()

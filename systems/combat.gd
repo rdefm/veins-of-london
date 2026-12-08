@@ -114,11 +114,13 @@ const REWIND_PAY_FREE := "free"
 # PROSE-REVIEW: the house Rewind outside a spar.
 const REASON_NO_HOUSE_RULES := "House rules only apply at the gym."
 # R§3.7b Rewind: the fight transcript's lines for a Rewind, a Failsafe and an
-# ally's rewind; LINE_ALLY_REWIND takes the ally's name.
+# ally's or enemy's rewind; the last two take the user's name.
 const LINE_REWIND := "⟲ Time unspools. The moment resets. Only you remember."
 const LINE_FAILSAFE := "⚑ Failsafe fires. Death, reversed -- administratively."
 # PROSE-REVIEW: an ally's rewind line.
 const LINE_ALLY_REWIND := "⟲ %s breaks a Rewind. You're still standing."
+# PROSE-REVIEW: an enemy's rewind line.
+const LINE_ENEMY_REWIND := "⟲ %s breaks a Rewind. That never happened."
 
 # R§3.7a: Combat Skill's training XP per gym / workout session.
 const COMBAT_XP_PER_GYM_SESSION := 30
@@ -1382,7 +1384,8 @@ static func _demo_play(play: Callable) -> Dictionary:
 # the move's default), as CombatRounds.play_pick(). Returns
 # { ok, beats, outcome } or { ok: false, reason }; a pick whose KO a
 # Failsafe or ally rewind undid returns the lethal pick's beats, "saved" (its
-# line) and "savedBy" ({ kind, who? }, see _try_round_save()).
+# line) and "savedBy" ({ kind, who? }, see _try_round_save() and
+# _try_enemy_rewind(), which answers the same way for an enemy's KO).
 static func choose_move(move_id: String, target: int = -1) -> Dictionary:
 	var combat: Dictionary = GameState.state["combat"]
 	if not combat["active"]:
@@ -1398,6 +1401,8 @@ static func _play_round_pick(combat: Dictionary, action: Dictionary) -> Dictiona
 	_settle_round_dials(combat)
 	var saved_by := {}
 	var saved := _try_round_save(combat, saved_by)
+	if saved == "":
+		saved = _try_enemy_rewind(combat, result["beats"], saved_by)
 	if saved != "":
 		result = { "ok": true, "beats": result["beats"], "outcome": combat["outcome"], "saved": saved, "savedBy": saved_by }
 	else:
@@ -1455,6 +1460,31 @@ static func _try_round_save(combat: Dictionary, by: Dictionary) -> String:
 	return ""
 
 
+# R§3.7b Rewind, enemy side: when the pick just played dropped an enemy and
+# the player still stands, the first enemy left standing with a rewind in its
+# kit restores the last-pick snapshot and spends it. Returns the transcript
+# line, or ""; `by` is filled { kind: "enemyRewind", who: its index }.
+static func _try_enemy_rewind(combat: Dictionary, beats: Array, by: Dictionary) -> String:
+	var combatants: Array = combat["combatants"]
+	if combatants[CombatRounds.PLAYER_INDEX]["koed"] or combat["outcome"] == "fled" or combat["snapshots"].is_empty():
+		return ""
+	var dropped := beats.any(func(b: Dictionary) -> bool:
+		var down: int = b["target"] if b["kind"] == "ko" else b["actor"] if b["kind"] == "bolt" else -1
+		return down >= 0 and combatants[down]["side"] == CombatRounds.SIDE_ENEMY)
+	if not dropped or not _guard_pool_has(combat["raiderKit"], "rewind"):
+		return ""
+	for i in CombatRounds.side_indices(combat, CombatRounds.SIDE_ENEMY):
+		if combatants[i]["koed"] or combatants[i].get("kit", "") != CombatRounds.KIT_RAIDER:
+			continue
+		var enemy_name: String = combatants[i]["name"]
+		_restore_round_snapshot(combat)
+		_spend_guard_item(combat["raiderKit"], "rewind")
+		by["kind"] = "enemyRewind"
+		by["who"] = i
+		return _push_round_line(combat, LINE_ENEMY_REWIND % enemy_name)
+	return ""
+
+
 # Appends `line` to the fight's transcript.
 static func _push_round_line(combat: Dictionary, line: String) -> String:
 	combat["transcript"].append(line)
@@ -1468,7 +1498,7 @@ static func _push_round_line(combat: Dictionary, line: String) -> String:
 # regen count) with it, so every unit and cast spent since comes back (cast
 # XP stays earned) -- bar the
 # units earlier Rewinds were paid with: the player's rewinds, Dial rewind
-# casts and Failsafes, recruits' slot rewinds and the guard kit's rewinds,
+# casts and Failsafes, recruits' slot rewinds and the kits' rewinds,
 # which only ever leave as payment. The caller spends whatever pays for
 # this one. Returns { logKept, restored? } as CombatRounds.rewind_rounds()
 # does (a single-pick undo keeps the whole restored log).
@@ -1476,7 +1506,9 @@ static func _restore_round_snapshot(combat: Dictionary, depth: int = 0, to_start
 	var slots: Array = GameState.state["player"]["loadout"]["slots"]
 	var slots_before: Array = slots.duplicate()
 	var ally_slots_before: Array = combat["allies"].map(func(a: Dictionary) -> Array: return a.get("slots", []).duplicate())
-	var kit_before: Dictionary = combat["guardKit"].duplicate(true)
+	var kits_before: Dictionary = {}
+	for kit in CombatRounds.KIT_POOLS:
+		kits_before[kit] = combat.get(kit, {}).duplicate(true)
 	var dial_rewinds: int = int(combat.get("dialRewindsPaid", 0))
 	var replayed := false
 	var undo := {}
@@ -1508,13 +1540,14 @@ static func _restore_round_snapshot(combat: Dictionary, depth: int = 0, to_start
 			var used: Array = allies[i].get("slotsUsed", [])
 			allies[i]["slotsUsed"] = used
 			_keep_paid(allies[i]["slots"], ally_slots_before[i], used, ["rewind"])
-	for part in ["items", "used"]:
-		if kit_before.has(part):
-			var held: Variant = kit_before[part].get("rewind")
-			if held is Dictionary:
-				combat["guardKit"][part]["rewind"] = held
-			else:
-				combat["guardKit"][part].erase("rewind")
+	for kit in CombatRounds.KIT_POOLS:
+		for part in ["items", "used"]:
+			if kits_before[kit].has(part):
+				var held: Variant = kits_before[kit][part].get("rewind")
+				if held is Dictionary:
+					combat[kit][part]["rewind"] = held
+				else:
+					combat[kit][part].erase("rewind")
 	if replayed:
 		_settle_round_dials(combat)
 	return undo

@@ -2960,6 +2960,75 @@ func run() -> void:
 		assert_eq(combat["combatants"][2]["plan"][0]["target"], 2)
 	)
 
+	run_case("enemy_smelling_salts_revive_a_fallen_mate_only_with_room", func():
+		for room in [true, false]:
+			var combat := _start_raiders({ "smellingSalts": { "1": 1 } }, 2, false)
+			var down: Dictionary = combat["combatants"][2]
+			down["koed"] = true
+			down["hp"] = 0
+			down["nextPlan"] = []
+			if not room:
+				combat["enemyWaves"] = 1
+			_finish_round(combat, 1)
+			assert_eq(combat["combatants"][1]["plan"][0]["move"] == "smellingSalts", room)
+			if room:
+				var beats: Array = Combat.choose_move("guard")["beats"]
+				beats.append_array(Combat.choose_move("guard")["beats"])
+				var salts := beats.find(_first(beats, "revive"))
+				assert_true(beats.slice(salts).filter(func(b): return int(b["actor"]) == 2 and int(b["round"]) == 2).is_empty(), "idle till next round")
+				assert_true(not combat["combatants"][2]["koed"], "back up")
+				assert_true(not combat["combatants"][2]["nextPlan"].is_empty() or not combat["combatants"][2]["plan"].is_empty(), "with moves to make")
+				assert_eq(combat["raiderKit"]["used"], { "smellingSalts": { "1": 1 } })
+	)
+
+	run_case("enemy_failsafe_holds_it_on_one_hp_once", func():
+		var combat := _start_raiders({ "failsafe": { "1": 1 } }, 1, false)
+		var beats: Array = []
+		CombatRounds._deal_damage(combat, 0, 1, 999, "hit", "strike", beats, {})
+		assert_eq([combat["combatants"][1]["hp"], combat["combatants"][1]["koed"]], [1, false])
+		assert_eq(combat["raiderKit"]["used"], { "failsafe": { "1": 1 } })
+		CombatRounds._deal_damage(combat, 0, 1, 999, "hit", "strike", beats, {})
+		assert_true(combat["combatants"][1]["koed"], "one unit, one save")
+	)
+
+	run_case("enemy_rewind_undoes_the_pick_that_dropped_a_mate", func():
+		var combat := _start_raiders({ "rewind": { "1": 1 } }, 2, false)
+		var mugger: Dictionary = combat["combatants"][1]
+		mugger["hp"] = 1
+		mugger["guard"] = "open"
+		mugger["evadeChance"] = 0.0
+		var result := Combat.choose_move("strike", 1)
+		assert_eq(result.get("savedBy", {}), { "kind": "enemyRewind", "who": 2 })
+		assert_eq([combat["combatants"][1]["hp"], combat["combatants"][1]["koed"]], [1, false], "undone")
+		assert_eq(combat["raiderKit"]["used"], { "rewind": { "1": 1 } }, "stays spent")
+		assert_eq(combat["raiderKit"]["items"], {})
+		assert_true(not Combat.choose_move("strike", 1).has("savedBy"), "no unit left")
+		assert_true(combat["combatants"][1]["koed"])
+	)
+
+	run_case("enemy_rewind_needs_a_standing_enemy", func():
+		var combat := _start_raiders({ "rewind": { "1": 1 } }, 1, false)
+		var mugger: Dictionary = combat["combatants"][1]
+		mugger["hp"] = 1
+		mugger["guard"] = "open"
+		mugger["evadeChance"] = 0.0
+		var result := Combat.choose_move("strike", 1)
+		assert_eq(result["outcome"], "win")
+		assert_true(not result.has("savedBy"))
+	)
+
+	run_case("enemy_prophets_breath_counters_the_players_picks", func():
+		for pick in ["strike", "guard"]:
+			var combat := _start_raiders({ "prophetsBreath": { "1": 1 } }, 1, false)
+			assert_eq(combat["combatants"][1]["plan"][0]["move"], "prophetsBreath")
+			Combat.choose_move("guard")
+			assert_true(int(combat["combatants"][1]["sightUntil"]) >= 2, "its own sight")
+			assert_true(not CombatRounds.has_sight(combat), "not the player's")
+			Combat.choose_move(pick, 1 if pick == "strike" else -1)
+			var reply: String = "guard" if pick == "strike" else "feint"
+			assert_eq(combat["log"].filter(func(b): return int(b["actor"]) == 1 and b["move"] == reply).is_empty(), false, "%s answered with %s" % [pick, reply])
+	)
+
 	run_case("unread_kit_intents_show_unread_until_they_resolve", func():
 		GameState.reset()
 		var kit := { "items": { "blast": { "1": 1 } }, "used": {} }

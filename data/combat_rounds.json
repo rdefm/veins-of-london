@@ -215,6 +215,7 @@
     "powdered": "Powdered — +1 action, {n} round(s) left",
     "sight": "Sight — reads next round, {n} round(s) left",
     "sightFight": "Sight — reads next round, all fight",
+    "sightEnemy": "Sight — answers your side's moves, {n} round(s) left",
     "lady": "Be a Lady — max rolls, {n} round(s) left",
     "ladyFight": "Be a Lady — max rolls, all fight",
     "panic": "Panic — {n} action(s)",
