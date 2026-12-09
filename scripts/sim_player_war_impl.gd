@@ -5,7 +5,7 @@ extends RefCounted
 const DEFAULTS := {
 	"days": "60", "n": "4", "seed": "1", "factions": "firm,collective,guild,network,conclave",
 	"guards": "0,1,3", "veins": "1,3,5", "defend": "skip", "defends": "1", "rivalry": "0",
-	"cash": "2000",
+	"cash": "2000", "focus": "0",
 }
 const ORES := ["time", "physics", "life", "fate", "emotion"]
 
@@ -60,6 +60,7 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 	Rng.set_seed(seed_value)
 	Factions.seed_day_one_veins()
 	GameState.state["player"]["cash"] = int(opts["cash"])
+	_focus = int(opts["focus"]) != 0
 	_alarmed = opts["defend"] == "win"
 	_give_veins(veins)
 	_give_guards(guards)
@@ -116,6 +117,7 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 
 
 var _alarmed := false
+var _focus := false
 
 
 func _give_veins(count: int) -> void:
@@ -141,7 +143,7 @@ func _give_guards(count: int) -> void:
 	var player_veins: Array = GameState.state["player"]["veins"]
 	for i in count:
 		var g := Muscle.create_guard(1)
-		g["post"] = player_veins[i % player_veins.size()]["id"] if not player_veins.is_empty() else Muscle.POST_HOME
+		g["post"] = player_veins[0 if _focus else i % player_veins.size()]["id"] if not player_veins.is_empty() else Muscle.POST_HOME
 		Muscle.guards().append(g)
 
 
@@ -157,10 +159,9 @@ func _faction_veins(faction_id: String) -> Array:
 
 
 func _faction_owner(vein_id: String) -> String:
-	for faction_id in GameData.FACTIONS.keys():
-		for vein in _faction_veins(faction_id):
-			if vein["id"] == vein_id:
-				return faction_id
+	var site: Variant = Sites.find_site("site_%s" % vein_id)
+	if site != null and site["factionVein"] != null:
+		return String(site["factionVein"]["factionId"])
 	return ""
 
 

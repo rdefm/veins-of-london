@@ -134,3 +134,6 @@ Human approved all recommendations. Outcomes:
 - Not done (deferred, no sim metric yet): keep-vs-sell metric, warClaim/warSellOff retune, per-squad defend win rates.
 - REFERENCE.md updated with intel levels/gain/decay/lockdown, hqRaid cooldowns, factionWar curb/raidChance/sellIntel/factionBuying/free guards/factionRivalryFlag/£500 cost. Full suite 5296 passed 0 failed.
 - [x] Human decision recorded on `factionRivalry`: off on new game, on after Collective Act 1.
+
+## Follow-up: guard focus test (sim opts `focus=1`, `defends=99`, 5 veins, 4 seeds)
+All guards on one vein + every pending defend won: player still ends with 0 veins vs every faction at 0/3/6 guards (wins 2.5-6.5 per war). Veins do NOT stabilise. Repel maths: chancePerGuard 0.15 - squad penalty (0.05 per extra raider + 0.05 per level above 1) leaves ~5% for one L1 guard vs a squad of 3. Unresolved: the sim's "strip" bucket (vein gone, no faction on the site) is large; cause not yet identified (owner lookup fixed to read the site's factionVein; n=2 firm G3 V5: taken 1.5, strip 3.5). Guard hiring needs the Security Office room (£2500, townhouse+).
