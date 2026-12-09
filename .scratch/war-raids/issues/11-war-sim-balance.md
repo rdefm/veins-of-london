@@ -6,7 +6,7 @@
 
 **Relevant files:** `scripts/sim_faction_economy.gd`, `scripts/sim_faction_economy_impl.gd`, `scripts/sim_combat_balance.gd`, `scripts/sim_combat_balance_impl.gd`, `data/constants.json`, `data/factions.json`. REFERENCE §1.11 "Faction war", §1.8 weariness thresholds, §3.7b tables.
 
-**Status:** ready-for-agent
+**Status:** ready-for-agent (partly done — see Progress)
 
 - [ ] Sim scenarios: player at war with each faction (0/1/3+ guards, 1/3/5 veins); faction pair wars
 - [ ] Metrics: veins lost per war, raids/day, raid days, war length, weariness curve, faction cash/vein counts, defend-fight win rates per squad
@@ -21,3 +21,37 @@
 **Note (from tickets 20/21):** tune per-faction claim and sell-off chances and their modifier strengths; add metrics for claim vs strip and keep vs sell rates per faction.
 
 **Note (from ticket 22, human-requested):** pair HQ raids (any warring faction, gated only by location intel + 1.5x strength) fail `test_faction_sim` `a_long_run_leaves_no_permanent_zero_turf...` on seed 5 (Collective, Conclave end at zero turf; seed 1 passes). Findings: 69–116 pair HQ raids per 120 days. Location intel at 70/75 cuts raids only 15–25%, because intel rebuilds fast through war raids, leaks and Network sales. Stockpile guards +4/+8 at war, or strengthRatio up to 10x, block ≤⅓ of raids: the wartime Reserve dwarfs 1–3 L1 stockpile guards. Turning off loot, the hostile act or the £500 cost one at a time doesn't pass; queued-but-never-resolved raids still fail, so either the raid traffic is the cause or seed 5 is marginal (not checked against other seeds). **Proposed path (human):** raise `intel.levels` stockpileLocation to 85 and slow intel gain (raid/leak/sellIntel amounts, decay). 85 is above stockpileSecurity 80, so the level order needs revisiting.
+
+---
+
+## Progress (commit 61006ce0 on main; pushed up to 5bd533ee, 61006ce0 is local only)
+
+Goal being served: with `factionRivalry` ON, no faction may end a run at permanent zero turf (`test_faction_sim` `a_long_run_leaves_no_permanent_zero_turf...`). Done by tuning, NOT by arbitrary raid floors (human rejected those). Human rulings: AI HQ cooldown 14 days acceptable, not longer; player HQ cooldown 7 days; Collective gets free low-level guards; Conclave raids rarely and acts as a war-curbing element; Conclave market pressure only, it may NOT block intel purchases.
+
+### Pinned in code/data (all tests green, lint clean)
+- **Intel retune** (`data/constants.json`): `intel.levels` stockpileLocation 60→85, stockpileSecurity 80→92 (kept above location); `intel.gain.raid` 12→6; `factionEscalation.sellIntel.amount` 15→8; `intel.dailyDecay` 1→2.
+- **HQ raid cooldowns** (`hqRaid.cooldownDays` 14 for AI-vs-AI, `hqRaid.playerCooldownDays` 7 for raids on the player; `FactionAI._hq_raid_cooling_down`, state `factionEscalation.hqRaidLast`).
+- **Relocation lockdown** (`intel.relocationLockdownDays` 14; `Intel.lockdown_active`, timer `intelTimers.lockdown`): after a stockpile relocates, no non-player observer's meter on it can climb to the stockpile-location level until the lockdown ends. Player unaffected.
+- **AI intel-buy brake** (`networkMenu.factionBuying.boostPriceMult` 3.0, `boostCooldownDays` 14; `Intel.note_boost_bought` / `boost_cooling_down`, timer `intelTimers.boostBought`). AI buyers only; player prices unchanged. NOTE: sims did not show this helps (it was 5/8 failing with it vs 1/8 with lockdown alone, but results are noisy); kept at human request.
+- **Collective free guards** (`factions.json` collective `freeGuardsPerWeek` 3, `volunteerGuards` 12; `Factions._free_guard`, `GuardUpkeep.pay_faction_monday_bills` skips the first N guards' wages).
+- **Conclave raids rarely**: `factionEscalation.menus.manipulator.raid` = ["veinRaid"], `factionEscalation.raidChance` {conclave: 0.2} (gate in `FactionAI._open_moves`). Replaced the "does not raid" warning line (`warnings.manipulator.raid`) with a new one — **PROSE-REVIEW**.
+- **Conclave war curb** (`factionWar.curb` {protectBelowVeins 8, weariness 50, cooldownDays 2, cost 300}; `FactionAI._curb_wars`, called in `update_wars` before `_make_faction_peace`; state `war.curbLast`). When the weaker side of a pair war has <= protectBelowVeins veins, the stronger side gains `weariness`; if the stronger side is not the Conclave, the Conclave pays `cost` and applies market pressure (undercut, else deny) on it; if the stronger side IS the Conclave it only takes the weariness (self-restraint; this was the decisive fix — the Conclave was the main vein-taker).
+- Tests added/updated: `test_intel` (lockdown), `test_factions` (free guards), `test_guard_upkeep` (volunteers), `test_faction_war` (curb; `_fresh()` sets curb.protectBelowVeins = -1 so other cases are unaffected), `test_faction_ai` (Conclave raid rung by chance), fixtures `standard_faction_pay` zeroes Collective free guards. `tools/lint_refs.json` regenerated.
+
+### Sim evidence so far (`scripts/sim_faction_economy.gd -- days=120 seed=N rivalry=1 every=0`, Godot console exe at `.godot-bin/Godot_v4.7-stable_win64_console.exe`)
+Seeds with a permanent zero-turf faction out of 8 (seeds 1-8): original 3/8 → intel retune+cooldowns ~1-3/8 → curb at 5 veins 4/8 → curb 8 veins/weariness 50 3/8 → **curb also applied to the Conclave itself: 0/8**; seeds 9-14 also 0 failing. Things tried that did NOT help (all reverted): more Collective starting cash (200/1000/3000/6000), faction guard hires 4/day + war Reserve +8, longer HQ cooldowns (28d), raid-gain slowdown to 3, bigger free guards (7/week). The sim is chaotic: any change reshuffles seeds, so always judge over 8+ seeds. Pair-war context: collapse comes from two simultaneous wars on the weakest economy (Collective, industryIncome 6/day), losing ~8 of 9 veins in ~20 days.
+
+### REMAINING (not done)
+1. **Sim scenarios** (extend `scripts/sim_faction_economy*.gd` and/or `sim_combat_balance*.gd`): player at war with each faction (0/1/3+ guards x 1/3/5 veins); faction-pair wars.
+2. **Metrics** per scenario: veins lost per war, raids/day, raid days, war length, weariness curve, faction cash and vein counts, defend-fight win rate per squad, claim-vs-strip and keep-vs-sell rates per faction (tickets 20/21), pair HQ raids per 120 days. Targets: a war feels big; a player with 3+ veins and no guards can't hold them by defending alone; the Firm raids most often; wars end via weariness in a sane time; faction economy doesn't collapse.
+3. **Review war-raid cost**: war raids cost `moveCosts.veinRaid` (£500) like escalation raids; the Collective (start £200) may rarely afford them against its "most days at war" doctrine. Tune explicitly (ticket 01 note).
+4. **Tune per-faction claim and sell-off chances and modifier strengths** (`factionEscalation.warClaim`, `warSellOff`, tickets 20/21).
+5. **Rivalry on vs off comparison** with the new rules (wars per run, flips per run, min veins, zero-turf) and an explicit **human decision on `constants.json` `factionRivalry`** (currently false; sim defaults it to on). Record the decision in this file (tick the box above). Agent's lean: on, since 14/14 seeds now hold; unconfirmed vs off.
+6. **Write up findings + proposed final values for human sign-off**, then (only after sign-off) replace the TBDs in `docs/REFERENCE.md` (§1.11 "Faction war", §1.8 weariness thresholds, §3.7b tables) with the values above plus anything tuned in 1-5; the REFERENCE.md has NOT been updated for the commit above (intel levels, hqRaid cooldowns, relocationLockdownDays, factionBuying brake, free guards/volunteerGuards, raidChance, factionWar.curb).
+7. Update `CODEMAP.md` for any file whose responsibility changed (faction_ai.gd now has the curb + HQ cooldown; intel.gd has lockdown/boost-cooldown; factions.gd free guards; guard_upkeep.gd volunteers) — keep rows < 400 chars, current state only.
+8. Run `scripts/check_all.sh` and the full `scripts/run_tests.sh` (on this Windows box: copy the console exe to a temp dir as `godot.exe` and prepend to PATH, since `scripts/run_tests.sh` needs `godot` on PATH), run /code-review, commit all, then rename this file to `11-war-sim-balance_COMPLETED.md` and commit.
+
+### Gotchas for the next agent
+- Never use a blanket `sed` on `"cooldownDays"` in constants.json — many unrelated keys share the name (an earlier run corrupted them and had to be restored).
+- Verify any sim claim over 8+ seeds; compare against a run with the change switched off.
+- Do not add raid floors / "can't be raided below N veins" rules (human rejected as arbitrary).
