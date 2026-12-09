@@ -1211,3 +1211,15 @@ func _run_cases() -> void:
 		Rng.set_seed(4242)
 		assert_eq(FactionSim.pick_stockpile("firm"), first, "same seed, same stockpile")
 	)
+
+	run_case("rivalry_is_off_on_a_new_game_and_on_once_collective_act_1_completes", func():
+		GameState.reset()
+		GameData.FACTION_RIVALRY = false
+		assert_eq(Factions.rivalry_active(), false, "off at start")
+		GameState.state["flags"]["colA1Complete"] = true
+		assert_eq(Factions.rivalry_active(), true, "on after the Act 1 closer")
+		GameState.state["flags"]["colA1Complete"] = false
+		GameData.FACTION_RIVALRY = true
+		assert_eq(Factions.rivalry_active(), true, "the constant forces it on")
+		GameData.FACTION_RIVALRY = false
+	)

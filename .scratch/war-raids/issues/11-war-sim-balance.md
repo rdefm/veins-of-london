@@ -73,3 +73,8 @@ Reading: rivalry on gives a living map (flips, a different leader per seed) and 
 **Not done (needs a new scenario harness, not just flags):** player-vs-faction war grid (0/1/3+ guards x 1/3/5 veins), defend-fight win rates, claim-vs-strip / keep-vs-sell rates, war-raid cost (£500) review, REFERENCE.md pinning, CODEMAP rows. Left open for next session.
 
 **Awaiting human:** (a) `factionRivalry` on or off; (b) go-ahead to build the player-war scenario sim.
+
+## Decisions + progress (this session)
+- **`factionRivalry` decision (human):** OFF on a new game; ON once Collective Act 1 completes (`colA1Complete`). Done: `Factions.rivalry_active()` (constant `factionRivalry` forces on, else flag `factionRivalryFlag` = `colA1Complete`); the 6 gate sites in `faction_ai.gd` / `raiding.gd` use it; test in `test_factions`; REFERENCE §3.1 Rivalry note updated. Sim `rivalry=1` = post-Act-1 world, `rivalry=0` = pre-Act-1.
+- **Player-war sim built, NOT YET RUN** (human asked to wait): `scripts/sim_player_war.gd` (+ `_impl.gd`). Defaults: 60 days, n=4 seeds, factions all, guards 0,1,3, veins 1,3,5, defend=skip. `defend=win` = player wins up to `defends`/day. Peace offers ignored. Syntax-checked only.
+- Still open: run the sim, tune (war-raid £500 cost, warClaim/warSellOff), write up values, human sign-off, pin REFERENCE TBDs, full tests + code-review, `_COMPLETED` rename.

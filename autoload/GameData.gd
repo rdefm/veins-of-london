@@ -292,6 +292,7 @@ var SHARES_WINDOW_DAYS: int = 0
 
 # Master switch for inter-faction rivalry (vein transfers between factions), R§1.8.
 var FACTION_RIVALRY: bool = false
+var FACTION_RIVALRY_FLAG: String = ""
 
 # Relation clamp, stance bands, hysteresis, starting stances and stance-change
 # prose, R§3.1 "Stances".
@@ -593,6 +594,7 @@ const MANIFEST: Array[Dictionary] = [
 		{"field": "SHARES_DAYS", "key": "sharesDays", "type": TYPE_INT},
 		{"field": "SHARES_WINDOW_DAYS", "key": "sharesWindowDays", "type": TYPE_INT},
 		{"field": "FACTION_RIVALRY", "key": "factionRivalry", "type": TYPE_BOOL},
+		{"field": "FACTION_RIVALRY_FLAG", "key": "factionRivalryFlag", "type": TYPE_STRING},
 		{"field": "FACTION_STANCES", "key": "factionStances", "type": TYPE_DICTIONARY},
 		{"field": "OVERLAP", "key": "overlap", "type": TYPE_DICTIONARY},
 		{"field": "FACTION_PRESSURE", "key": "factionPressure", "type": TYPE_DICTIONARY},
@@ -736,6 +738,8 @@ func _default_for_type(type: int) -> Variant:
 			return 0.0
 		TYPE_BOOL:
 			return false
+		TYPE_STRING:
+			return ""
 		_:
 			return 0
 

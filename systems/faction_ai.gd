@@ -1101,7 +1101,7 @@ static func _raidable_veins(observer: String, target: String) -> Array:
 				continue
 			options.append({ "vein": vein, "siteId": site_id, "chance": Raiding.raid_success_chance(observer, vein) })
 		return options
-	if not GameData.FACTION_RIVALRY:
+	if not Factions.rivalry_active():
 		return options
 	for site in GameState.state["world"]["sites"]:
 		var vein: Variant = site.get("factionVein")
@@ -1126,7 +1126,7 @@ static func _raid_queued(vein_id: String) -> bool:
 # Damage = the rivalry odds against its guards × the London value of the
 # share observer would take (Raiding.faction_stockpile_loot_share).
 static func _stockpile_raid_candidate(observer: String, target: String) -> Dictionary:
-	if target == Shares.PLAYER or not GameData.FACTION_RIVALRY or _stockpile_raid_queued(target) or not Raiding.faction_can_raid_stockpile(observer, target):
+	if target == Shares.PLAYER or not Factions.rivalry_active() or _stockpile_raid_queued(target) or not Raiding.faction_can_raid_stockpile(observer, target):
 		return {}
 	var value := Raiding.stockpile_value(target, Raiding.faction_stockpile_loot_share(observer, target))
 	var damage := Factions.stockpile_rivalry_chance(observer, target) * value
@@ -1702,7 +1702,7 @@ static func _war_sides() -> Array:
 	for war in wars():
 		for attacker in war["parties"]:
 			var target := war_enemy(war, attacker)
-			if attacker != Shares.PLAYER and (target == Shares.PLAYER or GameData.FACTION_RIVALRY):
+			if attacker != Shares.PLAYER and (target == Shares.PLAYER or Factions.rivalry_active()):
 				sides.append({ "war": war, "attackerId": attacker, "targetId": target })
 	return sides
 
@@ -1827,7 +1827,7 @@ static func _schedule_hq_raid(faction_id: String, day: int) -> void:
 
 # Between factions: a stockpile raid in force, resolved at the next ⑤c.
 static func _queue_pair_hq_raids() -> void:
-	if not GameData.FACTION_RIVALRY:
+	if not Factions.rivalry_active():
 		return
 	for faction_id in GameData.FACTIONS.keys():
 		for war in wars_of(faction_id):
@@ -1931,7 +1931,7 @@ static func in_war_prep(faction_id: String) -> bool:
 		return false
 	var day: int = GameState.state["world"]["day"]
 	for war in wars_of(faction_id):
-		if war_enemy(war, faction_id) != Shares.PLAYER and not GameData.FACTION_RIVALRY:
+		if war_enemy(war, faction_id) != Shares.PLAYER and not Factions.rivalry_active():
 			continue
 		if day >= _big_raid_due_day(war, faction_id) - int(doctrine["prepDays"]):
 			return true

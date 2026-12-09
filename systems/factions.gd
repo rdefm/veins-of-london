@@ -7,6 +7,15 @@ extends RefCounted
 # (R§1.8).
 
 
+# Faction-vs-faction raids, pair wars and HQ raids run when constants.json
+# factionRivalry is on, or once the flag named by factionRivalryFlag is set
+# (Collective Act 1 complete, R§1.8 "Rivalry").
+static func rivalry_active() -> bool:
+	if GameData.FACTION_RIVALRY:
+		return true
+	return GameData.FACTION_RIVALRY_FLAG != "" and GameState.state["flags"].get(GameData.FACTION_RIVALRY_FLAG, false)
+
+
 static func can_join(faction_id: String) -> bool:
 	var f: Dictionary = GameState.state["factions"].get(faction_id, {})
 	if f.is_empty() or f.get("joined", false):

@@ -487,7 +487,7 @@ static func faction_stockpile_loot_share(attacker_id: String, defender_id: Strin
 # An HQ raid's queued entry (raid, its `squad` the drawn party) loses its
 # party to injury on a failure and sends it home otherwise (R§3.1 "HQ raid").
 static func resolve_faction_stockpile_raid(attacker_id: String, defender_id: String, warned_by: String = "", raid: Dictionary = {}) -> void:
-	if not GameData.FACTION_RIVALRY or not faction_can_raid_stockpile(attacker_id, defender_id):
+	if not Factions.rivalry_active() or not faction_can_raid_stockpile(attacker_id, defender_id):
 		Muscle.faction_settle_raiders(raid, false)
 		return
 	var cfg := _stockpile_cfg()
