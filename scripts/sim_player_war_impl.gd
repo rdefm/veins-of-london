@@ -5,7 +5,7 @@ extends RefCounted
 const DEFAULTS := {
 	"days": "60", "n": "4", "seed": "1", "factions": "firm,collective,guild,network,conclave",
 	"guards": "0,1,3", "veins": "1,3,5", "defend": "skip", "defends": "1", "rivalry": "0",
-	"cash": "1000000", "focus": "0",
+	"cash": "1000000", "focus": "0", "glevel": "1",
 }
 const ORES := ["time", "physics", "life", "fate", "emotion"]
 
@@ -25,8 +25,8 @@ func run(raw: Dictionary) -> void:
 	SaveManager.autosave_dir = "user://sim_autosave/"
 	GameData.FACTION_RIVALRY = int(opts["rivalry"]) != 0
 	print("Player war sim (live rollover): days=%s n=%s seed=%s defend=%s rivalry=%s cash=%s" % [opts["days"], opts["n"], opts["seed"], opts["defend"], opts["rivalry"], opts["cash"]])
-	print("%-10s %2s %2s | %5s %5s %7s %5s %5s %5s %5s | %6s %6s | %6s %6s %5s %6s" % [
-		"faction", "G", "V", "taken", "strip", "raids/d", "bigR", "hqR", "wins", "left", "len", "ended", "wearP", "wearF", "dVein", "fCash"])
+	print("%-10s %2s %2s | %5s %5s %7s %5s %5s %5s %5s | %6s %6s | %6s %6s %5s %6s %5s" % [
+		"faction", "G", "V", "taken", "strip", "raids/d", "bigR", "hqR", "wins", "left", "len", "ended", "wearP", "wearF", "dVein", "fCash", "sqLvl"])
 	for faction_id in String(opts["factions"]).split(","):
 		if not GameData.FACTIONS.has(faction_id):
 			print("Unknown faction: %s" % faction_id)
@@ -47,10 +47,10 @@ func _print_cell(opts: Dictionary, faction_id: String, guards: int, veins: int) 
 		for key in r.keys():
 			sum[key] = float(sum.get(key, 0.0)) + float(r[key])
 	var days := float(opts["days"]) * n
-	print("%-10s %2d %2d | %5.1f %5.1f %7.2f %5.1f %5.1f %5.1f %5.1f | %6.1f %5.0f%% | %6.1f %6.1f %+5.1f %6.0f" % [
+	print("%-10s %2d %2d | %5.1f %5.1f %7.2f %5.1f %5.1f %5.1f %5.1f | %6.1f %5.0f%% | %6.1f %6.1f %+5.1f %6.0f %5.1f" % [
 		faction_id, guards, veins,
 		sum["taken"] / n, sum["strip"] / n, sum["raidDays"] / days, sum["big"] / n, sum["hq"] / n, sum["wins"] / n, sum["left"] / n,
-		sum["warLen"] / n, 100.0 * sum["ended"] / n, sum["wearP"] / n, sum["wearF"] / n, sum["dVein"] / n, sum["fCash"] / n])
+		sum["warLen"] / n, 100.0 * sum["ended"] / n, sum["wearP"] / n, sum["wearF"] / n, sum["dVein"] / n, sum["fCash"] / n, sum["sqLvl"] / n])
 
 
 # One run: returns the cell's raw metrics.
@@ -61,13 +61,14 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 	Factions.seed_day_one_veins()
 	GameState.state["player"]["cash"] = int(opts["cash"])
 	_focus = int(opts["focus"]) != 0
+	_glevel = int(opts["glevel"])
 	_alarmed = opts["defend"] == "win"
 	_give_veins(veins)
 	_give_guards(guards)
 	var faction_veins_before := _faction_veins(faction_id).size()
 	var player_ids := _player_vein_ids()
 	var m := { "taken": 0.0, "strip": 0.0, "raidDays": 0.0, "big": 0.0, "hq": 0.0, "wins": 0.0, "left": 0.0,
-		"warLen": 0.0, "ended": 0.0, "wearP": 0.0, "wearF": 0.0, "dVein": 0.0, "fCash": 0.0 }
+		"warLen": 0.0, "ended": 0.0, "wearP": 0.0, "wearF": 0.0, "dVein": 0.0, "fCash": 0.0, "sqLvl": _top_raider_level_avg(faction_id, 3) }
 	GameState.state["flags"]["colA2Complete"] = true
 	GameState.state["factions"][faction_id]["relation"] = -50
 	GameState.state["factionStances"]["player"][faction_id]["stance"] = FactionAI.HOSTILE
@@ -120,6 +121,7 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 
 var _alarmed := false
 var _focus := false
+var _glevel := 1
 
 
 func _give_veins(count: int) -> void:
@@ -140,13 +142,24 @@ func _give_veins(count: int) -> void:
 		})
 
 
-# Level-1 guards posted round-robin over the veins (home when there are none).
+# Guards of level `glevel` posted round-robin over the veins (home when there are none).
 func _give_guards(count: int) -> void:
 	var player_veins: Array = GameState.state["player"]["veins"]
 	for i in count:
-		var g := Muscle.create_guard(1)
+		var g := Muscle.create_guard(_glevel)
 		g["post"] = player_veins[0 if _focus else i % player_veins.size()]["id"] if not player_veins.is_empty() else Muscle.POST_HOME
 		Muscle.guards().append(g)
+
+
+# Mean level of the faction's `size` strongest spare raiders (a war squad's likely level).
+func _top_raider_level_avg(faction_id: String, size: int) -> float:
+	var levels := Muscle.faction_raider_levels(faction_id).slice(0, size)
+	if levels.is_empty():
+		return 0.0
+	var total := 0.0
+	for level in levels:
+		total += float(level)
+	return total / levels.size()
 
 
 func _player_vein_ids() -> Dictionary:

@@ -171,3 +171,16 @@ Status: option B (hold rule) is in and tested; the open question is whether a pl
 7. **Guild never ends (60d cap):** make the sim accept peace offers (option c) and re-check; only add a weariness raid-stop if live wars still drag.
 8. **Defend frequency:** player who defends every raid keeps all veins but needs ~1 defend per 2-3 days and the war never ends. Review once guards hold: is the defend cadence the intended pressure?
 9. Housekeeping when 1-8 settle: pin any changed values in `docs/REFERENCE.md` (§1.11 Faction war, `guardRepel`), update `CODEMAP.md` if file responsibilities changed, `scripts/check_all.sh`, full tests, `/code-review`, commit, push on human say-so.
+
+## Levelled-guards sim (steps 1-3, 5 done; 4 awaiting human)
+Sim: `glevel=N` option added to `sim_player_war`; new `sqLvl` column (top-3 faction raider levels at day 1, uninformative: 1.0 firm / 0 collective at start, factions hire later). Firm, defend=skip, 5 veins, 60d, 2 seeds, guards spread (G/5 per vein):
+
+| guards | L1 | L3 | L5 |
+|---|---|---|---|
+| 5 (1/vein) | 0 kept | 0 kept | 2.0 kept |
+| 10 (2/vein) | 1.0 kept | 2.5 kept | 5.0 kept (all) |
+| 15 (3/vein), L1 | 3.5 kept | | |
+
+Collective L1: 0 / 0 / 1.5 kept at G 5/10/15 (wars end sooner at low G: 32-53d). Taken/strip split now clean (strip 0.0): it was the collapse artefact; step 5 closed.
+Reading: holding 5 veins vs Firm needs ~2 L5 guards per vein (10 L5 guards) or ~3 L1 per vein plus luck. Wars still hit 60d cap vs Firm (hqR 8, wear 100). Cost sanity (step 3c, Security Office £2500 + wages) NOT checked.
+**Decision needed (human):** keep `holdRatio` 1.0, or tune? Then remaining: keep-vs-sell metric + warClaim/warSellOff tuning, Guild/peace-offer sim, REFERENCE `guardRepel` pin, CODEMAP, full tests, /code-review.
