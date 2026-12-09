@@ -400,7 +400,7 @@ Run `set_lossy_imports.sh` after a fresh clone: .import files are gitignored, so
 `run_tests.sh` runs the headless suite. `setup_godot.sh`/`setup_godot_ai.sh` set up the headless
 binary and the godot-ai MCP server; `soak.sh` repeats the playthrough test.
 `verify_map_camera_persistence.gd` is a live-tree check. `sim_combat_balance.gd` (+ `_impl.gd`) is the seeded live-`Combat` balance sim
-(fights via `Combat.start_debug_combat()`, naive vs reader policy over a matchup grid, fog on and off; not in run_tests.sh). `sim_player_war.gd` (+ `_impl.gd`) puts the player at war with each faction over a guards x veins grid on the live rollover and prints veins lost, raid days, war length, weariness (not in run_tests.sh). `sim_ai_guard.gd` (+ `_impl.gd`) is the seeded Archie-vs-archetype sim of per-side Strike/Guard/Feint share and ally guard reasons (not in run_tests.sh).
+(fights via `Combat.start_debug_combat()`, naive vs reader policy over a matchup grid, fog on and off; not in run_tests.sh). `sim_player_war.gd` (+ `_impl.gd`) puts the player at war with each faction over a guards x veins grid on the live rollover (opts: `glevel` guard level, `focus`, `defend`, `rivalry`) and prints veins lost, raid days, war length, weariness (not in run_tests.sh). `sim_ai_guard.gd` (+ `_impl.gd`) is the seeded Archie-vs-archetype sim of per-side Strike/Guard/Feint share and ally guard reasons (not in run_tests.sh).
 
 ## tools/*.py, *.html, *.js — asset/content pipeline tooling
 
