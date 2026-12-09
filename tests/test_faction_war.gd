@@ -8,6 +8,7 @@ static func _fresh() -> void:
 	GameState.state["shares"] = Shares.new_state()
 	GameState.state["world"]["sites"] = []
 	GameState.state["player"]["veins"] = []
+	GameData.FACTION_WAR["curb"]["protectBelowVeins"] = -1
 
 
 static func _hostile_pair(a: String, b: String) -> void:
@@ -229,6 +230,26 @@ func run() -> void:
 		var firm := _war_weariness("firm", "guild", "firm")
 		var guild := _war_weariness("firm", "guild", "guild")
 		assert_true(firm > guild, "two fronts wear faster than one (%s vs %s)" % [firm, guild])
+	)
+
+	run_case("the_conclave_leans_on_the_stronger_side_of_a_war_once_the_weaker_is_low", func():
+		_fresh()
+		_hostile_pair("firm", "guild")
+		for i in 3:
+			Fixtures.seed_faction_vein("fv_f%d" % i, 60, "firm")
+		Fixtures.seed_faction_vein("fv_g", 60, "guild")
+		_raid_on(1, "firm", "guild")
+		_war_day(1)
+		var curb: Dictionary = GameData.FACTION_WAR["curb"]
+		curb["protectBelowVeins"] = 2
+		GameState.state["factions"]["conclave"]["resources"] = 1000
+		var before := FactionAI.weariness("firm")
+		FactionAI._curb_wars()
+		assert_eq(FactionAI.weariness("firm"), before + float(curb["weariness"]), "the stronger side is leaned on")
+		assert_true(int(GameState.state["factions"]["conclave"]["resources"]) <= 1000 - int(curb["cost"]), "the Conclave pays")
+		FactionAI._curb_wars()
+		assert_eq(FactionAI.weariness("firm"), before + float(curb["weariness"]), "once per cooldown")
+		curb["protectBelowVeins"] = -1
 	)
 
 	run_case("weariness_decays_out_of_war", func():
@@ -607,6 +628,7 @@ func run() -> void:
 
 	run_case("the_conclave_raids_only_at_war", func():
 		_fresh()
+		GameData.FACTION_ESCALATION["raidChance"]["conclave"] = 0.0
 		Fixtures.seed_vein("pv_peace", 50)
 		GameState.state["factions"]["conclave"]["resources"] = 100000
 		_hostile_player("conclave")
@@ -616,6 +638,7 @@ func run() -> void:
 		FactionAI.sign_truce("player", "conclave", {})
 		assert_eq(FactionAI.war_plan("player", "conclave"), {}, "plan cleared on truce")
 		assert_eq(_raid_days("conclave", 8), [], "no raids once the war is over")
+		GameData.FACTION_ESCALATION["raidChance"]["conclave"] = 0.2
 	)
 
 	run_case("a_war_that_goes_quiet_drops_its_plan", func():

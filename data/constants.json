@@ -302,12 +302,13 @@
     "marketAboveRaid": 12,
     "harassAboveRaid": { "collective": 15, "firm": 15, "guild": 15, "network": 15, "conclave": 15 },
     "cooldownDays": 4,
+    "raidChance": { "conclave": 0.2 },
     "headlineCap": 10,
     "menus": {
       "producer": { "harass": ["harass_placeholder_firm", "harass_placeholder_collective"], "market": ["flood", "outbid", "withhold"], "raid": ["veinRaid", "stockpileRaid"] },
       "crafter": { "harass": ["harass_placeholder_guild"], "market": ["poach", "withholdItems", "lowballBuyout"], "raid": ["stockpileRaid"] },
       "informationBroker": { "harass": ["harass_placeholder_network"], "market": ["sellIntel", "priceGouge", "disinformation"], "raid": ["stockpileRaid"] },
-      "manipulator": { "harass": ["harass_placeholder_conclave"], "market": ["undercut", "denyGoods", "tickerPush"], "raid": [] }
+      "manipulator": { "harass": ["harass_placeholder_conclave"], "market": ["undercut", "denyGoods", "tickerPush"], "raid": ["veinRaid"] }
     },
     "sharedMarket": ["lowballBuyout"],
     "moveCosts": { "veinRaid": 500, "shortfallSteal": 500, "stockpileRaid": 500, "withhold": 150, "outbid": 400, "poach": 200, "withholdItems": 150, "tickerPush": 300, "sellIntel": 0, "priceGouge": 200, "disinformation": 300 },
@@ -349,7 +350,7 @@
         "harass": "\"Certain doors are about to become administrative.\"",
         "warning": "\"Your activity has been noted in a ledger you will never see.\"",
         "market": "\"The market will be less generous to you. It has been advised.\"",
-        "raid": "\"The Conclave does not raid. It has other ways of closing an account.\""
+        "raid": "\"The Conclave prefers paperwork. When paperwork fails, it sends people.\""
       }
     },
     "moveLines": {
@@ -540,6 +541,7 @@
       }
     },
     "dailyDecay": 2,
+    "relocationLockdownDays": 14,
     "raid": { "oddsBonus": 0.15, "overestimatePenalty": 0.15 }
   },
   "factionFavours": {
@@ -720,7 +722,7 @@
       "disinformation": "muddying your file on a rival"
     },
     "marketMoves": ["flood", "undercut", "denyGoods"],
-    "factionBuying": { "cashFloor": 2000, "budgetShare": 0.05, "reductionAbove": 40, "disinformationMode": "overestimate", "priority": ["reduction", "privacy", "disinformation", "boost"] },
+    "factionBuying": { "boostPriceMult": 3.0, "boostCooldownDays": 14, "cashFloor": 2000, "budgetShare": 0.05, "reductionAbove": 40, "disinformationMode": "overestimate", "priority": ["reduction", "privacy", "disinformation", "boost"] },
     "privateReason": "\"They've paid for quiet. I can't sell you that one for now.\""
   },
   "hqRaid": {
@@ -755,6 +757,7 @@
   "factionWar": {
     "extraGuards": 4,
     "hiresPerDay": 2,
+    "curb": { "protectBelowVeins": 8, "weariness": 50, "cooldownDays": 2, "cost": 300, "log": "Leaned on %s over its war with %s." },
     "windowDays": 7,
     "weights": { "lossPer100": 5.0, "fightLost": 3.0, "losingDay": 3.0, "extraFront": 0.5, "dayAtWar": 0.5 },
     "decayPerDay": 2.0,

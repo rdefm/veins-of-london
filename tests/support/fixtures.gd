@@ -170,8 +170,10 @@ static func fortify(vein: Dictionary, count: int = 1) -> Dictionary:
 # tests of the wage mechanics; returns what restore_faction_pay() needs.
 static func standard_faction_pay(faction_id: String) -> Dictionary:
 	var data: Dictionary = GameData.FACTIONS[faction_id]
-	var authored := { "guardWageMult": data["guardWageMult"], "muscleOdds": data["muscleOdds"] }
+	var authored := { "guardWageMult": data["guardWageMult"], "muscleOdds": data["muscleOdds"], "freeGuardsPerWeek": data.get("freeGuardsPerWeek", 0), "volunteerGuards": data.get("volunteerGuards", 0) }
 	data["guardWageMult"] = 1.0
+	data["freeGuardsPerWeek"] = 0
+	data["volunteerGuards"] = 0
 	data["muscleOdds"] = [75, 20, 5, 0, 0]
 	return authored
 

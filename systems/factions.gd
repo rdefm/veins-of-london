@@ -257,6 +257,29 @@ static func apply_security_upgrades() -> void:
 		if FactionAI.in_war_prep(faction_id):
 			for i in int(FactionAI.war_doctrine(faction_id)["prep"]["extraHiresPerDay"]):
 				_hire_guard(faction_id, veins)
+		_free_guard(faction_id, veins)
+
+
+# A faction with factions.json `freeGuardsPerWeek` gets up to that many level-1
+# guards a week at no cost, one a day, into the first place short of guards.
+# Its first `volunteerGuards` guards are never billed (GuardUpkeep Monday bill).
+static func _free_guard(faction_id: String, veins: Array) -> void:
+	var weekly := int(GameData.FACTIONS[faction_id].get("freeGuardsPerWeek", 0))
+	if weekly <= 0:
+		return
+	var day := int(GameState.state["world"]["day"])
+	var week_start := day - Calendar.weekday_index(day)
+	var given: Dictionary = Muscle.faction_state(faction_id).get_or_add("freeHires", { "weekStart": -1, "count": 0 })
+	if int(given["weekStart"]) != week_start:
+		given["weekStart"] = week_start
+		given["count"] = 0
+	if int(given["count"]) >= weekly:
+		return
+	var counts := _next_hire_place(faction_id, veins)
+	if counts.is_empty():
+		return
+	Muscle.faction_hire(faction_id, counts, 1)
+	given["count"] = int(given["count"]) + 1
 
 
 # One alarm line on the most valuable vein without one, else one vein guard;

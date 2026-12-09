@@ -415,6 +415,8 @@ static func faction_purchases() -> void:
 		var budget := floori(float(maxi(0, int(wallet["resources"]) - int(cfg["cashFloor"]))) * float(cfg["budgetShare"]))
 		for product_id in cfg["priority"]:
 			var price := product_price(product_id, buyer)
+			if product_id == PRODUCT_BOOST:
+				price = roundi(float(price) * float(cfg["boostPriceMult"]))
 			if price > budget or not product_open(product_id, buyer):
 				continue
 			if not _faction_buy(buyer, product_id):
@@ -451,6 +453,7 @@ static func _faction_buy(buyer: String, product_id: String) -> bool:
 			if target == "":
 				return false
 			Intel.raise(buyer, target, int(_product(PRODUCT_BOOST)["amount"]))
+			Intel.note_boost_bought(buyer, target)
 			return true
 	return false
 
@@ -501,7 +504,7 @@ static func _boost_target(buyer: String) -> String:
 	var min_depth := FactionAI.band_depth_of(FactionAI.BAND_MARKET)
 	var max_meter := int(GameData.INTEL["max"])
 	for target in [Shares.PLAYER] + intel_targets():
-		if target == buyer or FactionAI.moves_blocked(buyer, target) or Intel.privacy_active(target) or Intel.meter(buyer, target) >= max_meter:
+		if target == buyer or FactionAI.moves_blocked(buyer, target) or Intel.privacy_active(target) or Intel.meter(buyer, target) >= max_meter or Intel.boost_cooling_down(buyer, target, int(_menu()["factionBuying"]["boostCooldownDays"])):
 			continue
 		var depth := FactionAI.band_depth(buyer, target)
 		if depth < min_depth:

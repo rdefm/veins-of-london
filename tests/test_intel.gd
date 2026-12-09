@@ -30,6 +30,18 @@ func run() -> void:
 		assert_eq(GameState.state["intel"], Intel.new_state())
 	)
 
+	run_case("a_relocated_stockpile_locks_faction_intel_out_of_the_location_level_for_the_lockdown", func():
+		GameState.reset()
+		Intel.relocate_stockpile("guild")
+		Intel.raise("firm", "guild", 95)
+		assert_true(not Intel.knows("firm", "guild", Intel.STOCKPILE_LOCATION), "a faction can't relearn it in lockdown")
+		Intel.raise(Shares.PLAYER, "guild", 95)
+		assert_true(Intel.knows(Shares.PLAYER, "guild", Intel.STOCKPILE_LOCATION), "the player is unaffected")
+		GameState.state["world"]["day"] += int(GameData.INTEL["relocationLockdownDays"]) + 1
+		Intel.raise("firm", "guild", 95)
+		assert_true(Intel.knows("firm", "guild", Intel.STOCKPILE_LOCATION), "back to normal after the lockdown")
+	)
+
 	run_case("meters_survive_save_load", func():
 		GameState.reset()
 		_set_meter(Shares.PLAYER, "firm", 47)

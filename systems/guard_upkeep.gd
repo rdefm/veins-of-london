@@ -493,6 +493,9 @@ static func pay_faction_monday_bills() -> Dictionary:
 		var due := 0
 		for place in places:
 			due += Muscle.faction_counts_wage(faction_id, place["counts"])
+		var volunteers := int(GameData.FACTIONS[faction_id].get("volunteerGuards", 0))
+		if volunteers > 0:
+			due = maxi(0, due - mini(volunteers, Muscle.counts_total(Muscle.faction_all_counts(faction_id))) * Muscle.faction_level_wage(faction_id, 1))
 		if due == 0:
 			continue
 		var owed := due

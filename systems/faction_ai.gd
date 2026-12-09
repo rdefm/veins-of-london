@@ -753,7 +753,7 @@ static func _open_moves(observer: String, band_id: String) -> Array:
 		for move_id in _ecfg().get("sharedMarket", []):
 			if not moves.has(move_id):
 				moves.append(move_id)
-	if band_id == BAND_RAID:
+	if band_id == BAND_RAID and Rng.chance(float(_ecfg().get("raidChance", {}).get(observer, 1.0))):
 		moves.append_array(menu["raid"])
 	return moves
 
@@ -2180,6 +2180,7 @@ static func update_wars() -> void:
 	_gain_weariness()
 	state["hits"] = {}
 	_mark_cash()
+	_curb_wars()
 	_make_faction_peace()
 	_offer_player_peace()
 	_check_nags()
@@ -2486,6 +2487,54 @@ static func accepts(party: String, proposal: Dictionary, party_weariness: float)
 # (the wearier first) offers the other, once at its acceptPeace, a truce of
 # defaultDays plus the one-off cash (up to maxPayShare of its resources)
 # that lifts the offer to the other's bar. Both sides must accept.
+# The manipulator faction (the Conclave), or "".
+static func manipulator() -> String:
+	for faction_id in GameData.FACTIONS.keys():
+		if GameData.FACTIONS[faction_id]["archetype"] == "manipulator":
+			return faction_id
+	return ""
+
+
+# The manipulator leans on the stronger side of a war between two other
+# factions once the weaker side is down to factionWar.curb.protectBelowVeins
+# veins: it pays curb.cost, the stronger side gains curb.weariness weariness,
+# and it applies market pressure (undercut, else deny) to it. At most one
+# lean per war every curb.cooldownDays.
+static func _curb_wars() -> void:
+	var curber := manipulator()
+	var cfg: Dictionary = _wcfg()["curb"]
+	if curber == "":
+		return
+	var day := int(GameState.state["world"]["day"])
+	var last_row: Dictionary = _war().get_or_add("curbLast", {})
+	for war in wars():
+		var a: String = war["parties"][0]
+		var b: String = war["parties"][1]
+		if a == Shares.PLAYER or b == Shares.PLAYER:
+			continue
+		var veins_a := Muscle.faction_veins_low_to_high(a).size()
+		var veins_b := Muscle.faction_veins_low_to_high(b).size()
+		var strong := a if veins_a > veins_b else b
+		if mini(veins_a, veins_b) > int(cfg["protectBelowVeins"]) or veins_a == veins_b:
+			continue
+		var key := war_key(a, b)
+		if day - int(last_row.get(key, -999)) < int(cfg["cooldownDays"]) or (strong != curber and int(GameState.state["factions"][curber]["resources"]) < int(cfg["cost"])):
+			continue
+		last_row[key] = day
+		if strong != curber:
+			GameState.state["factions"][curber]["resources"] -= int(cfg["cost"])
+		war["weariness"][strong] = _snap(minf(100.0, float(war["weariness"].get(strong, 0.0)) + float(cfg["weariness"])))
+		_war()["weariness"][strong] = maxf(weariness(strong), float(war["weariness"][strong]))
+		if strong == curber:
+			continue # its own side's restraint: no market move, no log
+		for move_id in [MOVE_UNDERCUT, MOVE_DENY]:
+			var candidate := _move_candidate(curber, strong, move_id)
+			if not candidate.is_empty():
+				_make_move(curber, strong, candidate)
+				break
+		log_activity(curber, str(cfg["log"]) % [GameData.FACTIONS[strong]["shortName"], GameData.FACTIONS[a if strong == b else b]["shortName"]])
+
+
 static func _make_faction_peace() -> void:
 	for war in wars().duplicate():
 		var a: String = war["parties"][0]

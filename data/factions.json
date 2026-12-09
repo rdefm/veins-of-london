@@ -15,6 +15,8 @@
     "resourceLevel": 1,
     "startingResources": 200,
     "industryIncome": 6,
+    "freeGuardsPerWeek": 3,
+    "volunteerGuards": 12,
     "trading": { "reserveDays": 3, "maxBuyMult": 2.0, "sellFraction": 0.5, "minSellMult": 0.8, "hardCap": { "ore": 150, "item": 20 } },
     "stockpilePlaces": ["Railway-arch lock-up", "Allotment tool shed", "Food-bank storeroom"],
     "stockpileGuards": 1,

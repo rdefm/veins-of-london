@@ -56,6 +56,8 @@ static func _set_meter(observer: String, target: String, value: int) -> void:
 	var row: Dictionary = GameState.state["intel"].get(observer, {})
 	if not row.has(target):
 		return
+	if observer != Shares.PLAYER and value > int(row[target]) and lockdown_active(target):
+		value = mini(value, level_at(STOCKPILE_LOCATION) - 1)
 	row[target] = clampi(value, 0, int(_cfg()["max"]))
 
 
@@ -110,6 +112,7 @@ static func relocate_stockpile(faction_id: String) -> void:
 	GameState.state["factions"][faction_id]["stockpile"]["guards"] = guards
 	for observer in GameState.state["intel"].keys():
 		drop_below(observer, faction_id, STOCKPILE_LOCATION)
+	_timers().get_or_add("lockdown", {})[faction_id] = _day() + int(_cfg()["relocationLockdownDays"])
 	EventBus.mark_changed()
 
 
@@ -131,9 +134,26 @@ const DISINFO_OVERESTIMATE := "overestimate"
 
 
 # state.intelTimers: { privacy: { actor: untilDay }, raidWarnings: { actor:
-# untilDay }, disinformation: [ { observerId, targetId, mode, untilDay } ] }.
+# untilDay }, lockdown: { factionId: untilDay } (after a stockpile relocates,
+# no faction's meter on it climbs to the stockpile-location level through
+# untilDay), disinformation: [ { observerId, targetId, mode, untilDay } ] }.
 static func new_timers() -> Dictionary:
-	return { "privacy": {}, "raidWarnings": {}, "disinformation": [] }
+	return { "privacy": {}, "raidWarnings": {}, "lockdown": {}, "boostBought": {}, "disinformation": [] }
+
+
+static func lockdown_active(faction_id: String) -> bool:
+	return _day() <= int(_timers().get("lockdown", {}).get(faction_id, -1))
+
+
+# state.intelTimers.boostBought: { "buyer>target": day } of the buyer's last
+# Network "Intel on a faction" purchase on target.
+static func note_boost_bought(buyer: String, target: String) -> void:
+	_timers().get_or_add("boostBought", {})[buyer + ">" + target] = _day()
+
+
+static func boost_cooling_down(buyer: String, target: String, days: int) -> bool:
+	var last: Variant = _timers().get("boostBought", {}).get(buyer + ">" + target)
+	return last != null and _day() - int(last) < days
 
 
 static func _timers() -> Dictionary:
@@ -208,8 +228,8 @@ static func set_disinformation(observer: String, target: String, mode: String, d
 # Rollover step: drops lapsed timers.
 static func expire_timers() -> void:
 	var day := _day()
-	for key in ["privacy", "raidWarnings"]:
-		var row: Dictionary = _timers()[key]
+	for key in ["privacy", "raidWarnings", "lockdown"]:
+		var row: Dictionary = _timers().get_or_add(key, {})
 		for actor in row.keys():
 			if int(row[actor]) < day:
 				row.erase(actor)

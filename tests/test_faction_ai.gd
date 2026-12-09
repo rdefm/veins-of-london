@@ -788,9 +788,11 @@ func run() -> void:
 		assert_true(_log_texts("conclave").has(log_cfg["attacker"] % [good_name, GameData.FACTIONS["guild"]["shortName"]]), "logged on the Conclave")
 	)
 
-	run_case("the_conclave_never_queues_a_raid", func():
+	run_case("the_conclave_has_a_raid_rung_only_when_its_raid_chance_rolls", func():
 		_market_fresh(5)
 		GameData.FACTION_RIVALRY = true
+		var chances: Dictionary = GameData.FACTION_ESCALATION["raidChance"]
+		chances["conclave"] = 0.0
 		Fixtures.seed_vein("pv", 60)
 		Fixtures.seed_faction_vein("fv_g", 60, "guild")
 		Factions.adjust_player_relation("conclave", -100 - _player_relation("conclave"))
@@ -798,8 +800,11 @@ func run() -> void:
 		for day in range(5, 40):
 			GameState.state["factions"]["conclave"]["resources"] = 100000
 			_escalate_on(day)
-		assert_true(_queued().filter(func(e: Dictionary) -> bool: return e["attackerId"] == "conclave").is_empty(), "no Conclave raids")
-		assert_true(FactionAI._open_moves("conclave", FactionAI.BAND_RAID).filter(func(m: String) -> bool: return m in [FactionAI.MOVE_VEIN_RAID, "stockpileRaid"]).is_empty(), "no raid rung")
+		assert_true(_queued().filter(func(e: Dictionary) -> bool: return e["attackerId"] == "conclave").is_empty(), "no Conclave raids at chance 0")
+		assert_true(FactionAI._open_moves("conclave", FactionAI.BAND_RAID).filter(func(m: String) -> bool: return m == FactionAI.MOVE_VEIN_RAID).is_empty(), "no raid rung at chance 0")
+		chances["conclave"] = 1.0
+		assert_true(FactionAI._open_moves("conclave", FactionAI.BAND_RAID).has(FactionAI.MOVE_VEIN_RAID), "raid rung at chance 1")
+		chances["conclave"] = 0.2
 		GameData.FACTION_RIVALRY = false
 	)
 

@@ -67,6 +67,20 @@ func run() -> void:
 
 
 func _run_cases() -> void:
+	run_case("a_faction_with_free_guards_gets_up_to_its_weekly_cap_at_no_cost", func():
+		GameState.reset()
+		GameData.FACTIONS["collective"]["freeGuardsPerWeek"] = 2
+		var vein := Fixtures.seed_faction_vein("fv_free", 50, "collective")
+		GameState.state["factions"]["collective"]["resources"] = 0
+		var before := Muscle.counts_total(Muscle.faction_guards_at(vein))
+		for i in 4:
+			Factions.apply_security_upgrades()
+		assert_eq(Muscle.counts_total(Muscle.faction_guards_at(vein)) - before, 2, "capped at the weekly number")
+		assert_eq(Muscle.faction_guards_at(vein)[0] - before, 2, "all level 1")
+		assert_eq(GameState.state["factions"]["collective"]["resources"], 0, "no cash spent")
+		GameData.FACTIONS["collective"]["freeGuardsPerWeek"] = 0
+	)
+
 	run_case("can_join_requires_relation_and_not_already_joined", func():
 		GameState.reset()
 		assert_true(not Factions.can_join("guild"), "relation 0 < joinRelation 40")

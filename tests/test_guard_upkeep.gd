@@ -22,6 +22,20 @@ func run() -> void:
 		assert_eq(GameState.state["factions"]["collective"]["resources"], 100000 - due)
 	)
 
+	run_case("a_faction_s_volunteer_guards_are_not_billed", func():
+		GameState.reset()
+		GameData.FACTIONS["collective"]["volunteerGuards"] = 2
+		var vein := Fixtures.seed_faction_vein("fa", 50, "collective")
+		vein["claimedOnDay"] = 1
+		vein["guards"] = [3, 0, 0, 0, 0]
+		FactionSim.set_stockpile_guards("collective", 0)
+		GameState.state["world"]["day"] = Calendar.monday_on_or_after(8)
+		GameState.state["factions"]["collective"]["resources"] = 100000
+		var result := GuardUpkeep.pay_faction_monday_bills()
+		assert_eq(result["collective"]["due"], Muscle.level_wage(1), "only the third guard is billed")
+		GameData.FACTIONS["collective"]["volunteerGuards"] = 0
+	)
+
 	run_case("faction_walk_off_goes_lowest_level_first_across_posts_then_stockpile_then_reserve", func():
 		GameState.reset()
 		var vein := Fixtures.seed_faction_vein("fa", 50, "collective")
