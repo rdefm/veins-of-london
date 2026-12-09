@@ -78,3 +78,20 @@ Reading: rivalry on gives a living map (flips, a different leader per seed) and 
 - **`factionRivalry` decision (human):** OFF on a new game; ON once Collective Act 1 completes (`colA1Complete`). Done: `Factions.rivalry_active()` (constant `factionRivalry` forces on, else flag `factionRivalryFlag` = `colA1Complete`); the 6 gate sites in `faction_ai.gd` / `raiding.gd` use it; test in `test_factions`; REFERENCE §3.1 Rivalry note updated. Sim `rivalry=1` = post-Act-1 world, `rivalry=0` = pre-Act-1.
 - **Player-war sim built, NOT YET RUN** (human asked to wait): `scripts/sim_player_war.gd` (+ `_impl.gd`). Defaults: 60 days, n=4 seeds, factions all, guards 0,1,3, veins 1,3,5, defend=skip. `defend=win` = player wins up to `defends`/day. Peace offers ignored. Syntax-checked only.
 - Still open: run the sim, tune (war-raid £500 cost, warClaim/warSellOff), write up values, human sign-off, pin REFERENCE TBDs, full tests + code-review, `_COMPLETED` rename.
+
+## NEXT STEPS (exact) — player-war sim run, after human says "go"
+Console exe: `.godot-bin/Godot_v4.7-stable_win64_console.exe` (call it `$G`). Run from repo root, redirect to files, never dump full logs. `scripts/run_tests.sh` won't work with a copied exe (wrapper name check); run `$G --headless -s tests/test_runner.gd > log 2>&1` and grep `TOTAL:`/`FAIL`.
+1. **Smoke** (1 min): `$G --headless -s scripts/sim_player_war.gd -- days=30 n=1 factions=firm guards=0 veins=3`. Fix any script error before continuing.
+2. **Main grid, no defence** (pre-Act-1 world): `$G --headless -s scripts/sim_player_war.gd -- days=60 n=8 defend=skip rivalry=0 > $TMP/pw_skip.txt`. Use `timeout 600`, or split with `factions=firm,collective` then `factions=guild,network,conclave`.
+3. **Same, player wins 1 defend/day**: `... defend=win defends=1 rivalry=0 > $TMP/pw_win.txt`.
+4. **Post-Act-1 world**: repeat 2 with `rivalry=1 > $TMP/pw_riv.txt`.
+5. **Read against targets** (columns: taken/strip = veins lost; raids/d; bigR; hqR; len; ended%; wearP/wearF; dVein; fCash):
+   - war feels big: raids/d and taken at G=0 are material for V>=3.
+   - V>=3, G=0, defend=win: still loses veins (can't hold by defending alone).
+   - Firm has the highest raids/d.
+   - ended% high and len sane (weariness ends it, not the 60-day cap).
+   - fCash/dVein: no faction collapses; Collective (start £200) still raids despite the £500 `moveCosts.veinRaid` (check raids/d for collective vs firm; if low, propose a separate cheaper war-raid cost).
+6. **Claim/sell tuning** (`factionEscalation.warClaim`, `warSellOff`): compare taken vs strip per faction from step 2; sim has no keep-vs-sell metric yet — add one to `sim_player_war_impl.gd` (count looted veins that leave the faction's holdings after being taken) if needed.
+7. **Per-squad defend win rates**: `$G --headless -s scripts/sim_combat_balance.gd` with war-raider squad enemies (see its `enemies=`/`counts=` opts).
+8. **Write up** results table + proposed values under this heading in this file; STOP for human sign-off.
+9. After sign-off only: pin values in `data/constants.json` + `docs/REFERENCE.md` (§1.11 Faction war, §1.8 weariness, §3.7b; also intel levels, hqRaid cooldowns, relocationLockdownDays, factionBuying brake, free guards, raidChance, factionWar.curb, factionRivalryFlag); `CODEMAP.md` rows <400 chars; `scripts/check_all.sh`; full tests; `/code-review`; commit all; rename to `11-war-sim-balance_COMPLETED.md`; commit.
