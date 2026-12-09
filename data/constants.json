@@ -311,7 +311,7 @@
     },
     "sharedMarket": ["lowballBuyout"],
     "moveCosts": { "veinRaid": 500, "shortfallSteal": 500, "stockpileRaid": 500, "withhold": 150, "outbid": 400, "poach": 200, "withholdItems": 150, "tickerPush": 300, "sellIntel": 0, "priceGouge": 200, "disinformation": 300 },
-    "sellIntel": { "amount": 15, "price": 300, "damagePerPoint": 10 },
+    "sellIntel": { "amount": 8, "price": 300, "damagePerPoint": 10 },
     "priceGouge": { "priceMult": 1.3, "days": 14, "damageBasis": 2000 },
     "disinformation": { "days": 10, "amount": 20, "damage": 500 },
     "flood": { "qty": 150, "priceMult": 0.6 },
@@ -520,11 +520,11 @@
     "securityRead": { "alarms": "Alarms", "ward": "Ward", "guards": "Guards", "unknown": "?", "none": "None", "alarm": "alarm line", "camera": "%d camera", "cameras": "%d cameras", "guardCount": "%d guard", "guardsCount": "%d guards", "guardsUnknown": "? guards", "kit": "kit: %s" },
     "levels": [
       { "id": "holdings", "at": 40, "name": "Holdings" },
-      { "id": "stockpileLocation", "at": 60, "name": "Stockpile location" },
-      { "id": "stockpileSecurity", "at": 80, "name": "Stockpile security" },
+      { "id": "stockpileLocation", "at": 85, "name": "Stockpile location" },
+      { "id": "stockpileSecurity", "at": 92, "name": "Stockpile security" },
       { "id": "stash", "at": 100, "name": "Stash detail" }
     ],
-    "gain": { "scout": 2, "raid": 12, "favour": 10 },
+    "gain": { "scout": 2, "raid": 6, "favour": 10 },
     "scout": {
       "chances": { "alarms": 0.8, "guardCount": 0.5, "guardStrength": 0.4, "guardKit": 0.3, "ward": 0.25 },
       "freshDays": 7,
@@ -539,7 +539,7 @@
         "vein": "%s: %s"
       }
     },
-    "dailyDecay": 1,
+    "dailyDecay": 2,
     "raid": { "oddsBonus": 0.15, "overestimatePenalty": 0.15 }
   },
   "factionFavours": {
@@ -727,6 +727,8 @@
     "strengthRatio": 1.5,
     "kitUnitWeight": 0.5,
     "noticeDays": 2,
+    "cooldownDays": 14,
+    "playerCooldownDays": 7,
     "warning": "Alarm's going off at HQ. The {faction}, and they've brought everyone. Defend today.",
     "log": "Sent a crew round to your HQ.",
     "repelled": "Your guards saw the {faction} off at HQ.",

@@ -1789,7 +1789,16 @@ static func hq_party_size(faction_id: String, target: String) -> int:
 static func _can_hq_raid(faction_id: String, enemy: String) -> bool:
 	if moves_blocked(faction_id, enemy) or not Intel.knows(faction_id, enemy, Intel.STOCKPILE_LOCATION):
 		return false
+	if _hq_raid_cooling_down(enemy):
+		return false
 	return _move_cost(MOVE_STOCKPILE_RAID) <= int(GameState.state["factions"][faction_id]["resources"])
+
+
+# True within hqRaid.cooldownDays (playerCooldownDays for the player) of the
+# last HQ raid launched on target.
+static func _hq_raid_cooling_down(target: String) -> bool:
+	var last: Variant = GameState.state["factionEscalation"].get("hqRaidLast", {}).get(target)
+	return last != null and int(GameState.state["world"]["day"]) - int(last) < int(_hq_cfg().get("playerCooldownDays" if target == Shares.PLAYER else "cooldownDays", 0))
 
 
 # Pays for the HQ raid and draws its party, { attackerId, squad }; {} when
@@ -1799,6 +1808,7 @@ static func _launch_hq_raid(faction_id: String, enemy: String) -> Dictionary:
 	if size == 0:
 		return {}
 	GameState.state["factions"][faction_id]["resources"] -= _move_cost(MOVE_STOCKPILE_RAID)
+	GameState.state["factionEscalation"].get_or_add("hqRaidLast", {})[enemy] = int(GameState.state["world"]["day"])
 	return { "attackerId": faction_id, "squad": Muscle.faction_draw_raiders(faction_id, size) }
 
 
