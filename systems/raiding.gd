@@ -483,26 +483,27 @@ static func faction_stockpile_loot_share(attacker_id: String, defender_id: Strin
 # and the pair relation hit (pairRelationHit), and the stockpile relocates. A haul worth at least
 # headlineValue is a Ticker headline. A no-op unless constants.json
 # factionRivalry is on and the attacker still knows the stockpile's location.
-# A partner's warning (warned_by) cuts the odds (Partners.warned_odds_cut);
-# an HQ force (hq) adds the attacker's hqSquad.oddsBonus.
-static func resolve_faction_stockpile_raid(attacker_id: String, defender_id: String, warned_by: String = "", hq: bool = false) -> void:
+# A partner's warning (warned_by) cuts the odds (Partners.warned_odds_cut).
+# An HQ raid's queued entry (raid, its `squad` the drawn party) loses its
+# party to injury on a failure and sends it home otherwise (R§3.1 "HQ raid").
+static func resolve_faction_stockpile_raid(attacker_id: String, defender_id: String, warned_by: String = "", raid: Dictionary = {}) -> void:
 	if not GameData.FACTION_RIVALRY or not faction_can_raid_stockpile(attacker_id, defender_id):
+		Muscle.faction_settle_raiders(raid, false)
 		return
 	var cfg := _stockpile_cfg()
 	var district_id := stockpile_district(defender_id)
 	FactionSim.log_kit_burn(attacker_id, "attack", "stockpileRaid")
 	FactionSim.log_kit_burn(defender_id, "defend", "stockpileRaid")
 	var odds: float = Factions.stockpile_rivalry_chance(attacker_id, defender_id) - Partners.warned_odds_cut(warned_by)
-	if hq:
-		odds += float(FactionAI.war_doctrine(attacker_id)["hqSquad"]["oddsBonus"])
 	var success := Rng.chance(clampf(odds, 0.0, 1.0))
 	var guards := FactionSim.stockpile_guards(defender_id)
 	if success and guards > 0 and Rng.chance(guard_repel_chance(FactionSim.stockpile_guard_weight(defender_id))):
 		success = false
 	if success:
 		Muscle.faction_injure_lowest(defender_id, Muscle.faction_guards_at(GameState.state["factions"][defender_id]["stockpile"]))
-	else:
+	elif not raid.has("squad"):
 		Muscle.faction_injure_lowest(attacker_id, Muscle.faction_reserve(attacker_id))
+	Muscle.faction_settle_raiders(raid, not success)
 	var value := 0.0
 	if success:
 		var taken := _take_stockpile_share(defender_id, faction_stockpile_loot_share(attacker_id, defender_id))
@@ -726,7 +727,8 @@ static func resolve_raid_outcome(outcome: Dictionary, missed_defend: bool = fals
 
 	var district_name: String = GameData.DISTRICTS[vein["district"]]["name"]
 	var faction_name: String = GameData.FACTIONS[outcome["attackerId"]]["shortName"]
-	Intel.gain(outcome["attackerId"], Shares.PLAYER, Intel.SOURCE_RAID)
+	if not outcome.get("warRaid", false):
+		Intel.gain(outcome["attackerId"], Shares.PLAYER, Intel.SOURCE_RAID)
 	var is_loot: bool = outcome.get("outcomeType", "claim") == "loot"
 	Grudges.record(outcome["attackerId"], vein["district"], "" if is_loot else String(outcome["siteId"]))
 
@@ -807,12 +809,14 @@ static func _apply_raid_loot(vein: Dictionary, faction_id: String, faction_name:
 # burns the attacker's attack kit (spec §Consumption); a queued one burns
 # only if it later expires or is left undefended.
 static func apply_raid_resolution() -> void:
-	for faction_id in FactionAI.take_due_hq_raids():
-		Home.land_hq_raid(faction_id)
+	for party in FactionAI.take_due_hq_raids():
+		Home.land_hq_raid(party)
 	_expire_pending_defend_raids()
 
 	for attempt in queued_raid_attempts():
 		var outcome := roll_raid_odds(attempt)
+		if outcome.get("warRaid", false):
+			Intel.gain(outcome["attackerId"], Shares.PLAYER, Intel.SOURCE_RAID)
 		var district_id: String = Cultivating.find_vein(attempt["veinId"])["district"]
 		FactionAI.report_player_move(attempt["attackerId"], attempt["move"], district_id, outcome["success"])
 		if not outcome["success"]:

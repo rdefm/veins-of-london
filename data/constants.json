@@ -724,6 +724,9 @@
     "privateReason": "\"They've paid for quiet. I can't sell you that one for now.\""
   },
   "hqRaid": {
+    "strengthRatio": 1.5,
+    "kitUnitWeight": 0.5,
+    "noticeDays": 2,
     "warning": "Alarm's going off at HQ. The {faction}, and they've brought everyone. Defend today.",
     "log": "Sent a crew round to your HQ.",
     "repelled": "Your guards saw the {faction} off at HQ.",

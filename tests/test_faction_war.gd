@@ -702,6 +702,7 @@ func run() -> void:
 		Muscle.faction_state("firm")["reserve"] = [4, 0, 0, 0, 0]
 		GameState.state["factions"]["firm"]["stockpile"]["guards"] = Muscle.empty_counts()
 		GameState.state["world"]["day"] = 1 + int(FactionAI.war_doctrine("firm")["raidDayIntervalDays"])
+		Intel.set_privacy(Shares.PLAYER, 30)  # no HQ intel purchase on the bill
 		var cash := int(GameState.state["factions"]["firm"]["resources"])
 		FactionAI._apply_war_raids()
 		var queued := FactionAI.take_queued_raids(true)

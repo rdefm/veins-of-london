@@ -61,11 +61,19 @@ static func roll_daily_raid() -> void:
 		_apply_raid_loss()
 
 
-# A war enemy's HQ raid (R§3.1 "HQ raid"): the home raid with their hqSquad.
-# It takes over an ordinary raid still pending.
-static func land_hq_raid(faction_id: String) -> void:
+# A war enemy's HQ raid (R§3.1 "HQ raid"): the home raid fought by its party
+# (party { attackerId, squad }, held on home.hqRaiders until it resolves). It
+# takes over an ordinary raid still pending; an HQ raid still pending lands
+# undefended first. Win or lose, the attacker's intel
+# on the player drops below holdings.
+static func land_hq_raid(party: Dictionary) -> void:
 	var home: Dictionary = GameState.state["home"]
+	var faction_id := str(party["attackerId"])
 	home["lastRaidDay"] = GameState.state["world"]["day"]
+	if home.has("hqRaiders"):
+		_expire_pending_raid()
+	home["hqRaiders"] = party
+	Intel.drop_below(faction_id, Shares.PLAYER, Intel.HOLDINGS)
 	FactionAI.note_hostile_act(faction_id, Shares.PLAYER)
 	FactionAI.log_activity(faction_id, GameData.HQ_RAID["log"], { "target": Shares.PLAYER, "move": FactionAI.MOVE_STOCKPILE_RAID })
 	if home["security"].has(ALARM_SECURITY_ID):
@@ -82,18 +90,36 @@ static func hq_raid_text(line_id: String, faction_id: String) -> String:
 
 
 # A raid nobody defends: the guards' repel roll, else the ore loss. A
-# faction's squad burns its attack kit and is named.
+# faction's party burns its attack kit and is named; repelled, it is injured.
 static func _resolve_undefended(faction_id: String) -> void:
+	if faction_id != "" and hq_raider_levels().is_empty():
+		_settle_hq_raiders(false)
+		return
 	if faction_id != "":
 		FactionSim.log_kit_burn(faction_id, "attack", "raid")
 	if _guards_repel_pending_raid():
 		if faction_id != "":
 			Notify.push(hq_raid_text("repelled", faction_id), Notify.CATEGORY_SUCCESS)
 			FactionAI.note_fight_lost(faction_id, Shares.PLAYER)
+		_settle_hq_raiders(true)
 		return
 	if faction_id != "":
 		Notify.push(hq_raid_text("got_in", faction_id), Notify.CATEGORY_DANGER)
 	_lose_to(faction_id)
+	_settle_hq_raiders(false)
+
+
+# The landed HQ raid party's raider levels, [] when none.
+static func hq_raider_levels() -> Array:
+	return GameState.state["home"].get("hqRaiders", {}).get("squad", []).map(func(r: Dictionary) -> int: return int(r["level"]))
+
+
+# Ends the landed HQ raid party (Muscle.faction_settle_raiders); a no-op with none.
+static func _settle_hq_raiders(failed: bool, escaped: Array = []) -> void:
+	var home: Dictionary = GameState.state["home"]
+	if home.has("hqRaiders"):
+		Muscle.faction_settle_raiders(home["hqRaiders"], failed, escaped)
+		home.erase("hqRaiders")
 
 
 # The faction whose squad the pending raid is, or "" for ordinary raiders.
@@ -226,6 +252,9 @@ static func trigger_defend(ally_ids: Array = []) -> bool:
 	home["pendingRaid"] = false
 	home["pendingRaidNotificationId"] = null
 	home.erase("pendingRaidBy")
+	if attacker != "" and hq_raider_levels().is_empty():
+		_settle_hq_raiders(false)
+		return false
 	Combat.start_home_alarm_defend_combat(ally_ids, attacker)
 	return true
 
@@ -240,10 +269,12 @@ static func prepare_defend() -> bool:
 
 
 # Called by Combat's home_alarm_defend exit: a win costs nothing, anything
-# else resolves exactly as an undefended raid.
-static func resolve_defend_outcome(won: bool, attacker_id: String = "", raider_items_used: Dictionary = {}) -> void:
+# else resolves exactly as an undefended raid. A war party's raiders are
+# injured on a win, bar those who left by Wormhole (escaped_raiders).
+static func resolve_defend_outcome(won: bool, attacker_id: String = "", raider_items_used: Dictionary = {}, escaped_raiders: Array = []) -> void:
 	if attacker_id != "":
 		FactionSim.settle_raider_kit(attacker_id, raider_items_used)
+	_settle_hq_raiders(won, escaped_raiders)
 	if won:
 		if attacker_id != "":
 			FactionAI.note_fight_lost(attacker_id, Shares.PLAYER)

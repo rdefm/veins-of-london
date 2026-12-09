@@ -552,6 +552,16 @@ static func raider_kit(faction_id: String, kit: String, raider_count: int = -1) 
 	return { "items": items, "used": {} }
 
 
+# How many units raider_kit() would pick for raider_count raiders, without
+# picking them.
+static func raider_kit_units(faction_id: String, kit: String, raider_count: int) -> int:
+	var wanted: Dictionary = GameData.FACTIONS[faction_id].get("raidKits", {}).get(kit, {})
+	var total := 0
+	for recipe_key in wanted:
+		total += mini(int(wanted[recipe_key]), item_held(faction_id, recipe_key))
+	return mini(total, RAIDER_KIT_UNITS_PER_RAIDER * raider_count)
+
+
 # Takes the units a fight's raiders used (a raider_kit "used" pool) out of the
 # faction's stock at once, tier for tier, so the daily consume() never bills
 # them again. Clamped at what is held. No emit.

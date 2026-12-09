@@ -120,6 +120,7 @@ func run() -> void:
 	run_case("one_message_per_planned_raid_day", func():
 		_war(_lead())
 		Intel.set_raid_warnings(Shares.PLAYER, 14)
+		Intel.set_privacy(Shares.PLAYER, 30)  # no Network sale message in the count
 		var before := _archie_count()
 		RaidForecast.send_warnings()
 		assert_eq(_archie_count(), before + 1)

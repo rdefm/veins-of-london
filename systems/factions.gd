@@ -597,7 +597,7 @@ static func apply_rivalry_resolution() -> void:
 		FactionAI.report_pair_move(attempt["attackerId"], attempt["defenderId"], attempt["move"], district_id, outcome["success"], looted)
 	for entry in queued:
 		if entry.get("move", "") == FactionAI.MOVE_STOCKPILE_RAID:
-			Raiding.resolve_faction_stockpile_raid(entry["attackerId"], entry["targetId"], str(entry.get("warnedBy", "")), entry.get("hq", false))
+			Raiding.resolve_faction_stockpile_raid(entry["attackerId"], entry["targetId"], str(entry.get("warnedBy", "")), entry)
 
 
 # A won war raid, by the war claim odds (R§3.12 "War claim policy"):

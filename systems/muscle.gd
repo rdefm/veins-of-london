@@ -988,12 +988,18 @@ static func faction_away(faction_id: String) -> Array:
 	return away
 
 
-# faction_id's queued, pending and fought raid entries.
+# faction_id's queued, pending and fought raid entries, HQ raids on the
+# player included (scheduled on a war plan's hqRaiders, landed on home.hqRaiders).
 static func _faction_raids(faction_id: String) -> Array:
 	var raids: Array = GameState.state["factionEscalation"]["queuedRaids"] + GameState.state["world"]["pendingDefendRaids"]
 	var active: Variant = GameState.state["world"]["activeDefendRaid"]
 	if active != null:
 		raids.append(active)
+	for plan in GameState.state["factionWar"]["plans"].values():
+		if plan.has("hqRaiders"):
+			raids.append(plan["hqRaiders"])
+	if GameState.state["home"].has("hqRaiders"):
+		raids.append(GameState.state["home"]["hqRaiders"])
 	return raids.filter(func(r: Dictionary) -> bool: return r.get("attackerId", "") == faction_id)
 
 
@@ -1022,15 +1028,29 @@ static func faction_spare_raiders(faction_id: String) -> int:
 	return total
 
 
-# Takes up to `size` guards off their places, highest level first within each.
-static func faction_draw_raiders(faction_id: String, size: int) -> Array:
-	var squad := []
+# Every spare guard's { level, post, counts }, in draw order: by place, highest
+# level first within each.
+static func _raider_draw_order(faction_id: String) -> Array:
+	var order := []
 	for source in _raider_sources(faction_id):
 		var levels := counts_to_levels(source["counts"])
 		levels.reverse()
-		for level in levels.slice(0, mini(int(source["spare"]), size - squad.size())):
-			counts_take(source["counts"], int(level))
-			squad.append({ "level": int(level), "post": source["post"] })
+		for level in levels.slice(0, int(source["spare"])):
+			order.append({ "level": int(level), "post": source["post"], "counts": source["counts"] })
+	return order
+
+
+# The levels faction_draw_raiders() would take, in draw order, without taking them.
+static func faction_raider_levels(faction_id: String) -> Array:
+	return _raider_draw_order(faction_id).map(func(r: Dictionary) -> int: return int(r["level"]))
+
+
+# Takes up to `size` guards off their places, in draw order.
+static func faction_draw_raiders(faction_id: String, size: int) -> Array:
+	var squad := []
+	for raider in _raider_draw_order(faction_id).slice(0, maxi(0, size)):
+		counts_take(raider["counts"], int(raider["level"]))
+		squad.append({ "level": int(raider["level"]), "post": raider["post"] })
 	return squad
 
 

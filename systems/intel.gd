@@ -108,11 +108,16 @@ static func relocate_stockpile(faction_id: String) -> void:
 	var guards: Array = Muscle.faction_guards_at(GameState.state["factions"][faction_id]["stockpile"])
 	GameState.state["factions"][faction_id]["stockpile"] = FactionSim.pick_stockpile(faction_id)
 	GameState.state["factions"][faction_id]["stockpile"]["guards"] = guards
-	var cap := level_at(STOCKPILE_LOCATION) - 1
 	for observer in GameState.state["intel"].keys():
-		if meter(observer, faction_id) > cap:
-			_set_meter(observer, faction_id, cap)
+		drop_below(observer, faction_id, STOCKPILE_LOCATION)
 	EventBus.mark_changed()
+
+
+# Drops observer's meter on target below the level level_id unlocks at.
+static func drop_below(observer: String, target: String, level_id: String) -> void:
+	var cap := level_at(level_id) - 1
+	if meter(observer, target) > cap:
+		_set_meter(observer, target, cap)
 
 
 # ── Timers ──────────────────────────────────────────────────────────────
