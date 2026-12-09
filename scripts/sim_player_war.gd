@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Headless player-war balance sim (war-raids ticket 11): puts the player at
+# Headless player-war balance sim: puts the player at
 # war with each faction on a fresh GameState holding V veins and G guards, runs
 # the real daily rollover, and prints one averaged row per faction x guards x
 # veins cell: veins lost (claimed by the faction / stripped), raid days, war
