@@ -66,6 +66,9 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 	var player_ids := _player_vein_ids()
 	var m := { "taken": 0.0, "strip": 0.0, "raidDays": 0.0, "big": 0.0, "hq": 0.0, "wins": 0.0, "left": 0.0,
 		"warLen": 0.0, "ended": 0.0, "wearP": 0.0, "wearF": 0.0, "dVein": 0.0, "fCash": 0.0 }
+	GameState.state["flags"]["colA2Complete"] = true
+	GameState.state["factions"][faction_id]["relation"] = -50
+	GameState.state["factionStances"]["player"][faction_id]["stance"] = FactionAI.HOSTILE
 	FactionAI.enter_war(Shares.PLAYER, faction_id)
 	var days := int(opts["days"])
 	var war_over := false

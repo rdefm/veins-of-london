@@ -95,3 +95,32 @@ Console exe: `.godot-bin/Godot_v4.7-stable_win64_console.exe` (call it `$G`). Ru
 7. **Per-squad defend win rates**: `$G --headless -s scripts/sim_combat_balance.gd` with war-raider squad enemies (see its `enemies=`/`counts=` opts).
 8. **Write up** results table + proposed values under this heading in this file; STOP for human sign-off.
 9. After sign-off only: pin values in `data/constants.json` + `docs/REFERENCE.md` (§1.11 Faction war, §1.8 weariness, §3.7b; also intel levels, hqRaid cooldowns, relocationLockdownDays, factionBuying brake, free guards, raidChance, factionWar.curb, factionRivalryFlag); `CODEMAP.md` rows <400 chars; `scripts/check_all.sh`; full tests; `/code-review`; commit all; rename to `11-war-sim-balance_COMPLETED.md`; commit.
+
+## Player-war sim results (60d, 4 seeds/cell; sim fix: sets relation -50 + hostile stance + colA2Complete, else war ended day 1)
+Grids: `defend=skip rivalry=0`, `defend=win defends=1 rivalry=0`, `defend=skip rivalry=1`. Network G=3 V=3/5 cells were cut by the 25-min timeout (rerun to temp files; not in this table).
+
+| faction | raids/d (G0,V3-5) | bigR | war len | ended% | taken+strip of V |
+|---|---|---|---|---|---|
+| firm | 0.27-0.30 | 3.3-3.5 | 32-34 | 100% | ~all (3.1 of 3; 5.0 of 5) |
+| collective | 0.19-0.22 | 1.8-2.0 | 28-32 | 100% | ~all |
+| guild | 0.15-0.16 | 1.5-2.3 | 60 (cap) | 0% | ~all |
+| network | 0.13-0.16 | 1.8-2.3 | 24-26 | 100% | ~all |
+| conclave | 0.12-0.13 | 1.3 | 30-34 | 100% | ~all |
+
+Rivalry on vs off: raids/d, len and veins lost similar; faction vein delta slightly lower/negative (firm -0.3..-0.8, collective -1.8 at V3), Guild still never ends.
+
+### Findings vs targets
+- Firm raids most often: YES (0.27-0.32/d, 3.5 big raids). Conclave rarest: YES.
+- War feels big: YES; player loses essentially all veins (stripped more than taken) by ~day 30.
+- Wars end via weariness: YES (24-35d) EXCEPT Guild: runs to the 60d cap, wearP 70-85 / wearF 70-95, never ends. NEEDS TUNING (Guild weariness thresholds or acceptPeace).
+- Collective affords raids: raids/d 0.19-0.28 vs firm 0.23-0.30; £500 cost is NOT binding in sim (but sim faction cash is huge, £0.9M-2.4M, unrealistic; sim does not model a starved Collective). Proposed: leave war-raid cost at £500; revisit only if live play shows Collective idle.
+- Faction economy: no collapse; cash stays £0.65M+.
+- **Guards have almost no effect**: 0/1/3 guards give near-identical taken+strip. Needs a human look (are L1 guards meant to be this weak vs war raiders? "no guards can't hold by defending alone" is satisfied but "with guards you can" is not tested).
+- **BUG/limitation: `defend=win` is a no-op** (wins column 0.0, results identical to skip). Defend-win metric not valid yet. Not fixed.
+- Not done: keep-vs-sell metric, per-squad defend win rates (sim_combat_balance), warClaim/warSellOff tuning (taken vs strip: strip > taken across factions, i.e. loot mostly removed rather than held).
+
+### Proposed (awaiting sign-off, nothing pinned)
+1. Guild: lower weariness thresholds or add war-end pressure so it ends before ~35d.
+2. Keep £500 war-raid cost.
+3. Investigate guard effectiveness + fix defend=win before tuning warClaim/warSellOff.
+4. REFERENCE.md TBD pinning, CODEMAP rows, full tests, code-review, _COMPLETED rename: after sign-off.
