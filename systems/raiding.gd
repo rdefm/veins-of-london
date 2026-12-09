@@ -920,6 +920,17 @@ static func war_repel_penalty(levels: Array) -> float:
 	return GameData.GUARD_REPEL_WAR_PER_RAIDER * (levels.size() - 1) + GameData.GUARD_REPEL_WAR_PER_LEVEL * (float(total) / levels.size() - 1.0)
 
 
+# A war squad no stronger than the guards (summed level weights, defenders
+# scaled by guardRepel.holdRatio) never gets through: equal guards hold.
+static func guards_hold_against(squad_levels: Array, defence_weight: float) -> bool:
+	if squad_levels.is_empty():
+		return false
+	var attack := 0.0
+	for level in squad_levels:
+		attack += Muscle.level_weight(int(level))
+	return defence_weight * GameData.GUARD_REPEL_HOLD_RATIO >= attack
+
+
 # Rolls the repel chance for one unfought successful raid and, on success,
 # pushes a "held without you" notification and returns true so the caller skips
 # resolve_raid_outcome() entirely -- no ownership change, no ore lost. A
@@ -941,10 +952,11 @@ static func _guards_repel_defend_raid(outcome: Dictionary, alarmed: bool = true)
 	if guard_count + responders.size() <= 0:
 		return false
 	var active := GuardKit.active_units(vein)
-	var chance := GuardKit.repel_chance_with(guard_repel_chance(Cultivating.vein_repel_weight(vein) + Muscle.responder_repel_weight(responders)), active)
+	var defence_weight: float = Cultivating.vein_repel_weight(vein) + Muscle.responder_repel_weight(responders)
+	var chance := GuardKit.repel_chance_with(guard_repel_chance(defence_weight), active)
 	chance = clampf(chance - war_repel_penalty(war_squad(outcome)), 0.0, 1.0)
 	var used := GuardKit.spend_repel_units(vein.get("guardKit", {}), active)
-	if not Rng.chance(chance):
+	if not guards_hold_against(war_squad(outcome), defence_weight) and not Rng.chance(chance):
 		return false
 	GuardKit.refill_vein(vein, GuardKit.recipe_totals_of_list(used))
 	Muscle.award_repel_xp(vein["id"], responders)

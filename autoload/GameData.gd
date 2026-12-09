@@ -219,6 +219,7 @@ var ARCHIE_DEALS: Dictionary = {}
 var GUARD_REPEL_CHANCE_CAP: float = 0.0
 var GUARD_REPEL_WAR_PER_RAIDER: float = 0.0
 var GUARD_REPEL_WAR_PER_LEVEL: float = 0.0
+var GUARD_REPEL_HOLD_RATIO: float = 1.0
 
 # Guard wages and the faction guard-hire caps (R§1.6):
 # { weeklyWage, graceDays, guardCostHistoryDays,
@@ -581,6 +582,7 @@ const MANIFEST: Array[Dictionary] = [
 		{"field": "GUARD_REPEL_CHANCE_CAP", "key": "guardRepel.cap", "type": TYPE_FLOAT},
 		{"field": "GUARD_REPEL_WAR_PER_RAIDER", "key": "guardRepel.warPerRaider", "type": TYPE_FLOAT},
 		{"field": "GUARD_REPEL_WAR_PER_LEVEL", "key": "guardRepel.warPerLevel", "type": TYPE_FLOAT},
+		{"field": "GUARD_REPEL_HOLD_RATIO", "key": "guardRepel.holdRatio", "type": TYPE_FLOAT},
 		{"field": "GUARD_UPKEEP", "key": "guardUpkeep", "type": TYPE_DICTIONARY},
 		{"field": "GUARD_KIT", "key": "guardKit", "type": TYPE_DICTIONARY},
 		{"field": "MUSCLE", "key": "muscle", "type": TYPE_DICTIONARY},

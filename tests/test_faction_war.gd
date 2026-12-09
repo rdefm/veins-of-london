@@ -811,6 +811,25 @@ func run() -> void:
 		assert_true(repels[false] > 0, "non-war raid keeps the plain odds")
 	)
 
+	run_case("guards_at_least_the_squads_strength_always_repel_a_war_raid", func():
+		var held := { 3: 0, 2: 0 }
+		for guards in [3, 2]:
+			_fresh()
+			var vein := Fixtures.seed_vein("pv_hold", 50)
+			for i in guards:
+				var guard := Muscle.create_guard(1)
+				guard["traits"] = []
+				guard["post"] = vein["id"]
+				Muscle.guards().append(guard)
+			for i in 50:
+				var squad := [{ "level": 1, "post": "reserve" }, { "level": 1, "post": "reserve" }, { "level": 1, "post": "reserve" }]
+				if Raiding._guards_repel_defend_raid({ "attackerId": "firm", "veinId": vein["id"], "warRaid": true, "squad": squad }, false):
+					held[guards] += 1
+		assert_eq(held[3], 50, "3 L1 guards vs 3 L1 raiders always hold")
+		assert_true(held[2] < 50, "2 guards vs 3 raiders still roll")
+		assert_true(not Raiding.guards_hold_against([], 99.0), "non-war raids keep the plain roll")
+	)
+
 	run_case("the_forecast_lists_the_next_war_raid", func():
 		_raid_war("guild", 2)
 		_raid_days("guild", 1)
