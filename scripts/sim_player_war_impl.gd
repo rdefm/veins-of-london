@@ -60,6 +60,7 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 	Rng.set_seed(seed_value)
 	Factions.seed_day_one_veins()
 	GameState.state["player"]["cash"] = int(opts["cash"])
+	_alarmed = opts["defend"] == "win"
 	_give_veins(veins)
 	_give_guards(guards)
 	var faction_veins_before := _faction_veins(faction_id).size()
@@ -114,6 +115,9 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 	return m
 
 
+var _alarmed := false
+
+
 func _give_veins(count: int) -> void:
 	var districts: Array = GameData.DISTRICTS.keys()
 	for i in count:
@@ -126,7 +130,7 @@ func _give_veins(count: int) -> void:
 		})
 		GameState.state["player"]["veins"].append({
 			"id": id, "district": district, "oreType": ore, "growth": 40,
-			"security": "none", "alarmUpgrades": [], "location": "Sim Alley",
+			"security": "none", "alarmUpgrades": [Cultivating.ALARM_UPGRADE_ID] if _alarmed else [], "location": "Sim Alley",
 			"claimedOnDay": 1, "siteId": "site_%s" % id, "hospitability": { "tier": "fair", "bonuses": [] },
 			"rampantDays": 0,
 		})

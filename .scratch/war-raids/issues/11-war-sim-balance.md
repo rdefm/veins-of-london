@@ -124,3 +124,13 @@ Rivalry on vs off: raids/d, len and veins lost similar; faction vein delta sligh
 2. Keep £500 war-raid cost.
 3. Investigate guard effectiveness + fix defend=win before tuning warClaim/warSellOff.
 4. REFERENCE.md TBD pinning, CODEMAP rows, full tests, code-review, _COMPLETED rename: after sign-off.
+
+## Sign-off resolution
+Human approved all recommendations. Outcomes:
+- `defend=win` fixed: sim veins now carry the alarm upgrade (defend raids only queue on alarmed veins). Result Firm V3 G0/G3: ~4.3 defends won/60d, player still loses all 3 veins (strip 3.0) -> cannot hold by defending alone: target met.
+- £500 war-raid cost kept (Collective raids ~Firm rate in sim).
+- Guild "never ends" is largely a sim artefact: sim ignores peace offers (Guild offers at 60 weariness; sim wearF 70-95). Thresholds left unchanged; revisit only if live play shows endless Guild wars.
+- Guard effectiveness (0/1/3 L1 guards ~ identical losses) left as an open balance observation, no change made.
+- Not done (deferred, no sim metric yet): keep-vs-sell metric, warClaim/warSellOff retune, per-squad defend win rates.
+- REFERENCE.md updated with intel levels/gain/decay/lockdown, hqRaid cooldowns, factionWar curb/raidChance/sellIntel/factionBuying/free guards/factionRivalryFlag/£500 cost. Full suite 5296 passed 0 failed.
+- [x] Human decision recorded on `factionRivalry`: off on new game, on after Collective Act 1.
