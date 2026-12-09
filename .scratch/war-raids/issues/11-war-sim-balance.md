@@ -55,3 +55,21 @@ Seeds with a permanent zero-turf faction out of 8 (seeds 1-8): original 3/8 → 
 - Never use a blanket `sed` on `"cooldownDays"` in constants.json — many unrelated keys share the name (an earlier run corrupted them and had to be restored).
 - Verify any sim claim over 8+ seeds; compare against a run with the change switched off.
 - Do not add raid floors / "can't be raided below N veins" rules (human rejected as arbitrary).
+
+---
+
+## Rivalry on/off sim (seeds 1-8, 120 days, `every=0`) — for human sign-off
+
+| | rivalry=1 | rivalry=0 |
+|---|---|---|
+| permanent zero-turf factions | 0/8 | 0/8 |
+| turf flips per run | 2-5 | 0 |
+| min Collective veins | 3-7 (seed 4 = 3) | 9 (never moves) |
+| min Firm / Guild / Network / Conclave veins | 6-9 / 9 / 5 / 10-11 | 9 / 9 / 5 / 11 |
+| final leader | varies (firm/conclave/guild), 15-23% | firm 23% always |
+
+Reading: rivalry on gives a living map (flips, a different leader per seed) and nobody collapses; Collective is the pressure point (3-7 veins at worst). Rivalry off = static faction economy. Agent lean: ON.
+
+**Not done (needs a new scenario harness, not just flags):** player-vs-faction war grid (0/1/3+ guards x 1/3/5 veins), defend-fight win rates, claim-vs-strip / keep-vs-sell rates, war-raid cost (£500) review, REFERENCE.md pinning, CODEMAP rows. Left open for next session.
+
+**Awaiting human:** (a) `factionRivalry` on or off; (b) go-ahead to build the player-war scenario sim.
