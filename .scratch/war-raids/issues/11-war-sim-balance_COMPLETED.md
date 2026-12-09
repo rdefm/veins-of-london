@@ -148,3 +148,11 @@ Guard focus test (sim opts `focus=1`, `defends=99`, 5 veins, G 0/3/6, 4 seeds): 
 - Guard hiring is gated by buying the Security Office room (£2500, townhouse+; `Muscle.can_manage`, `data/home.json`). Sim guards are free L1, more generous than early live play.
 - UNRESOLVED: sim "taken vs strip" split. Owner lookup now reads the site's `factionVein` (n=2 firm G3 V5: taken 1.5, strip 3.5); "strip" = vein gone with no faction on its site, cause unidentified. A debug-print trace hung (>30 min, killed). Do not trust taken/strip until traced; this also blocks `warClaim`/`warSellOff` tuning.
 - Not built: keep-vs-sell metric, per-squad defend win rates.
+
+## Correction: earlier "player loses everything" was a sim artefact
+Traced (n=1 firm G3 V5): most lost veins were "collapsed and disappeared" (sim veins never tended -> growth 0 -> 15%/day collapse) and the sim player went broke (£2000 start). Sim now tends veins each day (growth 40) and defaults cash to £1M. Corrected results (5 veins, G 0/3/6, 4 seeds, 60d):
+- Player never defends (`defend=skip`): loses 4-5 of 5 (Firm 5.0 at G0, 3.5-4.0 at G3-6). Raids 0.3-1.0/day, wars hit the 60d cap, weariness 100.
+- Player wins every defend (`defend=win defends=99`): keeps 5/5 veins, 18-33 defends per 60d (~every 2-3 days), wars never end (60d cap).
+- Guards alone barely help: 1 L1 guard per vein is ~5% repel vs a squad of 3 (chancePerGuard 0.15, warPerRaider 0.05, warPerLevel 0.05).
+- Tried chancePerGuard 0.30 + warPerRaider 0.03 (spread guards): G3 firm 3.5 lost, G6 3.8; only modest gain, since one failed repel loses the vein and a war has ~10+ raids. Reverted: 7+ tests hardcode 0.15 (test_raiding / test_faction_war / test_guard_kit / security score). Needs a human call (rebalance + update tests, or change the model so repeated raids don't each risk the vein).
+- Note: earlier results in this file saying veins never stabilise / 0 veins left at all guard counts are superseded by this section; taken/strip split was affected by the collapse artefact.

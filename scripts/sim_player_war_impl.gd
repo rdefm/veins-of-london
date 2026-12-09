@@ -5,7 +5,7 @@ extends RefCounted
 const DEFAULTS := {
 	"days": "60", "n": "4", "seed": "1", "factions": "firm,collective,guild,network,conclave",
 	"guards": "0,1,3", "veins": "1,3,5", "defend": "skip", "defends": "1", "rivalry": "0",
-	"cash": "2000", "focus": "0",
+	"cash": "1000000", "focus": "0",
 }
 const ORES := ["time", "physics", "life", "fate", "emotion"]
 
@@ -82,6 +82,8 @@ func _run_one(opts: Dictionary, faction_id: String, guards: int, veins: int, see
 		var day: int = world["day"]
 		if opts["defend"] == "win":
 			m["wins"] += _win_defends(int(opts["defends"]))
+		for vein in GameState.state["player"]["veins"]:
+			vein["growth"] = 40
 		TimeSystem.daily_tick()
 		var plan := FactionAI.war_plan(Shares.PLAYER, faction_id)
 		if not war_over and not FactionAI.at_war(Shares.PLAYER, faction_id):
