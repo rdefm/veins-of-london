@@ -178,7 +178,7 @@ static func back_out(site_id: String, alert: int) -> void:
 # Standard travel/time-block gating, then hands off to the event engine.
 # ally_ids carries the raid-initiation UI's chosen allies into the event
 # context for Combat.start_raid() to gather later.
-static func begin_raid(vein: Dictionary, ally_ids: Array = [], muscle: bool = false) -> Dictionary:
+static func begin_raid(vein: Dictionary, ally_ids: Array = [], muscle: bool = false, guard_ids: Array = []) -> Dictionary:
 	if Collective.is_quest_locked_vein(vein["id"]):
 		# PROSE-REVIEW: new refusal line.
 		return { "ok": false, "reason": "Not this one. Not yet." }
@@ -187,7 +187,7 @@ static func begin_raid(vein: Dictionary, ally_ids: Array = [], muscle: bool = fa
 		return travel
 
 	TimeSystem.advance_time_block()
-	var context := { "site_id": vein["siteId"], "ally_ids": ally_ids, "securityProfile": security_profile(vein), "raidOre": raid_ore(vein) }
+	var context := { "site_id": vein["siteId"], "ally_ids": ally_ids, "securityProfile": security_profile(vein), "raidOre": raid_ore(vein), "guard_ids": guard_ids }
 	if is_wary(String(vein["siteId"])):
 		context["startAlert"] = int(GameData.RAID_SECURITY["wary"]["startAlert"])
 	Events.start_event(raid_event_id(vein), _with_muscle(context, muscle))
@@ -305,7 +305,7 @@ static func can_raid_stockpile(faction_id: String) -> bool:
 
 # Travel/time-block gating as begin_raid(), then the stockpile raid event,
 # its stash variant when the player has stash-level intel.
-static func begin_stockpile_raid(faction_id: String, ally_ids: Array = [], muscle: bool = false) -> Dictionary:
+static func begin_stockpile_raid(faction_id: String, ally_ids: Array = [], muscle: bool = false, guard_ids: Array = []) -> Dictionary:
 	if not can_raid_stockpile(faction_id):
 		# PROSE-REVIEW: new refusal line.
 		return { "ok": false, "reason": "You don't know where they keep it." }
@@ -315,7 +315,7 @@ static func begin_stockpile_raid(faction_id: String, ally_ids: Array = [], muscl
 
 	TimeSystem.advance_time_block()
 	var event_id := STOCKPILE_RAID_STASH_EVENT_ID if Intel.knows(Shares.PLAYER, faction_id, Intel.STASH) else STOCKPILE_RAID_EVENT_ID
-	Events.start_event(event_id, _with_muscle({ "faction_id": faction_id, "ally_ids": ally_ids }, muscle))
+	Events.start_event(event_id, _with_muscle({ "faction_id": faction_id, "ally_ids": ally_ids, "guard_ids": guard_ids }, muscle))
 	return { "ok": true }
 
 

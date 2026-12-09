@@ -711,6 +711,7 @@ static func start_raid(vein_id: String, value_tier: int, guards: int = 1, templa
 	var reserve_count: int = standing.size() + queued.size()
 	var log_lines := ["%s steps out to meet you." % _guard_group_name(enemies)]
 	var allies := _gather_raid_allies(ally_ids, log_lines)
+	_add_picked_guards(allies, log_lines)
 	_add_hired_muscle(allies, log_lines)
 	_start_combat(context, vein_id, enemies, log_lines, "raidWon", allies, null, {}, {}, { "situational": situational_active(situational), "enemyWaves": waves, "raidGuards": enemies.size() - reserve_count })
 
@@ -727,6 +728,7 @@ static func start_stockpile_raid(faction_id: String, value_tier: int, guards: in
 			_tag_faction_guard(enemies[i], faction_id, { "stockpile": true })
 	var log_lines := ["%s steps out to meet you." % _guard_group_name(enemies)]
 	var allies := _gather_raid_allies(ally_ids, log_lines)
+	_add_picked_guards(allies, log_lines)
 	_add_hired_muscle(allies, log_lines)
 	_start_combat(CONTEXT_EVENT_RAID, null, enemies, log_lines, "raidWon", allies, Raiding.stockpile_district(faction_id), FactionSim.raider_kit(faction_id, "defend", enemies.size()), {}, { "situational": situational_active(situational), "raidGuards": enemies.size() })
 	GameState.state["combat"]["stockpileFactionId"] = faction_id
@@ -782,6 +784,22 @@ static func _gather_raid_allies(ally_ids: Array, log_lines: Array) -> Array:
 			allies.append(Contacts.build_combat_ally(contact_id))
 			log_lines.append("%s comes in behind you." % Contacts.display_name(contact_id))
 	return allies
+
+
+# Firm muscle hired at the Raid button rides in the running raid event's context.
+static func _add_picked_guards(allies: Array, log_lines: Array) -> void:
+	var event_state: Variant = GameState.state.get("event")
+	if event_state == null:
+		return
+	var picked: Array = []
+	for id in event_state.get("context", {}).get("guard_ids", []):
+		if allies.size() >= SQUAD_MAX or picked.has(id) or not Muscle.is_available(str(id)):
+			continue
+		picked.append(id)
+		allies.append(build_guard_ally(Muscle.guard(str(id))))
+	if picked.size() > 0:
+		# PROSE-REVIEW: picked guards joining a raid.
+		log_lines.append("Your guard comes in behind you." if picked.size() == 1 else "Your %d guards come in behind you." % picked.size())
 
 
 # Firm muscle hired at the Raid button rides in the running raid event's context.

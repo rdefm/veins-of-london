@@ -119,9 +119,9 @@ static func _dispatch(kind: String, args: Dictionary) -> Dictionary:
 			var vein: Variant = Sites.find_faction_vein(str(args["veinId"]))
 			if vein == null:
 				return { "ok": false, "reason": "That vein is gone." }
-			return Raiding.begin_raid(vein, chosen_recruits(kind, args), bool(args.get("muscle", false)))
+			return Raiding.begin_raid(vein, chosen_recruits(kind, args), bool(args.get("muscle", false)), chosen_guards(kind, args))
 		KIND_STOCKPILE_RAID:
-			return Raiding.begin_stockpile_raid(str(args["factionId"]), chosen_recruits(kind, args), bool(args.get("muscle", false)))
+			return Raiding.begin_stockpile_raid(str(args["factionId"]), chosen_recruits(kind, args), bool(args.get("muscle", false)), chosen_guards(kind, args))
 		KIND_VEIN_DEFEND:
 			return { "ok": Raiding.trigger_defend(str(args["veinId"]), chosen_recruits(kind, args)) }
 		KIND_HQ_DEFEND:
@@ -173,6 +173,9 @@ static func participants(prep: Dictionary) -> Array:
 	if kind == KIND_DEBUG:
 		for ally in args.get("allies", []):
 			rows.append({ "name": str(GameData.COMBAT_ROUNDS["allyBase"]["name"]), "role": "ally", "units": ally.get("slots", []), "note": "L%d" % int(ally.get("level", 1)) })
+	for guard_id in chosen_guards(kind, args):
+		var g := Muscle.guard(str(guard_id))
+		rows.append({ "name": Muscle.short_name(g), "role": "ally", "units": [], "note": "L%d" % int(g["level"]) })
 	var guards := _ally_guard_count(kind, args)
 	if guards > 0:
 		rows.append({ "name": "Guards" if guards > 1 else "Guard", "role": "ally", "units": [], "note": "×%d" % guards })
@@ -287,9 +290,63 @@ static func toggle_recruit(contact_id: String) -> bool:
 	var ids := chosen_recruits(kind, prep["args"])
 	if ids.has(contact_id):
 		ids.erase(contact_id)
+	elif ally_slots_left(prep) <= 0:
+		return false
 	else:
 		ids.append(contact_id)
 	prep["args"]["allyIds"] = ids
+	EventBus.mark_changed()
+	return true
+
+
+# ── guard selection (raids only) ─────────────────────────────────────────
+
+static func has_guard_choice(kind: String) -> bool:
+	return kind == KIND_VEIN_RAID or kind == KIND_STOCKPILE_RAID
+
+
+# Every guard that could come, from any post: not injured, not training.
+static func guard_pool(kind: String) -> Array:
+	if not has_guard_choice(kind):
+		return []
+	return Muscle.guards().filter(func(g): return Muscle.is_available(str(g["id"]))).map(func(g): return str(g["id"]))
+
+
+# The chosen guards still available, in chosen order, capped by what the
+# recruits leave of Combat.SQUAD_MAX.
+static func chosen_guards(kind: String, args: Dictionary) -> Array:
+	var ids: Array = []
+	if not has_guard_choice(kind):
+		return ids
+	var room: int = Combat.SQUAD_MAX - chosen_recruits(kind, args).size()
+	for id in args.get("guardIds", []):
+		if ids.size() >= room:
+			break
+		if Muscle.is_available(str(id)) and not ids.has(id):
+			ids.append(id)
+	return ids
+
+
+# Friendly places left for recruits and guards combined (existing limit of 3).
+static func ally_slots_left(prep: Dictionary) -> int:
+	var kind := str(prep.get("kind", ""))
+	var args: Dictionary = prep.get("args", {})
+	return Combat.SQUAD_MAX - chosen_recruits(kind, args).size() - chosen_guards(kind, args).size()
+
+
+static func toggle_guard(guard_id: String) -> bool:
+	var prep := pending()
+	var kind := str(prep.get("kind", ""))
+	if prep.is_empty() or not guard_pool(kind).has(guard_id):
+		return false
+	var ids := chosen_guards(kind, prep["args"])
+	if ids.has(guard_id):
+		ids.erase(guard_id)
+	elif ally_slots_left(prep) <= 0:
+		return false
+	else:
+		ids.append(guard_id)
+	prep["args"]["guardIds"] = ids
 	EventBus.mark_changed()
 	return true
 

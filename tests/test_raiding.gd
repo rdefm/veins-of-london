@@ -1965,7 +1965,7 @@ func run() -> void:
 		assert_true(Raiding.begin_stockpile_raid("firm", ["archie"])["ok"])
 		assert_eq(GameState.state["world"]["timeBlocksDone"].size(), 1, "a raid spends one block")
 		assert_eq(GameState.state["event"]["eventId"], Raiding.STOCKPILE_RAID_EVENT_ID)
-		assert_eq(GameState.state["event"]["context"], { "faction_id": "firm", "ally_ids": ["archie"] })
+		assert_eq(GameState.state["event"]["context"], { "faction_id": "firm", "ally_ids": ["archie"], "guard_ids": [] })
 
 		GameState.reset()
 		_set_player_intel("firm", Intel.level_at(Intel.STASH))

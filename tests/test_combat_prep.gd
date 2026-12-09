@@ -21,6 +21,7 @@ static func _player_vein() -> Dictionary:
 
 
 func run() -> void:
+	run_guard_cases()
 	run_case("vein_raid_prepares_without_spending_then_cancel_restores", func():
 		GameState.reset()
 		var vein := _faction_vein()
@@ -362,4 +363,67 @@ func run() -> void:
 		var saved: Dictionary = GameState.state.duplicate(true)
 		saved.erase("combatPrep")
 		assert_eq(SaveManager.backfill_defaults(saved)["combatPrep"], null)
+	)
+
+
+# ── player brings guards on raids ───────────────────────────────────────
+
+static func _add_guard(id: String, post: String, injured_until: int = 0) -> void:
+	Muscle.guards().append({ "id": id, "name": "Dee Okafor", "nickname": "", "level": 2, "xp": 0, "traits": [],
+		"post": post, "injuredUntilDay": injured_until, "trainingUntilDay": 0 })
+
+
+func _raid_prep() -> Dictionary:
+	GameState.reset()
+	var vein := _faction_vein()
+	GameState.state["world"]["sites"] = [Fixtures.site_with_vein(vein["siteId"], vein)]
+	_add_guard("g1", "reserve")
+	_add_guard("g2", "home")
+	_add_guard("g3", "pv_test")
+	_add_guard("g4", "reserve")
+	_add_guard("gx", "reserve", 99)
+	Raiding.prepare_raid(vein)
+	return vein
+
+
+func run_guard_cases() -> void:
+	run_case("guard_pool_lists_available_guards_from_every_post", func():
+		_raid_prep()
+		var pool := CombatPrep.guard_pool(CombatPrep.KIND_VEIN_RAID)
+		assert_eq(pool, ["g1", "g2", "g3", "g4"], "injured gx left out")
+		assert_eq(CombatPrep.guard_pool(CombatPrep.KIND_MUGGING), [])
+	)
+
+	run_case("guards_and_recruits_share_the_limit_of_three", func():
+		_raid_prep()
+		Contacts.force_recruit("archie")
+		GameState.state["contacts"]["archie"]["relation"] = 100
+		assert_true(CombatPrep.toggle_recruit("archie"))
+		assert_true(CombatPrep.toggle_guard("g1"))
+		assert_true(CombatPrep.toggle_guard("g2"))
+		assert_true(not CombatPrep.toggle_guard("g3"), "fourth ally refused")
+		assert_eq(CombatPrep.ally_slots_left(CombatPrep.pending()), 0)
+		assert_true(CombatPrep.toggle_guard("g1"), "untick frees a place")
+		assert_true(CombatPrep.toggle_guard("g3"))
+	)
+
+	run_case("fight_carries_guard_ids_and_they_join_as_allies_then_stay_posted", func():
+		_raid_prep()
+		CombatPrep.toggle_guard("g2")
+		CombatPrep.toggle_guard("g3")
+		assert_true(CombatPrep.commit()["ok"])
+		assert_eq(GameState.state["event"]["context"]["guard_ids"], ["g2", "g3"])
+		var allies: Array = []
+		Combat._add_picked_guards(allies, [])
+		assert_eq(allies.size(), 2)
+		assert_eq(allies[0]["guardId"], "g2")
+		assert_eq(Muscle.guard("g2")["post"], "home", "post untouched")
+		assert_eq(Muscle.guard("g3")["post"], "pv_test")
+	)
+
+	run_case("guards_hurt_before_the_fight_are_dropped", func():
+		_raid_prep()
+		CombatPrep.toggle_guard("g1")
+		Muscle.guard("g1")["injuredUntilDay"] = 99
+		assert_eq(CombatPrep.chosen_guards(CombatPrep.KIND_VEIN_RAID, CombatPrep.pending()["args"]), [])
 	)

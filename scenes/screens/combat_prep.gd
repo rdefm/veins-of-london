@@ -70,6 +70,9 @@ func _render() -> void:
 	var options := CombatPrep.recruit_options(prep)
 	if not options.is_empty():
 		body.add_child(_recruit_panel(prep, options))
+	var guard_pool := CombatPrep.guard_pool(str(prep["kind"]))
+	if not guard_pool.is_empty():
+		body.add_child(_guard_panel(prep, guard_pool))
 	for row in CombatPrep.participants(prep):
 		body.add_child(_participant_row(row))
 	_build_footer(layout, prep)
@@ -200,6 +203,27 @@ func _recruit_panel(prep: Dictionary, options: Array) -> Control:
 			down.custom_minimum_size.x = 44
 			down.disabled = chosen.find(contact_id) == chosen.size() - 1
 			line.add_child(down)
+	return panel
+
+
+# Guard picker: any available guard, whatever their post. They return to it
+# after the fight. Shares the three ally places with recruits.
+func _guard_panel(prep: Dictionary, pool: Array) -> Control:
+	var panel := _surface(SURFACE, 12)
+	var box := UI.vbox(6)
+	panel.add_child(box)
+	# PROSE-REVIEW: guard picker heading and hint.
+	box.add_child(_label("GUARDS", 11, MUTED))
+	box.add_child(_label("Any guard who isn't hurt or training. They go back to their post afterwards. Three allies at most, recruits included.", 12, MUTED))
+	var chosen := CombatPrep.chosen_guards(str(prep["kind"]), prep["args"])
+	var full := CombatPrep.ally_slots_left(prep) <= 0
+	for guard_id in pool:
+		var g := Muscle.guard(str(guard_id))
+		var picked := chosen.has(guard_id)
+		var text := "%s · L%d · %s" % [Muscle.short_name(g), int(g["level"]), GuardUpkeep.place_label(g["post"])]
+		var toggle := _button(("✓ " if picked else "") + text, CombatPrep.toggle_guard.bind(guard_id), UI.action_colour() if picked else Color.TRANSPARENT, 44)
+		toggle.disabled = full and not picked
+		box.add_child(toggle)
 	return panel
 
 

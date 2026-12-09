@@ -147,7 +147,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 
 | File | Renders |
 |---|---|
-| combat_prep.gd | Preparation sheet (screen `combat_prep`) on the Trade sheet chrome: empty-slot warning + Change loadout, recruit picker (tick + ▲▼ order), spar practice-rack slot picker (per-slot list of rack items + own/empty), participants with equipped units, opposition, Cancel (planned only) / Fight footer (foreseen ambush: Avoid / Take them on); prefetches the stage art on entry |
+| combat_prep.gd | Preparation sheet (screen `combat_prep`): empty-slot warning + Change loadout, recruit picker (tick + ▲▼ order), raid guard picker, spar practice-rack slot picker, participants with equipped units, opposition, Cancel (planned only) / Fight footer (foreseen ambush: Avoid / Take them on); prefetches the stage art on entry |
 | combat.gd | CombatScreen (screen `combat`): hosts CombatRoundsScreen; static `context_label()` and `outcome_button()` (hands off to `Combat.exit_combat()`) |
 | combat_rounds.gd | CombatRoundsScreen: the round fight on state.combat via Combat (move + loadout rows, Dial casts, Rewind reverse playback, outcome). CombatStage (tap targets, hold = move-level peek), strip, CombatTranscript, CommandDock pages + block reasons, round hp/heal/status preview (rewind slot/Dial run Rewind), opening intro, CombatDirector beats, demo hp line + voiceover/Continue |
 | contacts.gd | Contacts app inside PhoneDeviceShell; directory of unlocked contacts by display name (`Contacts.directory_ids`) with inline flag-gated actions; generic key-member card |
