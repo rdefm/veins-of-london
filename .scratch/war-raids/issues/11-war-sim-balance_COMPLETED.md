@@ -135,5 +135,16 @@ Human approved all recommendations. Outcomes:
 - REFERENCE.md updated with intel levels/gain/decay/lockdown, hqRaid cooldowns, factionWar curb/raidChance/sellIntel/factionBuying/free guards/factionRivalryFlag/£500 cost. Full suite 5296 passed 0 failed.
 - [x] Human decision recorded on `factionRivalry`: off on new game, on after Collective Act 1.
 
-## Follow-up: guard focus test (sim opts `focus=1`, `defends=99`, 5 veins, 4 seeds)
-All guards on one vein + every pending defend won: player still ends with 0 veins vs every faction at 0/3/6 guards (wins 2.5-6.5 per war). Veins do NOT stabilise. Repel maths: chancePerGuard 0.15 - squad penalty (0.05 per extra raider + 0.05 per level above 1) leaves ~5% for one L1 guard vs a squad of 3. Unresolved: the sim's "strip" bucket (vein gone, no faction on the site) is large; cause not yet identified (owner lookup fixed to read the site's factionVein; n=2 firm G3 V5: taken 1.5, strip 3.5). Guard hiring needs the Security Office room (£2500, townhouse+).
+## Follow-up: guard focus test + full-grid rerun (open findings)
+Full-grid rerun (135 cells, 4 seeds, 60d; modes skip / win 1 defend/day / rivalry on):
+- Firm raids most (0.23-0.26/d, 2.5-3.2 big raids); Conclave least (0.10-0.13). Target met.
+- Player loses every vein in every cell (V>=3: 4.0 of 4.0 lost avg); 0/1/3 guards identical; winning ~3.5 defends/war doesn't save them.
+- Wars end by weariness in 23-34d (97-100%) except Guild: 60d cap, 0% ended, ~7 HQ raids/war (double the others) keep resetting the 7-day hostility window. Weariness never forces peace: it only gates peace offers (offerPeace/acceptPeace); the sim ignores offers. Options (undecided): (a) leave, (b) stop raiding above a high weariness bar, (c) make the sim accept peace offers.
+- Network ends at weariness 6-10 (runs out of targets, not weariness). No faction economy collapse (cash >= £0.7M; rivalry on: firm -0.8, collective -1.8 veins avg).
+
+Guard focus test (sim opts `focus=1`, `defends=99`, 5 veins, G 0/3/6, 4 seeds): all guards on one vein + every pending defend won -> player still ends with 0 veins vs every faction (wins 2.5-6.5/war). Veins do NOT stabilise at any number.
+- Cause: repel = guards' weight x `guardRepel.chancePerGuard` 0.15 (cap 0.75), minus war squad penalty (`warPerRaider` 0.05 per extra raider + `warPerLevel` 0.05 per level above 1). One L1 guard ~5% vs a squad of 3, 0% vs 4; six ~20-25% per raid; over ~20 raids/war the vein still falls.
+- Decision needed (human): tune `guardRepel.chancePerGuard` / `warPerRaider` / `warPerLevel` if a fortified vein should hold. Not changed.
+- Guard hiring is gated by buying the Security Office room (£2500, townhouse+; `Muscle.can_manage`, `data/home.json`). Sim guards are free L1, more generous than early live play.
+- UNRESOLVED: sim "taken vs strip" split. Owner lookup now reads the site's `factionVein` (n=2 firm G3 V5: taken 1.5, strip 3.5); "strip" = vein gone with no faction on its site, cause unidentified. A debug-print trace hung (>30 min, killed). Do not trust taken/strip until traced; this also blocks `warClaim`/`warSellOff` tuning.
+- Not built: keep-vs-sell metric, per-squad defend win rates.
