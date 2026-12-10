@@ -1,0 +1,5623 @@
+{
+  "bagDrawerOpen": false,
+  "bankLog": [],
+  "barometer": {
+    "changeSeq": 0,
+    "changedAt": {},
+    "cooldowns": {
+      "economic": {
+        "boom": {
+          "pull": 0,
+          "push": 0
+        },
+        "crisis": {
+          "pull": 0,
+          "push": 0
+        },
+        "inflation": {
+          "pull": 0,
+          "push": 0
+        },
+        "recession": {
+          "pull": 0,
+          "push": 0
+        },
+        "stable": {
+          "pull": 0,
+          "push": 0
+        }
+      },
+      "political": {
+        "austerity": {
+          "pull": 0,
+          "push": 0
+        },
+        "election": {
+          "pull": 0,
+          "push": 0
+        },
+        "regulation": {
+          "pull": 0,
+          "push": 0
+        },
+        "stable": {
+          "pull": 0,
+          "push": 0
+        },
+        "war": {
+          "pull": 0,
+          "push": 0
+        }
+      },
+      "social": {
+        "crime": {
+          "pull": 0,
+          "push": 0
+        },
+        "festival": {
+          "pull": 0,
+          "push": 0
+        },
+        "lockdown": {
+          "pull": 0,
+          "push": 0
+        },
+        "stable": {
+          "pull": 0,
+          "push": 0
+        },
+        "unrest": {
+          "pull": 0,
+          "push": 0
+        }
+      }
+    },
+    "economic": "stable",
+    "political": "stable",
+    "progress": {
+      "economic": {
+        "boom": 43,
+        "crisis": 29,
+        "inflation": 29,
+        "recession": 3,
+        "stable": 100
+      },
+      "political": {
+        "austerity": 2,
+        "election": 28,
+        "regulation": 14,
+        "stable": 100,
+        "war": 28
+      },
+      "social": {
+        "crime": 27,
+        "festival": 0,
+        "lockdown": 0,
+        "stable": 100,
+        "unrest": 12
+      }
+    },
+    "pushes": [],
+    "social": "stable"
+  },
+  "blockStart": null,
+  "boardMeetings": {
+    "active": null,
+    "agenda": [],
+    "agendaWeek": 0,
+    "debriefPending": false,
+    "enabled": false,
+    "firstMeetingDay": 0,
+    "history": [],
+    "lastCompeting": 0,
+    "lastProse": [],
+    "pendingWeek": 0,
+    "rivalMove": null,
+    "rungs": {},
+    "spine": {},
+    "voiceWeights": {
+      "archie": 1.0,
+      "james": 1.0,
+      "owen": 1.0
+    },
+    "week": 0
+  },
+  "business": {
+    "autoSoldUnits": 0,
+    "float": 0,
+    "ledger": [],
+    "nextPaydayId": 1,
+    "partners": [],
+    "pot": 0,
+    "potActive": false,
+    "wages": {},
+    "week": {
+      "expenses": [],
+      "receipts": 0,
+      "startDay": 1
+    }
+  },
+  "businessQuest": {
+    "firstOrderLedgerSize": null,
+    "recurringReissueDay": {},
+    "starterIndex": 0,
+    "starterReissueDay": null
+  },
+  "businessStats": {
+    "days": [],
+    "sales": [],
+    "today": {
+      "expenses": 0,
+      "expensesCalc": 0,
+      "expensesGuard": 0,
+      "expensesStaff": 0,
+      "oreCultivator": 0,
+      "orePlayer": 0,
+      "revenue": 0
+    }
+  },
+  "collective": {
+    "a2MissionsAwarded": [],
+    "barkCursors": {},
+    "contestedVeinSiteId": null,
+    "desProspectCount": 0,
+    "firmProvocation": null,
+    "hakimIntelLastDay": 0,
+    "hakimVeinId": null,
+    "ledgerStartedDay": null,
+    "nadiaDefendVeinId": null,
+    "networkIntel": {}
+  },
+  "combat": {
+    "active": false,
+    "allies": [],
+    "context": "raid",
+    "enemies": [],
+    "guardKit": {},
+    "locationKey": "",
+    "log": [],
+    "onWin": null,
+    "outcome": null,
+    "raiderKit": {},
+    "slotsUsed": [],
+    "snapshots": [],
+    "transcript": [],
+    "veinId": null
+  },
+  "combatPacingMode": "normal",
+  "combatPrep": null,
+  "contactTexts": {},
+  "contacts": {
+    "archie": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 9,
+      "combatAttackMin": 4,
+      "combatHp": 50,
+      "combatHpMax": 50,
+      "combatSpeed": 9,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 2,
+      "koCooldownUntilDay": null,
+      "loadout": {
+        "lastRecipe": [
+          "",
+          ""
+        ],
+        "slots": [
+          null,
+          null
+        ]
+      },
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 50,
+      "recruitThreshold": 80,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 10,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": true
+    },
+    "bernie": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "life",
+        "physics"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "courier": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "des": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "dot": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "life",
+        "emotion"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "fairweather": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": true
+    },
+    "gideon": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "time"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "hakim": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "handler": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "ingram": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "james": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 4,
+      "combatAttackMin": 2,
+      "combatHp": 35,
+      "combatHpMax": 35,
+      "combatSpeed": 6,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 2,
+      "koCooldownUntilDay": null,
+      "loadout": {
+        "lastRecipe": [
+          "",
+          ""
+        ],
+        "slots": [
+          null,
+          null
+        ]
+      },
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 100,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "time",
+        "life"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "lusk": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "marcia": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "life"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "mercer": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "nadia": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "owen": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "life"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "priya": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "physics"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "pryce": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "ray": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "fate",
+        "emotion",
+        "time"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "saoirse": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "fate",
+        "emotion"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "tomasz": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [
+        "physics"
+      ],
+      "tradeProgress": 0,
+      "unlocked": false
+    },
+    "wren": {
+      "assignedRole": null,
+      "assignedRoom": null,
+      "combatAttackMax": 0,
+      "combatAttackMin": 0,
+      "combatHp": 0,
+      "combatHpMax": 0,
+      "combatSpeed": 0,
+      "craftingSkill": 1,
+      "craftingXP": 0,
+      "cultivatingSkill": 1,
+      "cultivatingXP": 0,
+      "dial": null,
+      "koCooldownDays": 0,
+      "koCooldownUntilDay": null,
+      "moveLevels": {
+        "feint": {
+          "level": 1,
+          "xp": 0
+        },
+        "guard": {
+          "level": 1,
+          "xp": 0
+        },
+        "legIt": {
+          "level": 1,
+          "xp": 0
+        },
+        "strike": {
+          "level": 1,
+          "xp": 0
+        },
+        "stun": {
+          "level": 1,
+          "xp": 0
+        }
+      },
+      "raidAssistThreshold": 0,
+      "recruitThreshold": 0,
+      "recruitable": false,
+      "recruited": false,
+      "relation": 0,
+      "salesSkill": 1,
+      "salesXP": 0,
+      "specialities": [],
+      "tradeProgress": 0,
+      "unlocked": false
+    }
+  },
+  "craftMulti": {},
+  "cultivatorVeins": {},
+  "currentScreen": "title",
+  "event": null,
+  "factionConclave": {
+    "lastPushDay": 1,
+    "positions": [
+      {
+        "openedDay": 1,
+        "ore": "time",
+        "pushed": 5,
+        "section": "economic",
+        "state": "boom",
+        "units": 1
+      }
+    ],
+    "runs": {
+      "consumable:blast": 1,
+      "consumable:bloom": 2,
+      "consumable:coldFeet": 1,
+      "consumable:dejaVu": 1,
+      "consumable:failsafe": 2,
+      "consumable:happyAccident": 1,
+      "consumable:invisibility": 1,
+      "consumable:panger": 2,
+      "consumable:patina": 2,
+      "consumable:prophetsBreath": 1,
+      "consumable:rejuvenation": 2,
+      "consumable:shield": 2,
+      "consumable:stutter": 1,
+      "consumable:wormhole": 1,
+      "ore:emotion": 1,
+      "ore:fate": 2,
+      "ore:life": 1,
+      "ore:physics": 1,
+      "ore:time": 2
+    },
+    "squeezed": {},
+    "stockpile": {
+      "consumable:deadweight": 8,
+      "consumable:introduction": 20,
+      "consumable:signalFailure": 16
+    }
+  },
+  "factionEscalation": {
+    "explained": [],
+    "gouges": [],
+    "lastVeinLostDay": -1,
+    "queuedRaids": [],
+    "shortfallDays": {
+      "firm": {
+        "life": 2,
+        "physics": 9,
+        "time": 2
+      }
+    },
+    "targets": {
+      "collective": {
+        "conclave": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "guild": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "network": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "player": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        }
+      },
+      "conclave": {
+        "collective": {
+          "lastMoveDay": 1,
+          "warnedBand": "warning"
+        },
+        "firm": {
+          "lastMoveDay": 1,
+          "warnedBand": "warning"
+        },
+        "guild": {
+          "lastMoveDay": 1,
+          "warnedBand": "market"
+        },
+        "network": {
+          "lastMoveDay": 1,
+          "warnedBand": "market"
+        },
+        "player": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        }
+      },
+      "firm": {
+        "conclave": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "guild": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "network": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "player": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        }
+      },
+      "guild": {
+        "collective": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "conclave": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "firm": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "network": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "player": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        }
+      },
+      "network": {
+        "collective": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "conclave": {
+          "lastMoveDay": 1,
+          "warnedBand": "market"
+        },
+        "firm": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        },
+        "guild": {
+          "lastMoveDay": 1,
+          "warnedBand": "warning"
+        },
+        "player": {
+          "lastMoveDay": -1,
+          "warnedBand": ""
+        }
+      }
+    },
+    "withholds": []
+  },
+  "factionIncidents": {
+    "cooldowns": {},
+    "flips": [],
+    "nextId": 1,
+    "queued": []
+  },
+  "factionPenalties": {},
+  "factionPressure": {
+    "collectiveFirmJoined": false,
+    "snapshots": {
+      "collective": {
+        "conclave": {
+          "delta": -0.497,
+          "dependence": 0.0,
+          "threat": 0.655
+        },
+        "firm": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.131
+        },
+        "guild": {
+          "delta": -0.073,
+          "dependence": 0.0,
+          "threat": 0.096
+        },
+        "network": {
+          "delta": -0.813,
+          "dependence": 0.0,
+          "threat": 1.07
+        },
+        "player": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.0
+        }
+      },
+      "conclave": {
+        "collective": {
+          "delta": -0.728,
+          "dependence": 0.0,
+          "threat": 0.783
+        },
+        "firm": {
+          "delta": -0.122,
+          "dependence": 0.0,
+          "threat": 0.131
+        },
+        "guild": {
+          "delta": -0.8,
+          "dependence": 0.0,
+          "threat": 0.86
+        },
+        "network": {
+          "delta": -0.995,
+          "dependence": 0.0,
+          "threat": 1.07
+        },
+        "player": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.0
+        }
+      },
+      "firm": {
+        "collective": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.783
+        },
+        "conclave": {
+          "delta": -1.106,
+          "dependence": 0.0,
+          "threat": 0.655
+        },
+        "guild": {
+          "delta": -1.454,
+          "dependence": 0.0,
+          "threat": 0.86
+        },
+        "network": {
+          "delta": -0.562,
+          "dependence": 0.0,
+          "threat": 0.332
+        },
+        "player": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.0
+        }
+      },
+      "guild": {
+        "collective": {
+          "delta": -0.611,
+          "dependence": 0.0,
+          "threat": 0.783
+        },
+        "conclave": {
+          "delta": -0.132,
+          "dependence": 0.0,
+          "threat": 0.169
+        },
+        "firm": {
+          "delta": -0.241,
+          "dependence": 0.0,
+          "threat": 0.309
+        },
+        "network": {
+          "delta": -0.835,
+          "dependence": 0.0,
+          "threat": 1.07
+        },
+        "player": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.0
+        }
+      },
+      "network": {
+        "collective": {
+          "delta": -0.048,
+          "dependence": 0.0,
+          "threat": 0.058
+        },
+        "conclave": {
+          "delta": -0.55,
+          "dependence": 0.0,
+          "threat": 0.655
+        },
+        "firm": {
+          "delta": -0.259,
+          "dependence": 0.0,
+          "threat": 0.309
+        },
+        "guild": {
+          "delta": -0.723,
+          "dependence": 0.0,
+          "threat": 0.86
+        },
+        "player": {
+          "delta": 0.0,
+          "dependence": 0.0,
+          "threat": 0.0
+        }
+      }
+    }
+  },
+  "factionRelations": {
+    "collective": {
+      "conclave": -5,
+      "firm": -50,
+      "guild": 60,
+      "network": 0
+    },
+    "conclave": {
+      "collective": -5,
+      "firm": -3,
+      "guild": -22,
+      "network": -26
+    },
+    "firm": {
+      "collective": -50,
+      "conclave": -3,
+      "guild": -8,
+      "network": -2
+    },
+    "guild": {
+      "collective": 60,
+      "conclave": -22,
+      "firm": -8,
+      "network": -8
+    },
+    "network": {
+      "collective": 0,
+      "conclave": -26,
+      "firm": -2,
+      "guild": -8
+    }
+  },
+  "factionStances": {
+    "pairs": {
+      "collective:conclave": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "collective:firm": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "hostile"
+      },
+      "collective:guild": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "partner"
+      },
+      "collective:network": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "firm:conclave": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "firm:guild": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "firm:network": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "guild:conclave": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "businessRival"
+      },
+      "guild:network": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "network:conclave": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "businessRival"
+      }
+    },
+    "player": {
+      "collective": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "conclave": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "firm": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "guild": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      },
+      "network": {
+        "pending": "",
+        "pendingDays": 0,
+        "stance": "neutral"
+      }
+    }
+  },
+  "factionWar": {
+    "cashMark": {
+      "collective": 31580.0,
+      "conclave": 50807.0,
+      "firm": 14600.0,
+      "guild": 219375.0,
+      "network": 143909.0
+    },
+    "curbLast": {},
+    "explained": false,
+    "hits": {},
+    "lastHostile": {},
+    "nagLevel": 0,
+    "negotiation": {},
+    "peaceCooldown": {},
+    "plans": {},
+    "truces": [],
+    "wars": [],
+    "weariness": {
+      "collective": 0.0,
+      "conclave": 0.0,
+      "firm": 0.0,
+      "guild": 0.0,
+      "network": 0.0,
+      "player": 0.0
+    }
+  },
+  "factions": {
+    "collective": {
+      "activityLog": [],
+      "consumeAccrued": {
+        "healingSalve": 861
+      },
+      "gratitude": {},
+      "holdings": {
+        "items": {
+          "bloom": {
+            "2": 6
+          },
+          "enhancementPowder": {
+            "1": 2,
+            "2": 2
+          },
+          "goodYear": {
+            "2": 3
+          },
+          "healingBurst": {
+            "1": 2
+          },
+          "healingSalve": {
+            "1": 5,
+            "2": 4
+          },
+          "rootFeed": {
+            "1": 2
+          },
+          "smellingSalts": {
+            "1": 2,
+            "2": 5
+          },
+          "sodsLaw": {},
+          "stiffUpperLip": {}
+        },
+        "ore": {
+          "emotion": 0,
+          "fate": 44,
+          "life": 1
+        }
+      },
+      "joined": false,
+      "kitBurns": [],
+      "leader": "nadia",
+      "muscle": {
+        "freeHires": {
+          "count": 0.0,
+          "weekStart": 0.0
+        },
+        "injured": [],
+        "reserve": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "respondersBlock": ""
+      },
+      "oreSold": {},
+      "outsideCrafted": {
+        "sodsLaw": 1
+      },
+      "relation": 0,
+      "reserveBoosts": {
+        "consumable": {},
+        "ore": {}
+      },
+      "resources": 31580,
+      "shortfall": {},
+      "standing": {
+        "des": 50,
+        "nadia": 50
+      },
+      "stockpile": {
+        "district": "whitechapel",
+        "guards": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "place": "Railway-arch lock-up",
+        "revealedTo": []
+      },
+      "succession": {
+        "challenger": "",
+        "day": -1,
+        "days": 0,
+        "from": "",
+        "to": ""
+      },
+      "tradeProgress": 0
+    },
+    "conclave": {
+      "activityLog": [
+        {
+          "day": 1,
+          "text": "Warned off The Guild."
+        },
+        {
+          "day": 1,
+          "text": "Warned off Network."
+        },
+        {
+          "day": 1,
+          "text": "Warned off Collective."
+        },
+        {
+          "day": 1,
+          "text": "Warned off Firm."
+        }
+      ],
+      "consumeAccrued": {
+        "failsafe": 861,
+        "introduction": 574,
+        "patina": 574,
+        "rejuvenation": 861
+      },
+      "gratitude": {},
+      "holdings": {
+        "items": {
+          "beALady": {
+            "1": 1,
+            "3": 10
+          },
+          "deadweight": {
+            "1": 8
+          },
+          "dejaVu": {},
+          "failsafe": {
+            "1": 4,
+            "3": 5
+          },
+          "goodYear": {},
+          "happyAccident": {
+            "3": 8
+          },
+          "introduction": {
+            "1": 20
+          },
+          "nearMiss": {
+            "1": 2
+          },
+          "patina": {
+            "1": 2
+          },
+          "rejuvenation": {
+            "1": 3
+          },
+          "signalFailure": {
+            "1": 16
+          },
+          "sodsLaw": {},
+          "stiffUpperLip": {}
+        },
+        "ore": {
+          "emotion": 0,
+          "fate": 270,
+          "life": 0,
+          "physics": 0,
+          "time": 0
+        }
+      },
+      "joined": false,
+      "kitBurns": [],
+      "leader": "fairweather",
+      "muscle": {
+        "injured": [],
+        "reserve": [
+          1,
+          0,
+          2,
+          0,
+          0
+        ],
+        "respondersBlock": ""
+      },
+      "oreSold": {},
+      "outsideCrafted": {
+        "stiffUpperLip": 2
+      },
+      "relation": 0,
+      "reserveBoosts": {
+        "consumable": {},
+        "ore": {}
+      },
+      "resources": 46842,
+      "shortfall": {},
+      "standing": {
+        "fairweather": 50,
+        "pryce": 50
+      },
+      "stockpile": {
+        "district": "camden",
+        "guards": [
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "place": "Private bank vault",
+        "revealedTo": []
+      },
+      "succession": {
+        "challenger": "",
+        "day": -1,
+        "days": 0,
+        "from": "",
+        "to": ""
+      },
+      "tradeProgress": 0
+    },
+    "firm": {
+      "activityLog": [],
+      "consumeAccrued": {
+        "blast": 861,
+        "enhancementPowder": 861,
+        "healingBurst": 861,
+        "navvysDraught": 574,
+        "shield": 861,
+        "smellingSalts": 574
+      },
+      "gratitude": {},
+      "holdings": {
+        "items": {
+          "blast": {
+            "1": 5
+          },
+          "enhancementPowder": {
+            "1": 4
+          },
+          "healingBurst": {
+            "1": 5,
+            "2": 7
+          },
+          "invisibility": {
+            "1": 2
+          },
+          "navvysDraught": {
+            "1": 2
+          },
+          "rejuvenation": {},
+          "ricochet": {
+            "1": 1,
+            "2": 1
+          },
+          "shield": {
+            "1": 5,
+            "2": 1
+          },
+          "skeletonKey": {},
+          "smellingSalts": {
+            "1": 2
+          },
+          "stutter": {
+            "1": 2
+          },
+          "trueLevel": {}
+        },
+        "ore": {
+          "emotion": 0,
+          "fate": 156,
+          "life": 169,
+          "physics": 0,
+          "time": 159
+        }
+      },
+      "joined": false,
+      "kitBurns": [],
+      "leader": "lusk",
+      "muscle": {
+        "injured": [],
+        "reserve": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "respondersBlock": ""
+      },
+      "oreSold": {},
+      "outsideCrafted": {
+        "rejuvenation": 1
+      },
+      "relation": 0,
+      "reserveBoosts": {
+        "consumable": {},
+        "ore": {}
+      },
+      "resources": 14600,
+      "shortfall": {},
+      "standing": {
+        "lusk": 50,
+        "mercer": 50
+      },
+      "stockpile": {
+        "district": "chelsea",
+        "guards": [
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "place": "Bonded warehouse",
+        "revealedTo": []
+      },
+      "succession": {
+        "challenger": "",
+        "day": -1,
+        "days": 0,
+        "from": "",
+        "to": ""
+      },
+      "tradeProgress": 0
+    },
+    "guild": {
+      "activityLog": [],
+      "consumeAccrued": {
+        "borrowedTime": 287,
+        "enhancementPowder": 287,
+        "timePearl": 287
+      },
+      "gratitude": {},
+      "holdings": {
+        "items": {
+          "blackHole": {
+            "1": 2,
+            "4": 1
+          },
+          "borrowedTime": {
+            "4": 15
+          },
+          "cleanSlate": {},
+          "coldFeet": {
+            "4": 15
+          },
+          "deadweight": {
+            "4": 3
+          },
+          "enhancementPowder": {
+            "1": 1
+          },
+          "invisibility": {
+            "1": 2
+          },
+          "patina": {
+            "4": 17
+          },
+          "prophetsBreath": {
+            "4": 10
+          },
+          "rejuvenation": {
+            "4": 9
+          },
+          "rewind": {
+            "1": 1,
+            "4": 10
+          },
+          "signalFailure": {
+            "4": 3
+          },
+          "stutter": {
+            "1": 2
+          },
+          "timePearl": {
+            "1": 2,
+            "4": 10
+          },
+          "trueLevel": {},
+          "wormhole": {
+            "1": 1,
+            "4": 2
+          }
+        },
+        "ore": {
+          "emotion": 32,
+          "fate": 0,
+          "life": 0,
+          "physics": 0,
+          "time": 16
+        }
+      },
+      "joined": false,
+      "kitBurns": [],
+      "leader": "ingram",
+      "muscle": {
+        "injured": [],
+        "reserve": [
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        "respondersBlock": ""
+      },
+      "oreSold": {},
+      "outsideCrafted": {
+        "cleanSlate": 1,
+        "trueLevel": 1
+      },
+      "relation": 0,
+      "reserveBoosts": {
+        "consumable": {},
+        "ore": {}
+      },
+      "resources": 219375,
+      "shortfall": {},
+      "standing": {
+        "ingram": 50,
+        "wren": 50
+      },
+      "stockpile": {
+        "district": "greenwich",
+        "guards": [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "place": "Assay-room strongroom",
+        "revealedTo": []
+      },
+      "succession": {
+        "challenger": "",
+        "day": -1,
+        "days": 0,
+        "from": "",
+        "to": ""
+      },
+      "tradeProgress": 0
+    },
+    "network": {
+      "activityLog": [
+        {
+          "day": 1,
+          "text": "Warned off Conclave."
+        },
+        {
+          "day": 1,
+          "text": "Warned off The Guild."
+        }
+      ],
+      "consumeAccrued": {
+        "dejaVu": 574,
+        "prophetsBreath": 861
+      },
+      "gratitude": {},
+      "holdings": {
+        "items": {
+          "cleanSlate": {
+            "2": 1
+          },
+          "dejaVu": {
+            "1": 2
+          },
+          "heavyMetal": {
+            "3": 7
+          },
+          "introduction": {
+            "3": 16
+          },
+          "nostalgia": {
+            "3": 11
+          },
+          "pandemonium": {
+            "1": 1,
+            "3": 14
+          },
+          "panger": {
+            "1": 1,
+            "3": 12
+          },
+          "panic": {
+            "1": 2,
+            "3": 13
+          },
+          "pansRapture": {
+            "1": 1,
+            "3": 14
+          },
+          "prophetsBreath": {
+            "1": 4
+          },
+          "secondImpression": {
+            "3": 10
+          }
+        },
+        "ore": {
+          "emotion": 309,
+          "fate": 56,
+          "physics": 33,
+          "time": 29
+        }
+      },
+      "joined": false,
+      "kitBurns": [],
+      "leader": "handler",
+      "muscle": {
+        "injured": [],
+        "reserve": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "respondersBlock": ""
+      },
+      "oreSold": {},
+      "outsideCrafted": {
+        "cleanSlate": 2
+      },
+      "relation": 0,
+      "reserveBoosts": {
+        "consumable": {},
+        "ore": {}
+      },
+      "resources": 145802,
+      "shortfall": {},
+      "standing": {
+        "courier": 50,
+        "handler": 50
+      },
+      "stockpile": {
+        "district": "kingscross",
+        "guards": [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        "place": "Dead-letter flat",
+        "revealedTo": []
+      },
+      "succession": {
+        "challenger": "",
+        "day": -1,
+        "days": 0,
+        "from": "",
+        "to": ""
+      },
+      "tradeProgress": 0
+    }
+  },
+  "favours": {
+    "accepted": [],
+    "aidAsked": {},
+    "lastIssued": {
+      "conclave": 1
+    },
+    "owed": []
+  },
+  "flags": {
+    "archieBuyerSmsQueued": false,
+    "archieDealActive": false,
+    "archieMotionEventSeen": false,
+    "archieMotionPending": false,
+    "archiePartnerSeen": false,
+    "archieSoldPearls": false,
+    "assayCommissionsUnlocked": false,
+    "bizA1ApprenticeReady": false,
+    "bizA1ClosingQueued": false,
+    "bizA1Complete": false,
+    "bizA1FirstOrderDone": false,
+    "bizA1JamesJoined": false,
+    "bizA1MarketProven": false,
+    "bizA1OwenIntroQueued": false,
+    "bizA1OwenJoined": false,
+    "bizA1PartnershipQueued": false,
+    "bizA1ProductionQueued": false,
+    "bizA1ProductionSeen": false,
+    "bizA1Proposed": false,
+    "bizA1PropositionSeen": false,
+    "bizArchieSalesRole": false,
+    "bizJamesProductionRole": false,
+    "bizOwenCraftQueued": false,
+    "bizOwenCultivationRole": false,
+    "bizOwenProductionRole": false,
+    "bizStaffTabOpen": false,
+    "buyerEventSeen": false,
+    "canSellConsumables": false,
+    "choices": {},
+    "colA2Complete": false,
+    "colA2HakimIntelBought": false,
+    "colA2HakimRetaken": false,
+    "colA2SpineReward": false,
+    "coldOpenSeen": false,
+    "collectiveLaneUnlocked": false,
+    "conclaveNoticed": false,
+    "conclaveShopUnlocked": false,
+    "consSoldCount": 0,
+    "craftingUnlocked": false,
+    "cultivationTutorialSeen": false,
+    "debugStartUsed": false,
+    "deepVeinRoute": false,
+    "depositGoalTier": "",
+    "dialGiftGranted": false,
+    "firmShopUnlocked": false,
+    "greenwichTipOff": false,
+    "gymUnlocked": false,
+    "homeRaidEventPending": false,
+    "homeRaidEventSeen": false,
+    "homeRaidWon": false,
+    "homeUnlocked": false,
+    "jamesDialAttemptCost": 0,
+    "jamesDialCalcQty": 0,
+    "jamesDialEvaluationQueued": false,
+    "jamesDialOfferQueued": false,
+    "jamesDialOfferSeen": false,
+    "jamesDialRepairQueued": false,
+    "jamesDialRepairRequested": false,
+    "jamesDialRestored": false,
+    "jamesExperimentSeen": false,
+    "jamesJobAccepted": false,
+    "jamesJobActive": false,
+    "jamesPlayerDialQueued": false,
+    "jamesPlayerDialSeen": false,
+    "jamesRecipesUnlocked": false,
+    "luckyOmen": false,
+    "metArchie": false,
+    "metJames": false,
+    "networkShopUnlocked": false,
+    "oddities": 0,
+    "playerDialSeeded": false,
+    "prologueDone": false,
+    "prologueEndingQueued": false,
+    "prologueNudgePending": false,
+    "raidCaught": false,
+    "rentGoal": false,
+    "rentPaid": false,
+    "securityContactUnlocked": false,
+    "securityIntroPending": false,
+    "securityIntroSeen": false,
+    "securityOfficeBought": false,
+    "sohoUnlocked": false,
+    "sparSessions": 0,
+    "tutorialStage": "intro",
+    "veinSaleUnlocked": false,
+    "wrenIntroQueued": false,
+    "wrenIntroductionSeen": false,
+    "wrenMetBeforeIntro": false,
+    "wrenRecipesUnlocked": false
+  },
+  "gifts": {},
+  "grudgeEffects": {
+    "revenge": {},
+    "soft": []
+  },
+  "grudges": {},
+  "guardUpkeep": {
+    "history": [],
+    "lastWalkDay": -1,
+    "pendingShortfall": null
+  },
+  "harassment": {
+    "active": [],
+    "nextId": 1,
+    "queued": []
+  },
+  "hiring": {
+    "feed": [],
+    "feedSeen": 0,
+    "feedUsed": {},
+    "poach": {},
+    "status": {
+      "bernie": {
+        "employer": null,
+        "since": 0,
+        "state": "open"
+      },
+      "dot": {
+        "employer": "collective",
+        "since": 1,
+        "state": "employed"
+      },
+      "gideon": {
+        "employer": "collective",
+        "since": 1,
+        "state": "employed"
+      },
+      "marcia": {
+        "employer": null,
+        "since": 0,
+        "state": "open"
+      },
+      "priya": {
+        "employer": "conclave",
+        "since": 1,
+        "state": "employed"
+      },
+      "ray": {
+        "employer": null,
+        "since": 0,
+        "state": "open"
+      },
+      "saoirse": {
+        "employer": null,
+        "since": 0,
+        "state": "open"
+      },
+      "tomasz": {
+        "employer": null,
+        "since": 1,
+        "state": "open"
+      }
+    }
+  },
+  "home": {
+    "arrears": 0,
+    "arrearsWeeks": 0,
+    "deposit": 0,
+    "guardKit": {},
+    "lastRaidDay": 0,
+    "pendingRaid": false,
+    "pendingRaidNotificationId": null,
+    "roomSeats": {
+      "garden": 1,
+      "homeGym": 1,
+      "lab": 1,
+      "library": 1,
+      "ops": 1,
+      "safeRoom": 1,
+      "securityOffice": 1,
+      "veinStation": 1,
+      "workshop": 1
+    },
+    "rooms": [],
+    "security": [],
+    "tenure": "rented",
+    "tier": "bedsit"
+  },
+  "intel": {
+    "collective": {
+      "conclave": 0,
+      "firm": 0,
+      "guild": 0,
+      "network": 0,
+      "player": 0
+    },
+    "conclave": {
+      "collective": 0,
+      "firm": 0,
+      "guild": 18,
+      "network": 0,
+      "player": 0
+    },
+    "firm": {
+      "collective": 0,
+      "conclave": 0,
+      "guild": 0,
+      "network": 0,
+      "player": 0
+    },
+    "guild": {
+      "collective": 0,
+      "conclave": 0,
+      "firm": 0,
+      "network": 0,
+      "player": 0
+    },
+    "network": {
+      "collective": 0,
+      "conclave": 0,
+      "firm": 0,
+      "guild": 0,
+      "player": 0
+    },
+    "player": {
+      "collective": 0,
+      "conclave": 0,
+      "firm": 0,
+      "guild": 0,
+      "network": 0
+    }
+  },
+  "intelTimers": {
+    "boostBought": {
+      "conclave>guild": 1.0
+    },
+    "disinformation": [],
+    "lockdown": {},
+    "privacy": {},
+    "raidWarnings": {}
+  },
+  "inventoryTab": "ore",
+  "jamesJob": null,
+  "lab": {
+    "activeRun": null,
+    "bestRanks": {},
+    "known": {},
+    "lastCraft": null,
+    "lesson": null,
+    "performedOnce": [],
+    "skillOverride": null
+  },
+  "mapEvents": {
+    "pacingMode": "simultaneous",
+    "playing": false,
+    "queue": []
+  },
+  "mapNav": {
+    "selectedDistrict": null,
+    "selectedSiteId": null,
+    "selectedVeinId": null
+  },
+  "mapView": {
+    "everOpened": false,
+    "scrollX": 0,
+    "scrollY": 0,
+    "zoom": 0.85
+  },
+  "market": {
+    "aboveDays": {
+      "beALady": 3,
+      "blast": 2,
+      "cleanSlate": 5,
+      "enhancementPowder": 1,
+      "failsafe": 2,
+      "goodYear": 5,
+      "heavyMetal": 3,
+      "invisibility": 1,
+      "keystone": 5,
+      "navvysDraught": 5,
+      "nearMiss": 3,
+      "nostalgia": 3,
+      "pandemonium": 3,
+      "panger": 2,
+      "panic": 1,
+      "pansRapture": 3,
+      "prophetsBreath": 3,
+      "rejuvenation": 4,
+      "rewind": 2,
+      "ricochet": 5,
+      "rootFeed": 4,
+      "secondImpression": 4,
+      "shield": 4,
+      "skeletonKey": 5,
+      "smellingSalts": 3,
+      "sodsLaw": 5,
+      "stiffUpperLip": 5,
+      "stutter": 1,
+      "trueLevel": 5,
+      "wormhole": 3
+    },
+    "annotations": [
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "firm",
+        "value": 357
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "guild",
+        "value": 824
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "conclave",
+        "value": 403
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 180
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "guild",
+        "value": 759
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 151
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "collective",
+        "value": 338
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 63
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "network",
+        "value": 432
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 32
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "positionBuy",
+        "source": "conclave",
+        "value": 1
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -53
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "collective",
+        "value": 498
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 152
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "network",
+        "value": 1452
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 170
+      },
+      {
+        "day": 1,
+        "good": "introduction",
+        "goodKind": "consumable",
+        "kind": "dump",
+        "source": "network",
+        "value": 17
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "stabiliseSell",
+        "source": "conclave",
+        "value": 1
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -67
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -49
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "conclave",
+        "value": 407
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "collective",
+        "value": 208
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 256
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -71
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "stabiliseSell",
+        "source": "conclave",
+        "value": 4
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "firm",
+        "value": 504
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "guild",
+        "value": 687
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 122
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -99
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "stabiliseSell",
+        "source": "conclave",
+        "value": 5
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -44
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -74
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -98
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -99
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "guild",
+        "value": 916
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "conclave",
+        "value": 248
+      },
+      {
+        "day": 1,
+        "good": "time",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 147
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "firm",
+        "value": 354
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "conclave",
+        "value": 373
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "collective",
+        "value": 639
+      },
+      {
+        "day": 1,
+        "good": "life",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 145
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -66
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -66
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -80
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "conclave",
+        "value": 965
+      },
+      {
+        "day": 1,
+        "good": "fate",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 213
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "buy",
+        "source": "network",
+        "value": 1517
+      },
+      {
+        "day": 1,
+        "good": "emotion",
+        "goodKind": "ore",
+        "kind": "spike",
+        "source": "market",
+        "value": 135
+      },
+      {
+        "day": 1,
+        "good": "introduction",
+        "goodKind": "consumable",
+        "kind": "dump",
+        "source": "network",
+        "value": 17
+      },
+      {
+        "day": 1,
+        "good": "physics",
+        "goodKind": "ore",
+        "kind": "crash",
+        "source": "market",
+        "value": -58
+      }
+    ],
+    "deliveries": [],
+    "demand": {
+      "consumable": {},
+      "ore": {}
+    },
+    "goods": {
+      "consumable": {
+        "beALady": {
+          "history": [
+            160,
+            174,
+            192,
+            211,
+            199,
+            210,
+            230,
+            253,
+            256
+          ],
+          "prevPrice": 253,
+          "price": 256,
+          "stock": 293,
+          "tiers": {
+            "1": 122,
+            "2": 60,
+            "3": 90,
+            "4": 16,
+            "5": 5
+          }
+        },
+        "blackHole": {
+          "history": [
+            215,
+            224,
+            224,
+            219,
+            221,
+            217,
+            213,
+            215,
+            221
+          ],
+          "prevPrice": 215,
+          "price": 221,
+          "stock": 202,
+          "tiers": {
+            "1": 83,
+            "2": 35,
+            "3": 22,
+            "4": 56,
+            "5": 6
+          }
+        },
+        "blast": {
+          "history": [
+            157,
+            169,
+            173,
+            182,
+            197,
+            206,
+            220,
+            237,
+            259
+          ],
+          "prevPrice": 237,
+          "price": 259,
+          "stock": 144,
+          "tiers": {
+            "1": 62,
+            "2": 55,
+            "3": 17,
+            "4": 6,
+            "5": 4
+          }
+        },
+        "bloom": {
+          "history": [
+            97,
+            106,
+            105,
+            103,
+            105,
+            111,
+            120,
+            120,
+            125
+          ],
+          "prevPrice": 120,
+          "price": 125,
+          "stock": 168,
+          "tiers": {
+            "1": 59,
+            "2": 80,
+            "3": 17,
+            "4": 6,
+            "5": 6
+          }
+        },
+        "borrowedTime": {
+          "history": [
+            293,
+            291,
+            285,
+            296,
+            321,
+            355,
+            396,
+            392,
+            380
+          ],
+          "prevPrice": 392,
+          "price": 380,
+          "stock": 168,
+          "tiers": {
+            "1": 58,
+            "2": 34,
+            "3": 15,
+            "4": 56,
+            "5": 5
+          }
+        },
+        "cleanSlate": {
+          "history": [
+            389,
+            426,
+            470,
+            519,
+            572,
+            632,
+            691,
+            750,
+            808
+          ],
+          "prevPrice": 750,
+          "price": 808,
+          "stock": 121,
+          "tiers": {
+            "1": 60,
+            "2": 33,
+            "3": 16,
+            "4": 6,
+            "5": 6
+          }
+        },
+        "coldFeet": {
+          "history": [
+            194,
+            213,
+            213,
+            219,
+            233,
+            251,
+            275,
+            273,
+            261
+          ],
+          "prevPrice": 273,
+          "price": 261,
+          "stock": 165,
+          "tiers": {
+            "1": 59,
+            "2": 33,
+            "3": 16,
+            "4": 52,
+            "5": 5
+          }
+        },
+        "deadweight": {
+          "history": [
+            219,
+            230,
+            225,
+            219,
+            221,
+            214,
+            204,
+            206,
+            216
+          ],
+          "prevPrice": 206,
+          "price": 216,
+          "stock": 204,
+          "tiers": {
+            "1": 74,
+            "2": 37,
+            "3": 22,
+            "4": 65,
+            "5": 6
+          }
+        },
+        "dejaVu": {
+          "history": [
+            250,
+            263,
+            277,
+            293,
+            287,
+            288,
+            295,
+            307,
+            321
+          ],
+          "prevPrice": 307,
+          "price": 321,
+          "stock": 172,
+          "tiers": {
+            "1": 81,
+            "2": 35,
+            "3": 39,
+            "4": 11,
+            "5": 6
+          }
+        },
+        "enhancementPowder": {
+          "history": [
+            161,
+            170,
+            173,
+            174,
+            182,
+            196,
+            214,
+            225,
+            238
+          ],
+          "prevPrice": 225,
+          "price": 238,
+          "stock": 153,
+          "tiers": {
+            "1": 58,
+            "2": 68,
+            "3": 16,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "failsafe": {
+          "history": [
+            288,
+            314,
+            332,
+            338,
+            352,
+            367,
+            405,
+            409,
+            426
+          ],
+          "prevPrice": 409,
+          "price": 426,
+          "stock": 154,
+          "tiers": {
+            "1": 60,
+            "2": 33,
+            "3": 49,
+            "4": 7,
+            "5": 5
+          }
+        },
+        "goodYear": {
+          "history": [
+            259,
+            284,
+            314,
+            346,
+            381,
+            422,
+            461,
+            473,
+            455
+          ],
+          "prevPrice": 473,
+          "price": 455,
+          "stock": 138,
+          "tiers": {
+            "1": 60,
+            "2": 43,
+            "3": 24,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "happyAccident": {
+          "history": [
+            187,
+            197,
+            208,
+            218,
+            230,
+            242,
+            255,
+            269,
+            267
+          ],
+          "prevPrice": 269,
+          "price": 267,
+          "stock": 162,
+          "tiers": {
+            "1": 79,
+            "2": 35,
+            "3": 31,
+            "4": 11,
+            "5": 6
+          }
+        },
+        "healingBurst": {
+          "history": [
+            191,
+            207,
+            226,
+            228,
+            229,
+            234,
+            248,
+            258,
+            268
+          ],
+          "prevPrice": 258,
+          "price": 268,
+          "stock": 160,
+          "tiers": {
+            "1": 62,
+            "2": 71,
+            "3": 16,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "healingSalve": {
+          "history": [
+            124,
+            125,
+            123,
+            121,
+            123,
+            131,
+            142,
+            147,
+            154
+          ],
+          "prevPrice": 147,
+          "price": 154,
+          "stock": 176,
+          "tiers": {
+            "1": 63,
+            "2": 85,
+            "3": 17,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "heavyMetal": {
+          "history": [
+            259,
+            284,
+            314,
+            320,
+            332,
+            355,
+            386,
+            423,
+            433
+          ],
+          "prevPrice": 423,
+          "price": 433,
+          "stock": 141,
+          "tiers": {
+            "1": 60,
+            "2": 32,
+            "3": 36,
+            "4": 7,
+            "5": 6
+          }
+        },
+        "introduction": {
+          "history": [
+            205,
+            198,
+            187,
+            176,
+            172,
+            170,
+            168,
+            168,
+            164
+          ],
+          "prevPrice": 168,
+          "price": 164,
+          "stock": 241,
+          "tiers": {
+            "1": 65,
+            "2": 37,
+            "3": 122,
+            "4": 11,
+            "5": 6
+          }
+        },
+        "invisibility": {
+          "history": [
+            257,
+            270,
+            284,
+            301,
+            316,
+            333,
+            351,
+            371,
+            393
+          ],
+          "prevPrice": 371,
+          "price": 393,
+          "stock": 154,
+          "tiers": {
+            "1": 80,
+            "2": 35,
+            "3": 22,
+            "4": 11,
+            "5": 6
+          }
+        },
+        "keystone": {
+          "history": [
+            454,
+            497,
+            549,
+            606,
+            667,
+            737,
+            807,
+            885,
+            965
+          ],
+          "prevPrice": 885,
+          "price": 965,
+          "stock": 119,
+          "tiers": {
+            "1": 60,
+            "2": 32,
+            "3": 16,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "navvysDraught": {
+          "history": [
+            194,
+            213,
+            235,
+            261,
+            288,
+            319,
+            353,
+            388,
+            424
+          ],
+          "prevPrice": 388,
+          "price": 424,
+          "stock": 117,
+          "tiers": {
+            "1": 59,
+            "2": 32,
+            "3": 15,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "nearMiss": {
+          "history": [
+            161,
+            176,
+            194,
+            214,
+            208,
+            224,
+            246,
+            272,
+            253
+          ],
+          "prevPrice": 272,
+          "price": 253,
+          "stock": 150,
+          "tiers": {
+            "1": 60,
+            "2": 33,
+            "3": 45,
+            "4": 6,
+            "5": 6
+          }
+        },
+        "nostalgia": {
+          "history": [
+            302,
+            332,
+            366,
+            363,
+            369,
+            390,
+            421,
+            459,
+            463
+          ],
+          "prevPrice": 459,
+          "price": 463,
+          "stock": 150,
+          "tiers": {
+            "1": 58,
+            "2": 32,
+            "3": 47,
+            "4": 7,
+            "5": 6
+          }
+        },
+        "pandemonium": {
+          "history": [
+            194,
+            214,
+            236,
+            241,
+            244,
+            257,
+            275,
+            298,
+            308
+          ],
+          "prevPrice": 298,
+          "price": 308,
+          "stock": 292,
+          "tiers": {
+            "1": 122,
+            "2": 59,
+            "3": 90,
+            "4": 16,
+            "5": 5
+          }
+        },
+        "panger": {
+          "history": [
+            194,
+            214,
+            224,
+            228,
+            233,
+            244,
+            262,
+            286,
+            298
+          ],
+          "prevPrice": 286,
+          "price": 298,
+          "stock": 298,
+          "tiers": {
+            "1": 121,
+            "2": 59,
+            "3": 97,
+            "4": 16,
+            "5": 5
+          }
+        },
+        "panic": {
+          "history": [
+            193,
+            211,
+            216,
+            217,
+            218,
+            227,
+            242,
+            263,
+            273
+          ],
+          "prevPrice": 263,
+          "price": 273,
+          "stock": 316,
+          "tiers": {
+            "1": 121,
+            "2": 61,
+            "3": 112,
+            "4": 17,
+            "5": 5
+          }
+        },
+        "pansRapture": {
+          "history": [
+            194,
+            214,
+            236,
+            240,
+            250,
+            267,
+            289,
+            317,
+            327
+          ],
+          "prevPrice": 317,
+          "price": 327,
+          "stock": 281,
+          "tiers": {
+            "1": 121,
+            "2": 58,
+            "3": 81,
+            "4": 16,
+            "5": 5
+          }
+        },
+        "patina": {
+          "history": [
+            130,
+            127,
+            124,
+            126,
+            134,
+            145,
+            159,
+            156,
+            148
+          ],
+          "prevPrice": 156,
+          "price": 148,
+          "stock": 184,
+          "tiers": {
+            "1": 59,
+            "2": 34,
+            "3": 16,
+            "4": 70,
+            "5": 5
+          }
+        },
+        "prophetsBreath": {
+          "history": [
+            192,
+            199,
+            205,
+            215,
+            233,
+            253,
+            280,
+            283,
+            284
+          ],
+          "prevPrice": 283,
+          "price": 284,
+          "stock": 155,
+          "tiers": {
+            "1": 60,
+            "2": 33,
+            "3": 15,
+            "4": 42,
+            "5": 5
+          }
+        },
+        "rejuvenation": {
+          "history": [
+            297,
+            324,
+            338,
+            357,
+            387,
+            424,
+            467,
+            476,
+            470
+          ],
+          "prevPrice": 476,
+          "price": 470,
+          "stock": 149,
+          "tiers": {
+            "1": 62,
+            "2": 33,
+            "3": 16,
+            "4": 34,
+            "5": 4
+          }
+        },
+        "rewind": {
+          "history": [
+            224,
+            228,
+            232,
+            243,
+            262,
+            285,
+            312,
+            322,
+            324
+          ],
+          "prevPrice": 322,
+          "price": 324,
+          "stock": 157,
+          "tiers": {
+            "1": 63,
+            "2": 33,
+            "3": 15,
+            "4": 41,
+            "5": 5
+          }
+        },
+        "ricochet": {
+          "history": [
+            194,
+            210,
+            232,
+            255,
+            282,
+            286,
+            296,
+            315,
+            339
+          ],
+          "prevPrice": 315,
+          "price": 339,
+          "stock": 136,
+          "tiers": {
+            "1": 60,
+            "2": 49,
+            "3": 16,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "rootFeed": {
+          "history": [
+            194,
+            213,
+            235,
+            245,
+            259,
+            281,
+            307,
+            332,
+            362
+          ],
+          "prevPrice": 332,
+          "price": 362,
+          "stock": 130,
+          "tiers": {
+            "1": 60,
+            "2": 42,
+            "3": 16,
+            "4": 6,
+            "5": 6
+          }
+        },
+        "secondImpression": {
+          "history": [
+            194,
+            213,
+            235,
+            241,
+            253,
+            271,
+            295,
+            324,
+            324
+          ],
+          "prevPrice": 324,
+          "price": 324,
+          "stock": 142,
+          "tiers": {
+            "1": 60,
+            "2": 32,
+            "3": 37,
+            "4": 7,
+            "5": 6
+          }
+        },
+        "shield": {
+          "history": [
+            192,
+            210,
+            225,
+            243,
+            265,
+            271,
+            285,
+            308,
+            332
+          ],
+          "prevPrice": 308,
+          "price": 332,
+          "stock": 138,
+          "tiers": {
+            "1": 62,
+            "2": 49,
+            "3": 16,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "signalFailure": {
+          "history": [
+            156,
+            164,
+            158,
+            151,
+            149,
+            147,
+            142,
+            144,
+            150
+          ],
+          "prevPrice": 144,
+          "price": 150,
+          "stock": 209,
+          "tiers": {
+            "1": 67,
+            "2": 38,
+            "3": 22,
+            "4": 76,
+            "5": 6
+          }
+        },
+        "skeletonKey": {
+          "history": [
+            259,
+            284,
+            314,
+            346,
+            381,
+            418,
+            452,
+            494,
+            538
+          ],
+          "prevPrice": 494,
+          "price": 538,
+          "stock": 121,
+          "tiers": {
+            "1": 60,
+            "2": 34,
+            "3": 16,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "smellingSalts": {
+          "history": [
+            161,
+            176,
+            188,
+            190,
+            197,
+            210,
+            232,
+            234,
+            242
+          ],
+          "prevPrice": 234,
+          "price": 242,
+          "stock": 152,
+          "tiers": {
+            "1": 58,
+            "2": 66,
+            "3": 16,
+            "4": 6,
+            "5": 6
+          }
+        },
+        "sodsLaw": {
+          "history": [
+            194,
+            213,
+            235,
+            260,
+            286,
+            316,
+            346,
+            376,
+            324
+          ],
+          "prevPrice": 376,
+          "price": 324,
+          "stock": 146,
+          "tiers": {
+            "1": 61,
+            "2": 33,
+            "3": 40,
+            "4": 6,
+            "5": 6
+          }
+        },
+        "stiffUpperLip": {
+          "history": [
+            194,
+            213,
+            235,
+            253,
+            278,
+            304,
+            334,
+            359,
+            393
+          ],
+          "prevPrice": 359,
+          "price": 393,
+          "stock": 123,
+          "tiers": {
+            "1": 60,
+            "2": 37,
+            "3": 15,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "stutter": {
+          "history": [
+            247,
+            259,
+            273,
+            289,
+            304,
+            320,
+            337,
+            356,
+            377
+          ],
+          "prevPrice": 356,
+          "price": 377,
+          "stock": 154,
+          "tiers": {
+            "1": 80,
+            "2": 35,
+            "3": 22,
+            "4": 11,
+            "5": 6
+          }
+        },
+        "timePearl": {
+          "history": [
+            123,
+            125,
+            127,
+            132,
+            140,
+            151,
+            165,
+            171,
+            172
+          ],
+          "prevPrice": 171,
+          "price": 172,
+          "stock": 165,
+          "tiers": {
+            "1": 62,
+            "2": 33,
+            "3": 16,
+            "4": 50,
+            "5": 4
+          }
+        },
+        "trueLevel": {
+          "history": [
+            130,
+            142,
+            156,
+            173,
+            191,
+            209,
+            228,
+            250,
+            269
+          ],
+          "prevPrice": 250,
+          "price": 269,
+          "stock": 121,
+          "tiers": {
+            "1": 60,
+            "2": 33,
+            "3": 17,
+            "4": 6,
+            "5": 5
+          }
+        },
+        "wormhole": {
+          "history": [
+            256,
+            280,
+            282,
+            292,
+            313,
+            339,
+            370,
+            389,
+            416
+          ],
+          "prevPrice": 389,
+          "price": 416,
+          "stock": 144,
+          "tiers": {
+            "1": 61,
+            "2": 33,
+            "3": 15,
+            "4": 30,
+            "5": 5
+          }
+        }
+      },
+      "ore": {
+        "emotion": {
+          "history": [
+            79,
+            111,
+            281,
+            315,
+            320,
+            221,
+            155,
+            290,
+            317
+          ],
+          "prevPrice": 290,
+          "price": 317,
+          "stock": 283
+        },
+        "fate": {
+          "history": [
+            114,
+            131,
+            132,
+            388,
+            350,
+            252,
+            186,
+            399,
+            441
+          ],
+          "prevPrice": 399,
+          "price": 441,
+          "stock": 202
+        },
+        "life": {
+          "history": [
+            99,
+            162,
+            314,
+            344,
+            245,
+            171,
+            316,
+            345,
+            351
+          ],
+          "prevPrice": 345,
+          "price": 351,
+          "stock": 505
+        },
+        "physics": {
+          "history": [
+            75,
+            226,
+            173,
+            124,
+            246,
+            270,
+            275,
+            195,
+            137
+          ],
+          "prevPrice": 195,
+          "price": 137,
+          "stock": 1142
+        },
+        "time": {
+          "history": [
+            255,
+            291,
+            298,
+            231,
+            160,
+            116,
+            263,
+            293,
+            299
+          ],
+          "prevPrice": 293,
+          "price": 299,
+          "stock": 500
+        }
+      }
+    },
+    "salesHistory": [
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 19
+            },
+            "blackHole": {
+              "guild": 2
+            },
+            "blast": {
+              "firm": 1
+            },
+            "bloom": {
+              "collective": 6
+            },
+            "borrowedTime": {
+              "guild": 14
+            },
+            "cleanSlate": {
+              "network": 1
+            },
+            "coldFeet": {
+              "guild": 16
+            },
+            "deadweight": {
+              "guild": 3
+            },
+            "dejaVu": {
+              "conclave": 1
+            },
+            "enhancementPowder": {
+              "collective": 4
+            },
+            "failsafe": {
+              "conclave": 5
+            },
+            "goodYear": {
+              "collective": 4,
+              "conclave": 9
+            },
+            "happyAccident": {
+              "conclave": 9
+            },
+            "healingBurst": {
+              "firm": 7
+            },
+            "healingSalve": {
+              "collective": 5
+            },
+            "heavyMetal": {
+              "network": 7
+            },
+            "introduction": {
+              "network": 17
+            },
+            "nearMiss": {
+              "conclave": 19
+            },
+            "nostalgia": {
+              "network": 11
+            },
+            "pandemonium": {
+              "network": 14
+            },
+            "panger": {
+              "network": 13
+            },
+            "panic": {
+              "network": 15
+            },
+            "pansRapture": {
+              "network": 15
+            },
+            "patina": {
+              "guild": 18
+            },
+            "prophetsBreath": {
+              "guild": 10
+            },
+            "rejuvenation": {
+              "firm": 1,
+              "guild": 10
+            },
+            "rewind": {
+              "guild": 10
+            },
+            "ricochet": {
+              "firm": 1
+            },
+            "secondImpression": {
+              "network": 10
+            },
+            "shield": {
+              "firm": 1
+            },
+            "signalFailure": {
+              "guild": 4
+            },
+            "smellingSalts": {
+              "collective": 6
+            },
+            "sodsLaw": {
+              "conclave": 26
+            },
+            "timePearl": {
+              "guild": 11
+            },
+            "trueLevel": {
+              "guild": 1
+            },
+            "wormhole": {
+              "guild": 3
+            }
+          },
+          "ore": {}
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "blackHole": {
+              "guild": 5
+            },
+            "blast": {
+              "firm": 2
+            },
+            "bloom": {
+              "collective": 13
+            },
+            "borrowedTime": {
+              "guild": 14
+            },
+            "cleanSlate": {
+              "guild": 1
+            },
+            "coldFeet": {
+              "guild": 13
+            },
+            "deadweight": {
+              "guild": 7
+            },
+            "dejaVu": {
+              "conclave": 1
+            },
+            "enhancementPowder": {
+              "collective": 7
+            },
+            "failsafe": {
+              "conclave": 11
+            },
+            "goodYear": {
+              "collective": 7
+            },
+            "healingBurst": {
+              "firm": 7
+            },
+            "healingSalve": {
+              "collective": 10
+            },
+            "heavyMetal": {
+              "network": 1
+            },
+            "introduction": {
+              "network": 11
+            },
+            "nostalgia": {
+              "network": 1
+            },
+            "pandemonium": {
+              "network": 2
+            },
+            "panger": {
+              "network": 2
+            },
+            "panic": {
+              "network": 3
+            },
+            "pansRapture": {
+              "network": 1
+            },
+            "patina": {
+              "guild": 17
+            },
+            "prophetsBreath": {
+              "guild": 11
+            },
+            "rejuvenation": {
+              "guild": 9
+            },
+            "rewind": {
+              "guild": 8
+            },
+            "ricochet": {
+              "firm": 3
+            },
+            "rootFeed": {
+              "collective": 1
+            },
+            "secondImpression": {
+              "network": 1
+            },
+            "shield": {
+              "firm": 2
+            },
+            "signalFailure": {
+              "guild": 8
+            },
+            "smellingSalts": {
+              "collective": 11
+            },
+            "sodsLaw": {
+              "collective": 1
+            },
+            "stiffUpperLip": {
+              "conclave": 2
+            },
+            "timePearl": {
+              "guild": 9
+            },
+            "wormhole": {
+              "guild": 6
+            }
+          },
+          "ore": {}
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "blackHole": {
+              "guild": 10
+            },
+            "blast": {
+              "firm": 3
+            },
+            "bloom": {
+              "collective": 2
+            },
+            "coldFeet": {
+              "guild": 1
+            },
+            "deadweight": {
+              "guild": 14
+            },
+            "dejaVu": {
+              "conclave": 3
+            },
+            "enhancementPowder": {
+              "collective": 2
+            },
+            "healingBurst": {
+              "firm": 3
+            },
+            "healingSalve": {
+              "collective": 1
+            },
+            "heavyMetal": {
+              "network": 1
+            },
+            "introduction": {
+              "network": 14
+            },
+            "nostalgia": {
+              "network": 2
+            },
+            "pandemonium": {
+              "network": 5
+            },
+            "panger": {
+              "network": 5
+            },
+            "panic": {
+              "network": 6
+            },
+            "pansRapture": {
+              "network": 3
+            },
+            "patina": {
+              "guild": 1
+            },
+            "prophetsBreath": {
+              "guild": 1
+            },
+            "rejuvenation": {
+              "guild": 1
+            },
+            "rewind": {
+              "guild": 1
+            },
+            "ricochet": {
+              "firm": 6
+            },
+            "rootFeed": {
+              "collective": 1
+            },
+            "secondImpression": {
+              "network": 1
+            },
+            "shield": {
+              "firm": 4
+            },
+            "signalFailure": {
+              "guild": 16
+            },
+            "skeletonKey": {
+              "firm": 1
+            },
+            "smellingSalts": {
+              "collective": 1
+            },
+            "wormhole": {
+              "guild": 1
+            }
+          },
+          "ore": {}
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 2
+            },
+            "blackHole": {
+              "guild": 10
+            },
+            "blast": {
+              "firm": 7
+            },
+            "bloom": {
+              "collective": 4
+            },
+            "coldFeet": {
+              "guild": 2
+            },
+            "deadweight": {
+              "guild": 13
+            },
+            "dejaVu": {
+              "conclave": 5
+            },
+            "enhancementPowder": {
+              "collective": 3
+            },
+            "failsafe": {
+              "conclave": 6
+            },
+            "healingBurst": {
+              "firm": 8
+            },
+            "healingSalve": {
+              "collective": 4
+            },
+            "heavyMetal": {
+              "network": 3
+            },
+            "introduction": {
+              "conclave": 1,
+              "network": 13
+            },
+            "nostalgia": {
+              "network": 4
+            },
+            "pandemonium": {
+              "network": 9
+            },
+            "panger": {
+              "network": 9
+            },
+            "panic": {
+              "network": 11
+            },
+            "pansRapture": {
+              "network": 6
+            },
+            "patina": {
+              "guild": 2
+            },
+            "prophetsBreath": {
+              "guild": 1
+            },
+            "rejuvenation": {
+              "guild": 1
+            },
+            "rewind": {
+              "guild": 1
+            },
+            "ricochet": {
+              "firm": 11
+            },
+            "rootFeed": {
+              "collective": 2
+            },
+            "secondImpression": {
+              "network": 3
+            },
+            "shield": {
+              "firm": 9
+            },
+            "signalFailure": {
+              "guild": 14
+            },
+            "skeletonKey": {
+              "firm": 1
+            },
+            "smellingSalts": {
+              "collective": 3
+            },
+            "stiffUpperLip": {
+              "collective": 1
+            },
+            "timePearl": {
+              "guild": 2
+            },
+            "trueLevel": {
+              "firm": 1
+            },
+            "wormhole": {
+              "guild": 2
+            }
+          },
+          "ore": {}
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 44
+            },
+            "blackHole": {
+              "guild": 5
+            },
+            "blast": {
+              "firm": 2
+            },
+            "bloom": {
+              "collective": 8
+            },
+            "borrowedTime": {
+              "guild": 1
+            },
+            "coldFeet": {
+              "guild": 4
+            },
+            "deadweight": {
+              "guild": 5
+            },
+            "dejaVu": {
+              "conclave": 11
+            },
+            "enhancementPowder": {
+              "collective": 6
+            },
+            "failsafe": {
+              "conclave": 6
+            },
+            "healingBurst": {
+              "firm": 11
+            },
+            "healingSalve": {
+              "collective": 8
+            },
+            "heavyMetal": {
+              "network": 6
+            },
+            "introduction": {
+              "network": 14
+            },
+            "nearMiss": {
+              "conclave": 18
+            },
+            "nostalgia": {
+              "network": 8
+            },
+            "pandemonium": {
+              "network": 19
+            },
+            "panger": {
+              "network": 18
+            },
+            "panic": {
+              "network": 22
+            },
+            "pansRapture": {
+              "network": 11
+            },
+            "patina": {
+              "guild": 4
+            },
+            "prophetsBreath": {
+              "guild": 3
+            },
+            "rejuvenation": {
+              "guild": 2
+            },
+            "rewind": {
+              "guild": 2
+            },
+            "rootFeed": {
+              "collective": 4
+            },
+            "secondImpression": {
+              "network": 5
+            },
+            "shield": {
+              "firm": 1
+            },
+            "signalFailure": {
+              "guild": 7
+            },
+            "smellingSalts": {
+              "collective": 6
+            },
+            "stiffUpperLip": {
+              "collective": 1
+            },
+            "timePearl": {
+              "guild": 4
+            },
+            "wormhole": {
+              "guild": 3
+            }
+          },
+          "ore": {
+            "emotion": {
+              "conclave": 5
+            },
+            "physics": {
+              "conclave": 4
+            }
+          }
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 1
+            },
+            "blackHole": {
+              "guild": 11
+            },
+            "blast": {
+              "firm": 5
+            },
+            "bloom": {
+              "collective": 15
+            },
+            "borrowedTime": {
+              "guild": 6
+            },
+            "coldFeet": {
+              "guild": 7
+            },
+            "deadweight": {
+              "guild": 11
+            },
+            "enhancementPowder": {
+              "collective": 12
+            },
+            "failsafe": {
+              "conclave": 11
+            },
+            "healingBurst": {
+              "firm": 12
+            },
+            "healingSalve": {
+              "collective": 16
+            },
+            "heavyMetal": {
+              "network": 11
+            },
+            "introduction": {
+              "network": 17
+            },
+            "nostalgia": {
+              "network": 15
+            },
+            "pandemonium": {
+              "network": 22
+            },
+            "panger": {
+              "network": 20
+            },
+            "panic": {
+              "network": 23
+            },
+            "pansRapture": {
+              "network": 23
+            },
+            "patina": {
+              "guild": 9
+            },
+            "prophetsBreath": {
+              "guild": 5
+            },
+            "rejuvenation": {
+              "guild": 5
+            },
+            "rewind": {
+              "guild": 5
+            },
+            "rootFeed": {
+              "collective": 8
+            },
+            "secondImpression": {
+              "network": 10
+            },
+            "shield": {
+              "firm": 2
+            },
+            "signalFailure": {
+              "guild": 14
+            },
+            "smellingSalts": {
+              "collective": 12
+            },
+            "stiffUpperLip": {
+              "collective": 3
+            },
+            "timePearl": {
+              "guild": 7
+            },
+            "wormhole": {
+              "guild": 7
+            }
+          },
+          "ore": {
+            "time": {
+              "conclave": 1
+            }
+          }
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 1
+            },
+            "blackHole": {
+              "guild": 8
+            },
+            "blast": {
+              "firm": 10
+            },
+            "bloom": {
+              "collective": 16
+            },
+            "borrowedTime": {
+              "guild": 15
+            },
+            "coldFeet": {
+              "guild": 15
+            },
+            "deadweight": {
+              "guild": 12
+            },
+            "enhancementPowder": {
+              "collective": 11
+            },
+            "failsafe": {
+              "conclave": 6
+            },
+            "healingBurst": {
+              "firm": 1
+            },
+            "healingSalve": {
+              "collective": 16
+            },
+            "introduction": {
+              "network": 16
+            },
+            "panger": {
+              "network": 16
+            },
+            "panic": {
+              "network": 22
+            },
+            "patina": {
+              "guild": 17
+            },
+            "prophetsBreath": {
+              "guild": 10
+            },
+            "rejuvenation": {
+              "guild": 9
+            },
+            "rewind": {
+              "guild": 10
+            },
+            "shield": {
+              "firm": 4
+            },
+            "signalFailure": {
+              "guild": 15
+            },
+            "smellingSalts": {
+              "collective": 5
+            },
+            "timePearl": {
+              "guild": 11
+            },
+            "wormhole": {
+              "guild": 13
+            }
+          },
+          "ore": {}
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 3
+            },
+            "blackHole": {
+              "guild": 1
+            },
+            "blast": {
+              "firm": 3
+            },
+            "bloom": {
+              "collective": 1
+            },
+            "borrowedTime": {
+              "guild": 16
+            },
+            "enhancementPowder": {
+              "collective": 6
+            },
+            "failsafe": {
+              "conclave": 1
+            },
+            "healingBurst": {
+              "firm": 2
+            },
+            "healingSalve": {
+              "collective": 13
+            },
+            "introduction": {
+              "network": 14
+            },
+            "pandemonium": {
+              "network": 1
+            },
+            "panger": {
+              "network": 1
+            },
+            "panic": {
+              "network": 2
+            },
+            "pansRapture": {
+              "network": 1
+            },
+            "patina": {
+              "guild": 18
+            },
+            "prophetsBreath": {
+              "guild": 9
+            },
+            "rejuvenation": {
+              "guild": 1
+            },
+            "rewind": {
+              "guild": 12
+            },
+            "ricochet": {
+              "firm": 1
+            },
+            "shield": {
+              "firm": 1
+            },
+            "timePearl": {
+              "guild": 12
+            },
+            "wormhole": {
+              "guild": 1
+            }
+          },
+          "ore": {}
+        }
+      },
+      {
+        "day": 1,
+        "supply": {
+          "consumable": {
+            "beALady": {
+              "conclave": 5
+            },
+            "blackHole": {
+              "guild": 3
+            },
+            "blast": {
+              "firm": 5
+            },
+            "enhancementPowder": {
+              "collective": 2
+            },
+            "failsafe": {
+              "conclave": 2
+            },
+            "healingBurst": {
+              "collective": 1,
+              "firm": 2
+            },
+            "healingSalve": {
+              "collective": 7
+            },
+            "introduction": {
+              "network": 3
+            },
+            "invisibility": {
+              "firm": 1,
+              "guild": 1
+            },
+            "nearMiss": {
+              "conclave": 1
+            },
+            "pandemonium": {
+              "network": 1
+            },
+            "panger": {
+              "network": 1
+            },
+            "panic": {
+              "network": 4
+            },
+            "pansRapture": {
+              "network": 1
+            },
+            "prophetsBreath": {
+              "guild": 3
+            },
+            "rejuvenation": {
+              "guild": 3
+            },
+            "rewind": {
+              "guild": 2
+            },
+            "ricochet": {
+              "firm": 1
+            },
+            "shield": {
+              "firm": 2
+            },
+            "smellingSalts": {
+              "collective": 1
+            },
+            "stutter": {
+              "firm": 1,
+              "guild": 1
+            },
+            "timePearl": {
+              "guild": 8
+            },
+            "wormhole": {
+              "guild": 2
+            }
+          },
+          "ore": {}
+        }
+      }
+    ],
+    "startedDay": 1,
+    "stockSchema": 2,
+    "supply": {
+      "consumable": {},
+      "ore": {}
+    },
+    "supplyTiers": {},
+    "tickerStates": {
+      "economic": "stable",
+      "political": "stable",
+      "social": "stable"
+    }
+  },
+  "messages": {
+    "fairweather": [
+      {
+        "day": 1,
+        "from": "them",
+        "read": false,
+        "text": "\"Good afternoon. Fairweather, on behalf of the Conclave. There is nothing you need to do. We simply prefer people to know whom to call.\""
+      },
+      {
+        "day": 1,
+        "from": "them",
+        "read": false,
+        "text": "\"There's an envelope. It needs to reach someone who won't want it. Could you.\""
+      }
+    ]
+  },
+  "meta": {
+    "saveVersion": 18
+  },
+  "methodLog": {},
+  "modal": null,
+  "morningAccounts": {
+    "autoOpenedDay": 0,
+    "blockProduction": {
+      "items": {},
+      "ore": {},
+      "oreMovement": {}
+    },
+    "briefTicks": [],
+    "latest": {
+      "closingBalance": 4321,
+      "day": 1,
+      "exceptions": [],
+      "expenses": 0,
+      "guardWages": null,
+      "income": 0,
+      "losses": {
+        "ore": {},
+        "veins": 0
+      },
+      "openingBalance": 4321,
+      "oreMovement": {},
+      "payday": null,
+      "production": {
+        "items": {},
+        "ore": {}
+      },
+      "sales": {}
+    }
+  },
+  "muscle": {
+    "board": {
+      "cards": [],
+      "day": 0
+    },
+    "former": [],
+    "guards": [],
+    "nextId": 1,
+    "responders": {}
+  },
+  "nextBankId": 1,
+  "notifications": [],
+  "objectives": {
+    "biz_a1_apprentice": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_closing": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_first_order": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_market_proof": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_meet_owen": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_partnership": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_production": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "biz_a1_proposition": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a1_des_sites": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a1_hakim_rescue": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a1_nadia_supply": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a1_nadia_vein": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a2_hakim": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a2_nadia_defend": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a2_nadia_reseed": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "col_a2_nadia_supplies": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "dial_bench_job": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "dial_bring_calc": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "dial_gather_calc": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "dial_lesson": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "dial_offer": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "dial_seed": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_cold_open": {
+      "active": true,
+      "complete": false,
+      "progress": {
+        "activatedDay": 1
+      }
+    },
+    "pro_first_craft": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_first_sale": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_first_vein": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_flat_raid": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_gym": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_pay_rent": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_pearls_sold": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    },
+    "pro_pub": {
+      "active": false,
+      "complete": false,
+      "progress": {}
+    }
+  },
+  "observationMemory": {},
+  "partners": {
+    "lastTrouble": {},
+    "warned": {}
+  },
+  "pendingArchieDealCut": 0,
+  "pendingMessages": [
+    {
+      "contactId": "fairweather",
+      "id": "3055410129712",
+      "kind": "faction_favour",
+      "payload": {
+        "expiresDay": 4,
+        "factionId": "conclave",
+        "favourId": "conclave_sealed_errand"
+      },
+      "text": "\"There's an envelope. It needs to reach someone who won't want it. Could you.\""
+    }
+  ],
+  "pendingSaleCut": 0,
+  "perks": {
+    "intelTarget": "",
+    "racket": false,
+    "tended": {},
+    "whipRoundUsed": false
+  },
+  "phoneNav": {
+    "app": "home",
+    "bizbriefView": null,
+    "confirmingNewGame": false,
+    "dialOwner": null,
+    "moveBookTarget": null,
+    "revealFromIndex": null,
+    "securityTab": null,
+    "selectedAxis": null,
+    "selectedContactId": null,
+    "selectedFaction": null
+  },
+  "player": {
+    "activeEffects": [],
+    "attackMax": 15,
+    "attackMin": 7,
+    "bodySkill": 1,
+    "bodyXP": 0,
+    "cash": 4321,
+    "craftedCounts": {},
+    "craftingSkill": 1,
+    "craftingXP": 0,
+    "cultivatingSkill": 1,
+    "cultivatingXP": 0,
+    "dial": null,
+    "freeAction": {
+      "block": -1,
+      "day": 0,
+      "mindRolls": 0,
+      "mindUsed": false,
+      "soulRolls": 0,
+      "soulUsed": false
+    },
+    "healingSalveDailyAmount": 0,
+    "healingSalveDaysLeft": 0,
+    "hp": 40,
+    "hpMax": 40,
+    "inventory": {
+      "enhancementPowder": {},
+      "rewind": {},
+      "timePearl": {}
+    },
+    "lensInventory": [],
+    "loadout": {
+      "lastRecipe": [
+        "",
+        ""
+      ],
+      "slots": [
+        null,
+        null
+      ]
+    },
+    "mindSkill": 1,
+    "mindXP": 0,
+    "model": "territorial3",
+    "moveLevels": {
+      "feint": {
+        "level": 1,
+        "xp": 0
+      },
+      "guard": {
+        "level": 1,
+        "xp": 0
+      },
+      "legIt": {
+        "level": 1,
+        "xp": 0
+      },
+      "strike": {
+        "level": 1,
+        "xp": 0
+      },
+      "stun": {
+        "level": 1,
+        "xp": 0
+      }
+    },
+    "movementInventory": [],
+    "movementLevelsCrafted": {},
+    "orichalchum": {},
+    "senseSkill": 1,
+    "senseXP": 0,
+    "shieldPool": 0,
+    "soulSkill": 1,
+    "soulXP": 0,
+    "stash": {
+      "inventory": {},
+      "orichalchum": {}
+    },
+    "veins": []
+  },
+  "production": {
+    "master": {
+      "coverContracts": true,
+      "mood": "balanced",
+      "production": 0,
+      "sellAbove": 50
+    },
+    "overrides": {}
+  },
+  "productionLog": [],
+  "sales": {
+    "activeContracts": [],
+    "contractHistory": [],
+    "nextContractId": 1,
+    "nextOfferId": 5,
+    "nextPeriodId": 1,
+    "nextSettlementId": 1,
+    "pendingOffers": [
+      {
+        "contractType": "oneOff",
+        "counterparty": "collective",
+        "createdDay": 1,
+        "deadlineAfterDays": 0,
+        "expiresDay": 3,
+        "extraTypeDeadlineDays": 0,
+        "id": "offer-1",
+        "quote": {
+          "lines": [
+            {
+              "kind": "consumable",
+              "liveValue": 19440,
+              "type": "pansRapture",
+              "unitValue": 180
+            }
+          ],
+          "liveValue": 19440,
+          "payment": 24300,
+          "salesSkill": 1,
+          "unitValue": 180
+        },
+        "request": {
+          "kind": "consumable",
+          "qty": 108,
+          "type": "pansRapture"
+        },
+        "source": "random",
+        "templateId": "random_consumable_pansRapture",
+        "weekday": 0
+      },
+      {
+        "contractType": "oneOff",
+        "counterparty": "firm",
+        "createdDay": 1,
+        "deadlineAfterDays": 0,
+        "expiresDay": 3,
+        "extraTypeDeadlineDays": 0,
+        "id": "offer-2",
+        "quote": {
+          "lines": [
+            {
+              "kind": "consumable",
+              "liveValue": 44240,
+              "type": "wormhole",
+              "unitValue": 280
+            }
+          ],
+          "liveValue": 44240,
+          "payment": 55300,
+          "salesSkill": 1,
+          "unitValue": 280
+        },
+        "request": {
+          "kind": "consumable",
+          "qty": 158,
+          "type": "wormhole"
+        },
+        "source": "random",
+        "templateId": "random_consumable_wormhole",
+        "weekday": 0
+      },
+      {
+        "contractType": "oneOff",
+        "counterparty": "guild",
+        "createdDay": 1,
+        "deadlineAfterDays": 0,
+        "expiresDay": 3,
+        "extraTypeDeadlineDays": 0,
+        "id": "offer-3",
+        "quote": {
+          "lines": [
+            {
+              "kind": "consumable",
+              "liveValue": 11220,
+              "type": "timePearl",
+              "unitValue": 132
+            }
+          ],
+          "liveValue": 11220,
+          "payment": 14025,
+          "salesSkill": 1,
+          "unitValue": 132
+        },
+        "request": {
+          "kind": "consumable",
+          "qty": 85,
+          "type": "timePearl"
+        },
+        "source": "random",
+        "templateId": "random_consumable_timePearl",
+        "weekday": 0
+      },
+      {
+        "contractType": "oneOff",
+        "counterparty": "conclave",
+        "createdDay": 1,
+        "deadlineAfterDays": 0,
+        "expiresDay": 3,
+        "extraTypeDeadlineDays": 0,
+        "id": "offer-4",
+        "quote": {
+          "lines": [
+            {
+              "kind": "consumable",
+              "liveValue": 60192,
+              "type": "failsafe",
+              "unitValue": 352
+            }
+          ],
+          "liveValue": 60192,
+          "payment": 75240,
+          "salesSkill": 1,
+          "unitValue": 352
+        },
+        "request": {
+          "kind": "consumable",
+          "qty": 171,
+          "type": "failsafe"
+        },
+        "source": "random",
+        "templateId": "random_consumable_failsafe",
+        "weekday": 0
+      }
+    ],
+    "priorityOrder": [],
+    "settlements": []
+  },
+  "scoutedSecurity": {},
+  "sellState": {},
+  "shares": {
+    "days": [
+      {
+        "craft": {
+          "collective": {
+            "emotion": 15,
+            "fate": 62,
+            "life": 1106
+          },
+          "conclave": {
+            "emotion": 6,
+            "fate": 705,
+            "life": 239,
+            "time": 267
+          },
+          "firm": {
+            "fate": 6,
+            "life": 185,
+            "physics": 410,
+            "time": 185
+          },
+          "guild": {
+            "emotion": 149,
+            "fate": 3,
+            "life": 135,
+            "physics": 968,
+            "time": 1403
+          },
+          "independents": {
+            "emotion": 1471,
+            "fate": 1020,
+            "life": 1161,
+            "physics": 1172,
+            "time": 1243
+          },
+          "network": {
+            "emotion": 1888,
+            "fate": 358,
+            "physics": 108,
+            "time": 164
+          }
+        },
+        "day": 1,
+        "deliveries": {},
+        "londonBuys": {
+          "collective": 1897,
+          "conclave": 2949,
+          "firm": 2071,
+          "guild": 3614,
+          "network": 4511
+        },
+        "ore": {
+          "independents": {
+            "emotion": 3205,
+            "fate": 2097,
+            "life": 2864,
+            "physics": 2859,
+            "time": 2978
+          }
+        }
+      }
+    ]
+  },
+  "siteObservations": {},
+  "siteWary": {},
+  "stashQty": {},
+  "todo": {
+    "changed": {
+      "tutorial": 1
+    },
+    "clock": 1,
+    "seen": {},
+    "sig": {
+      "tutorial": "pro_cold_open"
+    }
+  },
+  "turf": {
+    "battersea": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "camden": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "chelsea": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "city": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "clapham": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "greenwich": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "hampstead": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "kensington": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "kingscross": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "nottinghill": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "shoreditch": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "soho": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    },
+    "whitechapel": {
+      "controller": "",
+      "shares": {},
+      "tiers": {}
+    }
+  },
+  "veinListNav": {
+    "bandFilter": null,
+    "districtId": null,
+    "originScreen": "map"
+  },
+  "veinStationAutoFeed": {},
+  "veinStationTargets": {},
+  "warmonger": {
+    "log": [],
+    "score": 0.0
+  },
+  "world": {
+    "activeDefendRaid": null,
+    "blockDebt": 0,
+    "borrowedCharges": 0,
+    "borrowedDebtPer": 0,
+    "currentDistrict": "shoreditch",
+    "day": 1,
+    "mapSlotCounters": {},
+    "mapSlotFreePool": {},
+    "pendingDefendRaids": [],
+    "recentEvents": [],
+    "relationAwardedToday": {},
+    "rollSeed": 2244445542,
+    "sites": [],
+    "timeBlock": 0,
+    "timeBlocksDone": []
+  }
+}
