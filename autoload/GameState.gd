@@ -15,6 +15,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	state = new_game_state()
+	TickMemo.clear()
 	# A fresh game boots straight into the tutorial questline's first
 	# checkpoint (data/objectives.json's activateFlag: null case) -- it must
 	# read as active before any other action-boundary caller has run.

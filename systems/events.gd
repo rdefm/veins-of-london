@@ -2083,6 +2083,7 @@ static func rewind(source: String = "") -> Dictionary:
 	var snapped_observations: Dictionary = snap["event"].get("observations", {}) if snap.get("event") is Dictionary else {}
 	var block_start: Variant = GameState.state.get("blockStart")
 	GameState.state = snap
+	TickMemo.clear()
 	GameState.state["blockStart"] = block_start
 	Preferences.carry_forward(live_meta)
 	# snap's own event.snapshots is always [] (see advance()) -- carry the real,

@@ -73,6 +73,10 @@ static func for_sale(faction_id: String, kind: String, item_type: String) -> int
 # The holding of a raid-kit item a faction at war keeps up (factions.json
 # `warTargets`, R§1.8); 0 at peace.
 static func war_target(faction_id: String, recipe_key: String) -> int:
+	return TickMemo.get_or("FactionSim|war_target|%s|%s" % [faction_id, recipe_key], func() -> int: return _war_target(faction_id, recipe_key))
+
+
+static func _war_target(faction_id: String, recipe_key: String) -> int:
 	if FactionAI.wars_of(faction_id).is_empty():
 		return 0
 	return int(GameData.FACTIONS[faction_id].get("warTargets", {}).get(recipe_key, 0))
@@ -256,6 +260,10 @@ static func _highest_held_tier(faction_id: String, recipe_key: String) -> int:
 # Units of a boost item (goodYear, borrowedTime) the faction wants on hand:
 # owned veins × factionBoosts[item].wantPerVein.
 static func boost_want(faction_id: String, recipe_key: String) -> int:
+	return TickMemo.get_or("FactionSim|boost_want|%s|%s" % [faction_id, recipe_key], func() -> int: return _boost_want(faction_id, recipe_key))
+
+
+static func _boost_want(faction_id: String, recipe_key: String) -> int:
 	var cfg: Dictionary = GameData.VEIN_GROWTH["factionBoosts"].get(recipe_key, {})
 	if cfg.is_empty():
 		return 0
@@ -271,6 +279,10 @@ static func boost_want(faction_id: String, recipe_key: String) -> int:
 # capped at wantCap. Counts owned (not unfed) veins so it holds steady as
 # veins are fed.
 static func root_feed_want(faction_id: String) -> int:
+	return TickMemo.get_or("FactionSim|root_feed_want|%s" % faction_id, func() -> int: return _root_feed_want(faction_id))
+
+
+static func _root_feed_want(faction_id: String) -> int:
 	var owned := 0
 	for site in GameState.state["world"]["sites"]:
 		var vein: Variant = site["factionVein"]
@@ -358,6 +370,10 @@ static func raid_harvest(raider_id: String, vein: Dictionary) -> int:
 # success (faction_craft_chance at craftSkill) files one item at tier
 # craftSkill and credits the faction's crafting share by ingredient weight.
 static func craft_target(faction_id: String, recipe_key: String) -> int:
+	return TickMemo.get_or("FactionSim|craft_target|%s|%s" % [faction_id, recipe_key], func() -> int: return _craft_target(faction_id, recipe_key))
+
+
+static func _craft_target(faction_id: String, recipe_key: String) -> int:
 	var data: Dictionary = GameData.FACTIONS[faction_id]
 	var split: Dictionary = data.get("craftTargets", {}).get(recipe_key, {})
 	var target: int = int(data.get("consumes", {}).get(recipe_key, 0)) + int(split.get("kitUse", 0)) + int(split.get("sellQuota", 0))
@@ -365,7 +381,11 @@ static func craft_target(faction_id: String, recipe_key: String) -> int:
 		target += root_feed_want(faction_id)
 	else:
 		target += boost_want(faction_id, recipe_key)
-	return maxi(target, war_target(faction_id, recipe_key)) + FactionAI.war_prep_stock(faction_id, recipe_key)
+	return maxi(target, war_target(faction_id, recipe_key)) + _war_prep_stock(faction_id, recipe_key)
+
+
+static func _war_prep_stock(faction_id: String, recipe_key: String) -> int:
+	return TickMemo.get_or("FactionSim|war_prep|%s|%s" % [faction_id, recipe_key], func() -> int: return FactionAI.war_prep_stock(faction_id, recipe_key))
 
 
 static func craft() -> void:
@@ -694,16 +714,20 @@ static func trade() -> void:
 	refresh_reserve_boosts()
 	var order := trade_order()
 	FactionAI.begin_withhold_cache()
+	TickMemo.open("FactionSim.trade")
+	var goods_by_faction := {}
 	for faction_id in order:
 		var goods := traded_goods(faction_id)
+		goods_by_faction[faction_id] = goods
 		for good in goods:
 			_sell_surplus(faction_id, good["kind"], good["type"])
 	for faction_id in order:
-		var goods := traded_goods(faction_id)
+		var goods: Array = goods_by_faction[faction_id]
 		for good in goods:
 			_buy_shortfall(faction_id, good["kind"], good["type"])
 		if GameData.FACTIONS[faction_id]["trading"].has("arbBuyMult"):
 			_arbitrage(faction_id)
+	TickMemo.close("FactionSim.trade")
 	FactionAI.end_withhold_cache()
 
 
@@ -720,17 +744,32 @@ static func trade_order() -> Array:
 # craftSkill × (today's gap to target + the target's turnover over
 # reserveDays at a week per target).
 static func ore_reserve(faction_id: String, ore_type: String) -> int:
-	var data: Dictionary = GameData.FACTIONS[faction_id]
-	var reserve_days: float = float(data["trading"]["reserveDays"])
 	var reserve := 0
-	for recipe_key in data.get("crafts", []):
-		var qty: int = int(Crafting.calc_cost_shared(recipe_key, int(data["craftSkill"])).get(ore_type, 0))
+	for terms in _craft_terms(faction_id):
+		var qty: int = int(terms["cost"].get(ore_type, 0))
 		if qty <= 0:
 			continue
-		var target := craft_target(faction_id, recipe_key)
-		var gap: int = maxi(0, target - item_held(faction_id, recipe_key))
-		reserve += qty * (gap + ceili(target * reserve_days / 7.0))
+		var gap: int = maxi(0, int(terms["target"]) - item_held(faction_id, terms["recipe"]))
+		reserve += qty * (gap + int(terms["turnover"]))
 	return reserve
+
+
+# Per crafted item: { recipe, cost, target, turnover } -- the parts of
+# ore_reserve that don't depend on holdings.
+static func _craft_terms(faction_id: String) -> Array:
+	return TickMemo.get_or("FactionSim|craft_terms|" + faction_id, func() -> Array:
+		var data: Dictionary = GameData.FACTIONS[faction_id]
+		var reserve_days: float = float(data["trading"]["reserveDays"])
+		var terms := []
+		for recipe_key in data.get("crafts", []):
+			var target := craft_target(faction_id, recipe_key)
+			terms.append({
+				"recipe": recipe_key,
+				"cost": Crafting.calc_cost_shared(recipe_key, int(data["craftSkill"])),
+				"target": target,
+				"turnover": ceili(target * reserve_days / 7.0),
+			})
+		return terms)
 
 
 # Items kept back: a week's `consumes` plus expected kit use -- craftTargets
@@ -739,7 +778,7 @@ static func ore_reserve(faction_id: String, ore_type: String) -> int:
 # at least war_target.
 static func item_reserve(faction_id: String, recipe_key: String) -> int:
 	var keep := maxi(_peace_reserve(faction_id, recipe_key), war_target(faction_id, recipe_key))
-	return keep + FactionAI.war_prep_stock(faction_id, recipe_key)
+	return keep + _war_prep_stock(faction_id, recipe_key)
 
 
 static func _peace_reserve(faction_id: String, recipe_key: String) -> int:

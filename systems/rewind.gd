@@ -97,6 +97,7 @@ static func rewind_to_block_start(source: String = "") -> Dictionary:
 	for key in NAV_KEPT_KEYS:
 		restored[key] = live[key]
 	GameState.state = restored
+	TickMemo.clear()
 	PhoneNav.clamp_reveal_point()
 	Preferences.carry_forward(live["meta"])
 	pay(payment)
