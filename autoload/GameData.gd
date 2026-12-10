@@ -409,7 +409,9 @@ var _errors: Array[String] = []
 
 func _ready() -> void:
 	load_all()
-	validate()
+	# Release builds trust the shipped data; validate() is read-only.
+	if OS.is_debug_build():
+		validate()
 
 
 # Declarative load table: one entry per data/*.json table, each field
