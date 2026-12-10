@@ -102,6 +102,7 @@ var _tag_scroll: ScrollContainer
 var _backdrop: Control
 var _sigs: Dictionary = {}
 var _time := 0.0
+var _bobbing := false  ## true while holders may be off rest; lets _process idle when hidden/reduced
 
 
 func _ready() -> void:
@@ -124,8 +125,11 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	var hover: bool = _motion() == Motion.FULL and is_visible_in_tree()
+	if not hover and not _bobbing:
+		return
+	_bobbing = hover
 	_time += delta
-	var hover: bool = _motion() == Motion.FULL
 	for p in range(_seated.size()):
 		_bob(_seated[p], hover and section == "lenses", 1.3 * p)
 	_bob(_movement_holder, hover and section == "movement", 0.0)

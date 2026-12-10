@@ -126,6 +126,16 @@ func run() -> void:
 		screen.free()
 	)
 
+	run_case("dial_menu_process_idles_when_not_in_tree", func():
+		GameState.reset()
+		GameState.state["player"]["dial"] = _fresh_dial()
+		var menu := DialMenu.new()
+		menu._ready()
+		menu._process(1.0)
+		assert_eq(menu._time, 0.0, "not in tree (hidden): no animation clock advance")
+		menu.free()
+	)
+
 	run_case("dial_menu_section_zoom_snaps_to_spec_rect_dims_others_and_back_reverses", func():
 		GameState.reset()
 		GameState.state["player"]["dial"] = _fresh_dial()
