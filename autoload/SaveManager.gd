@@ -192,18 +192,29 @@ func _read_save_file(path: String) -> Dictionary:
 	return parsed
 
 
+func _is_binary_file(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return false
+	var head := file.get_buffer(BINARY_MAGIC.size())
+	file.close()
+	return head == BINARY_MAGIC
+
+
 func _load_json_into_state(path: String) -> Dictionary:
 	var bak_path := path + ".bak"
 	if not FileAccess.file_exists(path) and not FileAccess.file_exists(bak_path):
 		return { "ok": false, "reason": "No save at %s." % path }
 	var parsed := _read_save_file(path)
 	var used_backup := false
+	var from_binary := _is_binary_file(path)
 	if parsed.is_empty():
 		parsed = _read_save_file(bak_path)
 		if parsed.is_empty():
 			return { "ok": false, "reason": "Corrupt save data." }
 		used_backup = true
-	var result := _load_save_dict(parsed)
+		from_binary = _is_binary_file(bak_path)
+	var result := _load_save_dict(parsed, from_binary)
 	if result["ok"] and used_backup:
 		var notice := "Your save was damaged; loaded the previous backup instead."
 		Notify.push(notice, Notify.CATEGORY_WARNING)
@@ -212,14 +223,17 @@ func _load_json_into_state(path: String) -> Dictionary:
 	return result
 
 
-func _load_save_dict(raw: Dictionary) -> Dictionary:
+# from_binary: var_to_bytes keeps int/float exact, so only JSON-sourced dicts
+# (legacy files, VEIN1: strings) need the float→int repair pass.
+func _load_save_dict(raw: Dictionary, from_binary: bool = false) -> Dictionary:
 	var version_check := _check_save_version(raw)
 	if not version_check["ok"]:
 		return version_check
 
 	var filled := backfill_defaults(raw)
 	filled["blockStart"] = null
-	_restore_int_types(filled)
+	if not from_binary:
+		_restore_int_types(filled)
 	_migrate_versions(filled)
 	_migrate_vein_station_veins(filled)
 	_strip_unowned_cultivator_veins(filled)

@@ -19,6 +19,36 @@ func _assert_quote_lines_are_ints(quote: Dictionary, label: String) -> void:
 
 func run() -> void:
 	calendar_start_weekday = 0  # fixtures count days from a Monday day 1
+	run_case("binary_load_skips_int_repair_and_keeps_types_mid_event_with_snapshots", func():
+		GameState.reset()
+		var snap: Dictionary = GameState.deep_copy(GameState.state)
+		snap["event"] = null
+		snap["blockStart"] = null
+		GameState.state["event"] = { "id": "x", "cardIndex": 2, "path": [1, 2, 3], "snapshots": [snap] }
+		GameState.state["player"]["cash"] = 1234
+		var before := var_to_str(GameState.state)
+		assert_true(SaveManager.save_to_slot(TEST_SLOT)["ok"])
+		GameState.reset()
+		assert_true(SaveManager.load_from_slot(TEST_SLOT)["ok"])
+		assert_eq(var_to_str(GameState.state), before, "state and types identical after binary load")
+		SaveManager.delete_slot(TEST_SLOT)
+	)
+
+	run_case("legacy_json_slot_file_still_gets_ints_restored", func():
+		GameState.reset()
+		GameState.state["player"]["cash"] = 777
+		GameState.state["event"] = { "id": "x", "cardIndex": 1, "path": [1], "snapshots": [] }
+		DirAccess.make_dir_recursive_absolute(SaveManager.saves_dir)
+		var f := FileAccess.open(SaveManager.slot_path(TEST_SLOT), FileAccess.WRITE)
+		f.store_string(JSON.stringify(SaveManager._saveable_state()))
+		f.close()
+		GameState.reset()
+		assert_true(SaveManager.load_from_slot(TEST_SLOT)["ok"])
+		assert_eq(typeof(GameState.state["player"]["cash"]), TYPE_INT, "cash int")
+		assert_eq(typeof(GameState.state["event"]["cardIndex"]), TYPE_INT, "cardIndex int")
+		SaveManager.delete_slot(TEST_SLOT)
+	)
+
 	run_case("board_meetings_backfill_an_empty_last_prose", func():
 		GameState.reset()
 		var old_save: Dictionary = GameState.deep_copy(GameState.state)
