@@ -640,3 +640,23 @@ func run() -> void:
 
 		screen.free()
 	)
+
+
+	run_case("dial_list_row_gesture_classifies_tap_scroll_and_drag", func():
+		assert_eq(DialMenu.classify_row_gesture(Vector2(1, 2)), "tap", "tiny travel is a tap")
+		assert_eq(DialMenu.classify_row_gesture(Vector2(0, 40)), "scroll", "vertical swipe down scrolls")
+		assert_eq(DialMenu.classify_row_gesture(Vector2(0, -40)), "scroll", "vertical swipe up scrolls")
+		assert_eq(DialMenu.classify_row_gesture(Vector2(-30, 5)), "drag", "pull toward the dial drags")
+		assert_eq(DialMenu.classify_row_gesture(Vector2(30, 5)), "scroll", "pull away from the dial does not drag")
+		assert_eq(DialMenu.classify_row_gesture(Vector2(-20, 30)), "scroll", "diagonal-vertical scrolls")
+		var press := { "moved": Vector2.ZERO, "down": false }
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_LEFT
+		down.pressed = true
+		DialMenu._track_row_gesture(press, down)
+		var move := InputEventMouseMotion.new()
+		move.relative = Vector2(0, 12)
+		DialMenu._track_row_gesture(press, move)
+		DialMenu._track_row_gesture(press, move)
+		assert_eq(DialMenu.classify_row_gesture(press["moved"]), "scroll", "tracked travel accumulates")
+	)

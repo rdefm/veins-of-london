@@ -787,9 +787,43 @@ func _rebuild_list() -> void:
 		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		item.custom_minimum_size = Vector2(LIST_WIDTH, 44.0)
 		item.add_theme_color_override("font_color", row["color"])
-		item.pressed.connect(row["tag"])
-		item.set_drag_forwarding(func(_at: Vector2) -> Variant: return (row["drag"] as Callable).call(), Callable(), Callable())
+		# PASS lets the list's scroller see the swipe; the row only acts on a tap or a sideways pull.
+		item.mouse_filter = Control.MOUSE_FILTER_PASS
+		var press := { "moved": Vector2.ZERO, "down": false }
+		item.gui_input.connect(func(event: InputEvent) -> void: _track_row_gesture(press, event))
+		item.pressed.connect(func() -> void:
+			if classify_row_gesture(press["moved"]) == "tap":
+				(row["tag"] as Callable).call())
+		var pick_up := func(_at: Vector2) -> Variant:
+			if classify_row_gesture(press["moved"]) != "drag":
+				return null
+			return (row["drag"] as Callable).call()
+		item.set_drag_forwarding(pick_up, Callable(), Callable())
 		_list_box.add_child(item)
+
+
+const ROW_SLOP := 8.0  # px of finger travel before a press stops being a tap
+const ROW_DRAG_PULL := 8.0  # px sideways toward the dial before a pull picks the row up
+
+
+## Press-to-now finger travel -> "tap" | "scroll" | "drag". The dial sits left of the list,
+## so only a mostly-horizontal pull to the left (dx < 0) is a drag; any other travel scrolls.
+static func classify_row_gesture(moved: Vector2) -> String:
+	if moved.length() < ROW_SLOP:
+		return "tap"
+	if -moved.x >= ROW_DRAG_PULL and absf(moved.x) > absf(moved.y):
+		return "drag"
+	return "scroll"
+
+
+## Accumulates finger travel since press into press["moved"].
+static func _track_row_gesture(press: Dictionary, event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		press["down"] = event.pressed
+		if event.pressed:
+			press["moved"] = Vector2.ZERO
+	elif event is InputEventMouseMotion and press["down"]:
+		press["moved"] = (press["moved"] as Vector2) + event.relative
 
 
 func _item_prefix() -> String:
