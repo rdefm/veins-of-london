@@ -183,7 +183,11 @@ static func pill(text: String, kind: String) -> PanelContainer:
 	panel.add_theme_stylebox_override("panel", style)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
-	panel.add_child(label(text, 11, text_colour))
+	var l := label(text, 11, text_colour)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.custom_minimum_size.x = minf(l.custom_minimum_size.x, PILL_MAX_TEXT_WIDTH)
+	panel.add_child(l)
 	return panel
 
 
@@ -228,6 +232,8 @@ static func style_panel(panel: PanelContainer, radius: int = 14, shadow_alpha: f
 
 
 const ROW_HEIGHT := 40.0
+# Status pills ellipsize their text past this width so they stay inside a card.
+const PILL_MAX_TEXT_WIDTH := 96.0
 
 static func _row_style(fill: Color) -> StyleBoxFlat:
 	var style := skin(fill, 10, false)
@@ -244,6 +250,8 @@ static func option_row(text: String, callback: Callable, selected: bool = false)
 	var b := UI.button(text, callback)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.custom_minimum_size.y = ROW_HEIGHT
 	b.disabled = selected
 	b.add_theme_stylebox_override("normal", _row_style(Color.TRANSPARENT))

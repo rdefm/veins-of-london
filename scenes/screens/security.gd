@@ -63,7 +63,10 @@ func _build() -> void:
 	margin.add_child(content)
 
 	content.add_child(_build_header())
-	content.add_child(UI.muted_label(summary_strip_text()))
+	var summary := UI.muted_label(summary_strip_text())
+	summary.custom_minimum_size.x = 0
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(summary)
 	if not Muscle.can_manage():
 		content.add_child(UI.muted_label("The Security Office is gone. Guards stay employed, but you can't manage them."))
 	content.add_child(_build_tabs())
