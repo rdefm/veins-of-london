@@ -1347,7 +1347,31 @@ func show_seated_complication_tag(slot: int) -> void:
 	if slot < 0 or slot >= loaded.size():
 		return
 	var entry: Dictionary = loaded[slot]
-	_open_tag(_complication_title(entry), _complication_body(entry["recipeKey"]), [MapCardStyle.text_button("Unload", func(): unload_complication(slot))], func() -> bool: return slot < (_dial() as Dictionary)["loadedComplications"].size())
+	var body := _complication_body(entry["recipeKey"])
+	var none_held := held_complications().is_empty()
+	if none_held:
+		var reason := _tag_text(UI.muted_label("Swap: nothing held to swap in."))
+		reason.name = "SwapDisabledReason"
+		body.append(reason)
+	var swap_btn := MapCardStyle.text_button("Swap", func(): show_swap_complication_picker(slot), none_held)
+	swap_btn.name = "SwapButton"
+	_open_tag(_complication_title(entry), body, [swap_btn, MapCardStyle.text_button("Unload", func(): unload_complication(slot))], func() -> bool: return slot < (_dial() as Dictionary)["loadedComplications"].size())
+
+
+## Picker over the held complications; choosing one swaps it into `slot`.
+func show_swap_complication_picker(slot: int) -> void:
+	var loaded: Array = (_dial() as Dictionary)["loadedComplications"]
+	var held := held_complications()
+	if slot < 0 or slot >= loaded.size() or held.is_empty():
+		return
+	var body: Array = []
+	for i in range(held.size()):
+		var h: Dictionary = held[i]
+		var text := "%s%s T%d ×%d" % [GameData.RECIPES[h["recipeKey"]]["name"], " multi" if h["multi"] else "", h["tier"], h["qty"]]
+		var b := MapCardStyle.text_button(text, func(): swap_complication(slot, i))
+		b.name = "SwapPick_%d" % i
+		body.append(b)
+	_open_tag("Swap %s" % _complication_title(loaded[slot]), body, [], func() -> bool: return slot < (_dial() as Dictionary)["loadedComplications"].size())
 
 
 static func _lens_title(lens: Dictionary) -> String:
@@ -1589,6 +1613,14 @@ func fit_complication(held_index: int) -> Dictionary:
 		return { "ok": false, "reason": "Nothing to load." }
 	var h: Dictionary = held[held_index]
 	return _apply(Dial.load_complication(h["recipeKey"], h["tier"], owner_id, h["multi"]))
+
+
+func swap_complication(slot: int, held_index: int) -> Dictionary:
+	var held := held_complications()
+	if held_index < 0 or held_index >= held.size():
+		return { "ok": false, "reason": "Nothing to load." }
+	var h: Dictionary = held[held_index]
+	return _apply(Dial.swap_complication(slot, h["recipeKey"], h["tier"], owner_id, h["multi"]))
 
 
 func unload_complication(slot: int) -> Dictionary:

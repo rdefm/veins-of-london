@@ -451,6 +451,45 @@ func run() -> void:
 		menu.free()
 	)
 
+	run_case("dial_menu_complication_tag_swap_button_and_picker", func():
+		GameState.reset()
+		var dial := _fresh_dial()
+		dial["level"] = 3
+		dial["capacityMax"] = 2
+		GameState.state["player"]["dial"] = dial
+		var keys: Array = GameData.RECIPES.keys()
+		var key_a: String = keys[0]
+		var key_b: String = keys[1]
+		Crafting.inventory_add(Crafting.inventory_key(key_a, false), 1, 1)
+		var menu := DialMenu.new()
+		menu._ready()
+		menu.open_section("complications")
+		assert_true(menu.fit_complication(0)["ok"], "load a")
+		var detent: int = dial["loadedComplications"][0]["detent"]
+
+		menu.show_seated_complication_tag(0)
+		var swap_btn := menu.find_child("SwapButton", true, false) as Button
+		assert_true(swap_btn != null and swap_btn.disabled, "nothing held: Swap disabled")
+		assert_true(menu.find_child("SwapDisabledReason", true, false) != null, "with a reason")
+
+		Crafting.inventory_add(Crafting.inventory_key(key_b, false), 2, 1)
+		menu.show_seated_complication_tag(0)
+		swap_btn = menu.find_child("SwapButton", true, false) as Button
+		assert_true(swap_btn != null and not swap_btn.disabled, "held: Swap enabled")
+		menu.show_swap_complication_picker(0)
+		assert_true(menu.find_child("SwapPick_0", true, false) != null, "picker lists the held unit")
+
+		assert_true(menu.swap_complication(0, 0)["ok"], "swap")
+		var entry: Dictionary = dial["loadedComplications"][0]
+		assert_eq(entry["recipeKey"], key_b, "b in slot")
+		assert_eq(entry["tier"], 2, "tier kept")
+		assert_eq(entry["detent"], detent, "detent kept")
+		assert_eq(GameState.state["player"]["inventory"][Crafting.inventory_key(key_a, false)].get("1", 0), 1, "old unit back in its bucket")
+		assert_true(menu.find_child("InfoTag", true, false) == null, "tag closes")
+		assert_true(not menu.swap_complication(0, 5)["ok"], "bad held index refused")
+		menu.free()
+	)
+
 	run_case("dial_menu_section_craft_opens_modal_tab_or_lab_bench_and_back_returns", func():
 		GameState.reset()
 		GameState.state["currentScreen"] = "hq_dial"
