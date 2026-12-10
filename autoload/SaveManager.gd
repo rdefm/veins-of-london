@@ -5,7 +5,7 @@ extends Node
 # completion, and every successful cash purchase.
 
 # Any change to the saved state's shape bumps SAVE_VERSION, and the migration
-# for it is gated on that version in _migrate_versions(). A migration goes
+# for it is gated on that version in _migrate_versions(). A migration is dropped
 # once MIN_SUPPORTED_VERSION passes its version. Migrations for changes with
 # no bump live in _run_always_migrations() with a reason each.
 const SAVE_VERSION := 18
@@ -255,11 +255,11 @@ func _load_save_dict(raw: Dictionary, from_binary: bool = false) -> Dictionary:
 
 # Migrations that run on every load: each changed the saved shape without a
 # SAVE_VERSION bump, so they cannot be gated. Each is idempotent. An entry
-# goes once a bump lands after its change and MIN_SUPPORTED_VERSION passes it.
+# is dropped once a bump lands after its change and MIN_SUPPORTED_VERSION passes it.
 func _run_always_migrations(save: Dictionary) -> void:
-	# Landed after the v16 bump (muscle-11), no bump.
+	# Shape change shipped after the last v16 bump: muscle counts by level.
 	_migrate_faction_muscle(save)
-	# Landed after the v18 bump (dial-event-polish 04), no bump.
+	# Shape change shipped after the last v18 bump: observation reads carry a natural roll (v18 saves written earlier lack it, so it cannot gate on v17).
 	_migrate_observation_rolls(save)
 
 

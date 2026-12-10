@@ -6,9 +6,16 @@
 
 **Relevant files:** `autoload/SaveManager.gd` (`_load_save_dict`, `_migrate_versions`, `_migrate_*`, `_remap_*`, `_check_save_version`), `tests/test_savemanager.gd`. Source: `.scratch/arch-review-dec2026/architecture-review-dec2026.md` §2.6
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] Each migration listed with its pinned version: deleted, gated, or always-run with a reason
-- [ ] All goldens from 14 unchanged
-- [ ] Test: current-version save runs zero gated migrations
-- [ ] Tests pass
+- [x] Each migration listed with its pinned version: deleted, gated, or always-run with a reason
+- [x] All goldens from 14 unchanged
+- [x] Test: current-version save runs zero gated migrations
+- [x] Tests pass
+
+## Audit (pins from git history; v16 cut 2026-11-10, v17 11-20, v18 11-21)
+
+- Deleted (added before v16, 2026-08-17..11-09): weekly_cadence, drop_delegation, owen_texts, player_model, key_member_standing, soho_unlock, drop_put_to_work_message, nadia_supply_order, vein_station_veins, remap_retired_screen_id/messages_list/lab_screen/notes_app, bare-number inventory branch, faction_holdings (holdings, oreStock, stockpile, kitBurns, shortfall, consumeAccrued, kit).
+- Gated: `_drop_dials` (v16).
+- Always-run: `_migrate_faction_muscle` (muscle-11, 11-11, after the v16 bump, no bump); `_migrate_observation_rolls` (12-05, after v18, no bump).
+- Untouched, not named `_migrate_*`/`_remap_*`: `_strip_unowned_cultivator_veins`, `_backfill_vein_station_auto_feed`, `_fix_up_room_free_roles`.
