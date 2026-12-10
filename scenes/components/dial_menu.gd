@@ -12,9 +12,7 @@ extends Control
 const SCREEN := Vector2(390.0, 844.0)
 const LIST_X := 256.0
 const LIST_WIDTH := 126.0
-const TAG_WIDTH := 240.0
 const TAG_GUTTER := 16.0
-const TAG_GAP := 8.0
 const TAG_TITLE_SIZE := 15
 const TAG_BODY_SIZE := 13
 const CHARGE_LABEL_POS := Vector2(16.0, 680.0)
@@ -99,7 +97,8 @@ var _needle_tween: Tween
 var _pulse_tween: Tween
 var _tween: Tween
 var _tag_check := Callable()
-var _tag_anchor: Control
+var _tag_backdrop: Control
+var _tag_scroll: ScrollContainer
 var _backdrop: Control
 var _sigs: Dictionary = {}
 var _time := 0.0
@@ -1296,11 +1295,13 @@ func _refresh_rings() -> void:
 
 func _close_tag() -> void:
 	_tag_check = Callable()
-	_tag_anchor = null
-	if _tag != null:
-		remove_child(_tag)
-		_tag.queue_free()
-		_tag = null
+	_tag_scroll = null
+	for n in [_tag, _tag_backdrop]:
+		if n != null:
+			remove_child(n)
+			n.queue_free()
+	_tag = null
+	_tag_backdrop = null
 
 
 func show_held_tag(inv_index: int) -> void:
@@ -1308,7 +1309,6 @@ func show_held_tag(inv_index: int) -> void:
 	if inv_index < 0 or inv_index >= inventory.size():
 		return
 	var lens: Dictionary = inventory[inv_index]
-	_tag_anchor = _list_item(inv_index)
 	_open_tag(_lens_title(lens), _lens_body(lens["ore"], owner_id), [MapCardStyle.text_button("Fit", func(): fit_lens(inv_index))], func() -> bool: return inv_index < GameState.state["player"]["lensInventory"].size())
 
 
@@ -1317,7 +1317,6 @@ func show_seated_tag(slot: int) -> void:
 	if slot < 0 or slot >= loaded.size():
 		return
 	var lens: Dictionary = loaded[slot]
-	_tag_anchor = _ports[slot] if slot < _ports.size() else null
 	_open_tag(_lens_title(lens), _lens_body(lens["ore"], owner_id), [MapCardStyle.text_button("Unload", func(): unload_lens(slot))], func() -> bool: return slot < (_dial() as Dictionary).get("lenses", []).size())
 
 
@@ -1325,7 +1324,6 @@ func show_held_movement_tag(inv_index: int) -> void:
 	var inventory: Array = GameState.state["player"]["movementInventory"]
 	if inv_index < 0 or inv_index >= inventory.size():
 		return
-	_tag_anchor = _list_item(inv_index)
 	_open_tag(_movement_title(inventory[inv_index]), _movement_body(inventory[inv_index]), [MapCardStyle.text_button("Fit", func(): fit_movement(inv_index))], func() -> bool: return inv_index < GameState.state["player"]["movementInventory"].size())
 
 
@@ -1333,7 +1331,6 @@ func show_seated_movement_tag() -> void:
 	var movement: Variant = (_dial() as Dictionary)["movement"]
 	if movement == null:
 		return
-	_tag_anchor = _seat
 	_open_tag(_movement_title(movement), _movement_body(movement), [MapCardStyle.text_button("Unload", func(): unload_movement())], func() -> bool: return (_dial() as Dictionary)["movement"] != null)
 
 
@@ -1342,7 +1339,6 @@ func show_held_complication_tag(held_index: int) -> void:
 	if held_index < 0 or held_index >= held.size():
 		return
 	var h: Dictionary = held[held_index]
-	_tag_anchor = _list_item(held_index)
 	_open_tag(_complication_title(h), _complication_body(h["recipeKey"]), [MapCardStyle.text_button("Fit", func(): fit_complication(held_index))], func() -> bool: return held_index < held_complications().size())
 
 
@@ -1351,7 +1347,6 @@ func show_seated_complication_tag(slot: int) -> void:
 	if slot < 0 or slot >= loaded.size():
 		return
 	var entry: Dictionary = loaded[slot]
-	_tag_anchor = _chambers[slot] if slot < _chambers.size() else null
 	_open_tag(_complication_title(entry), _complication_body(entry["recipeKey"]), [MapCardStyle.text_button("Unload", func(): unload_complication(slot))], func() -> bool: return slot < (_dial() as Dictionary)["loadedComplications"].size())
 
 
@@ -1399,22 +1394,22 @@ static func _tag_text(l: Label, font_size: int = TAG_BODY_SIZE) -> Label:
 	return l
 
 
-## Tag width: TAG_WIDTH, capped to the screen minus a gutter each side.
+## Modal width: full screen minus a gutter each side.
 static func tag_width(screen: Vector2) -> float:
-	return minf(TAG_WIDTH, screen.x - 2.0 * TAG_GUTTER)
+	return screen.x - 2.0 * TAG_GUTTER
 
 
-## Top-left for a tag of `tag_size` beside `anchor` on `screen`: centred under the anchor,
-## flipped above when it would run off the bottom, then clamped inside the gutter on every edge.
-static func tag_position(anchor: Rect2, tag_size: Vector2, screen: Vector2) -> Vector2:
-	var x := anchor.get_center().x - tag_size.x / 2.0
-	var y := anchor.end.y + TAG_GAP
-	if y + tag_size.y > screen.y - TAG_GUTTER:
-		var above := anchor.position.y - TAG_GAP - tag_size.y
-		y = above if above >= TAG_GUTTER else screen.y - TAG_GUTTER - tag_size.y
-	x = clampf(x, TAG_GUTTER, maxf(TAG_GUTTER, screen.x - TAG_GUTTER - tag_size.x))
-	y = clampf(y, TAG_GUTTER, maxf(TAG_GUTTER, screen.y - TAG_GUTTER - tag_size.y))
-	return Vector2(x, y)
+## Vertical room for the modal: between the top bar and the bottom nav, inside a gutter.
+static func tag_band() -> Vector2:
+	return Vector2(UI.top_bar_clearance() + TAG_GUTTER, SCREEN.y - UI.nav_bar_clearance() - TAG_GUTTER)
+
+
+## Modal rect for `content_height` on `screen`: full width, sized to content, vertically centred
+## and clamped inside the band [band.x, band.y].
+static func tag_rect(content_height: float, screen: Vector2, band: Vector2) -> Rect2:
+	var h := minf(content_height, band.y - band.x)
+	var y := clampf((band.x + band.y - h) / 2.0, band.x, maxf(band.x, band.y - h))
+	return Rect2(TAG_GUTTER, y, tag_width(screen), h)
 
 
 func _list_item(index: int) -> Control:
@@ -1425,35 +1420,33 @@ func _screen_size() -> Vector2:
 	return size if size.x > 0.0 and size.y > 0.0 else SCREEN
 
 
-## `control`'s rect in this menu's local space (walks parent transforms, so it works off-tree).
-func _rect_in_menu(control: Control) -> Rect2:
-	var xf := Transform2D.IDENTITY
-	var node: Node = control
-	while node != null and node != self:
-		if node is CanvasItem:
-			xf = (node as CanvasItem).get_transform() * xf
-		node = node.get_parent()
-	if node != self:
-		return Rect2(_screen_size() / 2.0, Vector2.ZERO)
-	return xf * Rect2(Vector2.ZERO, control.size)
-
-
+## Sizes the body scroll to its content (capped to the band) and centres the modal.
 func _place_tag() -> void:
-	if _tag == null:
+	if _tag == null or _tag_scroll == null:
 		return
 	var screen := _screen_size()
-	var anchor := _rect_in_menu(_tag_anchor) if is_instance_valid(_tag_anchor) else Rect2(Vector2(screen.x / 2.0, screen.y * 0.66), Vector2.ZERO)
-	var tag_size := Vector2(tag_width(screen), maxf(_tag.size.y, _tag.get_combined_minimum_size().y))
-	_tag.size = Vector2(tag_size.x, _tag.size.y)
-	_tag.position = tag_position(anchor, tag_size, screen)
-	_tag.pivot_offset = Vector2(tag_size.x / 2.0, 0.0)
+	var band := tag_band()
+	var body_h := (_tag_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	var chrome_h := _tag.get_combined_minimum_size().y - _tag_scroll.custom_minimum_size.y
+	var scroll_h := clampf(band.y - band.x - chrome_h, 0.0, body_h)
+	if not is_equal_approx(_tag_scroll.custom_minimum_size.y, scroll_h):
+		_tag_scroll.custom_minimum_size.y = scroll_h
+	var rect := tag_rect(chrome_h + scroll_h, screen, band)
+	_tag.size = rect.size
+	_tag.position = rect.position
+	_tag.pivot_offset = rect.size / 2.0
 
 
 func _open_tag(title: String, body: Array, buttons: Array, check: Callable) -> void:
-	var anchor := _tag_anchor
 	_close_tag()
 	_tag_check = check
-	_tag_anchor = anchor
+	_tag_backdrop = Control.new()
+	_tag_backdrop.name = "InfoTagBackdrop"
+	_tag_backdrop.position = Vector2.ZERO
+	_tag_backdrop.size = _screen_size()
+	_tag_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tag_backdrop.gui_input.connect(func(ev: InputEvent): if _is_tap(ev): _close_tag())
+	add_child(_tag_backdrop)
 	_tag = PanelContainer.new()
 	_tag.name = "InfoTag"
 	var width := tag_width(_screen_size())
@@ -1464,11 +1457,19 @@ func _open_tag(title: String, body: Array, buttons: Array, check: Callable) -> v
 	var heading := _tag_text(UI.heading(title), TAG_TITLE_SIZE)
 	heading.name = "InfoTagTitle"
 	box.add_child(heading)
+	var body_box := UI.vbox(4)
+	body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for line in body:
-		box.add_child(line)
+		body_box.add_child(line)
+	_tag_scroll = ScrollContainer.new()
+	_tag_scroll.name = "InfoTagScroll"
+	_tag_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tag_scroll.add_child(body_box)
+	box.add_child(_tag_scroll)
 	box.add_child(MapCardStyle.footer(buttons))
 	add_child(_tag)
 	_tag.resized.connect(_place_tag)
+	body_box.minimum_size_changed.connect(_place_tag)
 	_place_tag()
 	var mode := _motion()
 	if mode == Motion.SNAP:
