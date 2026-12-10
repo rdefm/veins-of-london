@@ -93,4 +93,27 @@ if [ -n "$emit_hits" ]; then
 	status=1
 fi
 
+# --- 5. Player cash is written only by Bank (and the debug systems) ---
+# Bank.credit / Bank.debit are the one cash seam. Flags assignment to
+# ["cash"] / .cash outside the allowed files.
+CASH_REGEX='\[("|'"'"')cash("|'"'"')\][[:space:]]*([-+*/]?=)[^=]|\.cash[[:space:]]*[-+*/]?=[^=]'
+CASH_ALLOWED='systems/bank.gd systems/debug_start.gd systems/debug_tools.gd'
+cash_hits="$(grep -rnE "$CASH_REGEX" --include='*.gd' \
+	--exclude-dir='.?*' --exclude-dir=addons --exclude-dir=android \
+	--exclude-dir=tests --exclude-dir=scripts --exclude-dir=tools . || true)"
+if [ -n "$cash_hits" ]; then
+	cash_report="$(printf '%s\n' "$cash_hits" | awk -F: -v ok="$CASH_ALLOWED" '
+		BEGIN { n = split(ok, a, " "); for (i = 1; i <= n; i++) allowed[a[i]] = 1 }
+		{
+			file = $1
+			sub(/^\.\//, "", file)
+			if (!(file in allowed)) print file ":" $2 ": direct cash write (use Bank.credit/Bank.debit)"
+		}
+	')"
+	if [ -n "$cash_report" ]; then
+		printf '%s\n' "$cash_report"
+		status=1
+	fi
+fi
+
 exit $status

@@ -188,3 +188,26 @@ func run() -> void:
 		assert_eq(Bank.next_id_after(log), 3)
 		assert_eq(Bank.next_id_after([]), 1)
 	)
+
+	run_case("seeded_30_day_run_every_cash_change_matches_bank_records", func():
+		# Per-day check (the log is capped at LOG_CAP). Known unlogged moves
+		# (logged = false: contact_texts cash gifts, sparring fees) are not
+		# reachable by plain rest days, so the match is exact here.
+		GameState.reset()
+		Rng.set_seed(1234)
+		GameState.state["player"]["cash"] = 5000
+		for day in 30:
+			var cash_before: int = GameState.state["player"]["cash"]
+			var id_before: int = GameState.state["nextBankId"]
+			TimeSystem.do_rest()
+			var cash_delta: int = int(GameState.state["player"]["cash"]) - cash_before
+			var logged := 0
+			var count := 0
+			for entry in GameState.state["bankLog"]:
+				var id := str(entry["id"])
+				if id.begins_with("bank-") and id.substr(5).to_int() >= id_before:
+					logged += int(entry["amount"])
+					count += 1
+			assert_true(count < Bank.LOG_CAP, "day %d: log cap not hit, so the check is exact" % day)
+			assert_eq(cash_delta, logged, "day %d: cash change equals sum of its bank records" % day)
+	)
