@@ -5,7 +5,20 @@ extends RefCounted
 # tokens) into a Theme as its defaults: quiet action-accent text buttons,
 # sage dropdown/field chips, paper card panels, ink labels. Main applies it
 # to theme/main_theme.tres at boot and again whenever the Map dark toggle
-# flips, so every unstyled control follows the toggle.
+# flips, so every unstyled control follows the toggle. Also defines the style
+# roles as theme type variations (docs/ui-vision.md §6-§7): label roles on a
+# 11/12/14/15 size ladder, plus CompactCardPanel and InsetPanel.
+
+const LABEL_ROLES := {
+	"CaptionLabel": [11, "dim"],
+	"SmallLabel": [12, "dim"],
+	"BodyLabel": [14, "ink"],
+	"EmphasisLabel": [15, "ink"],
+	"HeadingLabel": [20, "ink"],
+	"MutedLabel": [16, "muted"],
+	"CaptionInkLabel": [11, "ink"],
+	"CaptionGoldLabel": [11, "gold"],
+}
 
 const _BUTTON_STATES := ["normal", "hover", "pressed", "disabled"]
 const _CHECK_STATES := ["normal", "hover", "pressed", "hover_pressed", "disabled"]
@@ -21,6 +34,8 @@ static func apply(theme: Theme) -> void:
 	_apply_panels(theme)
 	_apply_bars(theme)
 	theme.set_color("font_color", "Label", MapCardStyle.ink())
+	_apply_label_roles(theme)
+	_apply_panel_roles(theme)
 
 
 static func _apply_button(theme: Theme) -> void:
@@ -113,3 +128,21 @@ static func _apply_bars(theme: Theme) -> void:
 	theme.set_stylebox("slider", "HSlider", track)
 	theme.set_stylebox("grabber_area", "HSlider", MapCardStyle.skin(MapCardStyle.sage(), 3, false))
 	theme.set_stylebox("grabber_area_highlight", "HSlider", MapCardStyle.skin(MapCardStyle.sage(), 3, false))
+
+
+static func _apply_label_roles(theme: Theme) -> void:
+	for role in LABEL_ROLES:
+		var spec: Array = LABEL_ROLES[role]
+		theme.set_type_variation(role, "Label")
+		theme.set_font_size("font_size", role, spec[0])
+		theme.set_color("font_color", role, MapPalette.colour(_TOKEN[spec[1]]))
+
+
+const _TOKEN := { "dim": "cardDim", "ink": "cardInk", "muted": "cardMuted", "gold": "cardGold" }
+
+
+static func _apply_panel_roles(theme: Theme) -> void:
+	theme.set_type_variation("CompactCardPanel", "PanelContainer")
+	theme.set_stylebox("panel", "CompactCardPanel", MapCardStyle.card_panel(12, 0.08))
+	theme.set_type_variation("InsetPanel", "PanelContainer")
+	theme.set_stylebox("panel", "InsetPanel", MapCardStyle.inset_panel())

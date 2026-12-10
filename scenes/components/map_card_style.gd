@@ -93,6 +93,37 @@ static func inset_panel() -> StyleBoxFlat:
 	return style
 
 
+# Label carrying a CardTheme.LABEL_ROLES variation (size + colour from the theme).
+static func role_label(text: String, role: String) -> Label:
+	var l := UI.label(text)
+	l.theme_type_variation = role
+	return l
+
+
+# role_label with a data colour (band, ore) over the role's size.
+static func role_label_tinted(text: String, role: String, colour: Color) -> Label:
+	var l := role_label(text, role)
+	l.add_theme_color_override("font_color", colour)
+	return l
+
+
+# Card panel + content vbox using the CompactCardPanel role (r12, shadow .08).
+static func compact_card(sep: int = 8) -> Dictionary:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.theme_type_variation = "CompactCardPanel"
+	var content := UI.vbox(sep)
+	panel.add_child(content)
+	return { "panel": panel, "content": content }
+
+
+# Text button left to the theme's Button (ActionButton role) styling.
+static func role_button(text: String, callback: Callable, disabled: bool = false) -> Button:
+	var b := UI.button(text, callback)
+	b.disabled = disabled
+	return b
+
+
 static func label(text: String, size: int, colour: Color) -> Label:
 	var l := UI.label(text)
 	l.add_theme_font_size_override("font_size", size)

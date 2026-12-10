@@ -24,6 +24,27 @@ func run() -> void:
 		meta["mapDarkMode"] = prior
 	)
 
+	run_case("role_variations_reskin_with_the_mood", func():
+		var meta: Dictionary = GameState.state["meta"]
+		var prior: Variant = meta.get("mapDarkMode", false)
+		for dark in [false, true]:
+			meta["mapDarkMode"] = dark
+			var theme := Theme.new()
+			CardTheme.apply(theme)
+			var context := "dark" if dark else "light"
+			for role in CardTheme.LABEL_ROLES:
+				assert_eq(theme.get_type_variation_base(role), "Label", "%s: %s is a Label variation" % [context, role])
+			assert_eq(theme.get_color("font_color", "CaptionLabel"), MapPalette.colour_in("cardDim", dark), "%s: caption is dim" % context)
+			assert_eq(theme.get_color("font_color", "MutedLabel"), MapPalette.colour_in("cardMuted", dark), "%s: muted uses cardMuted" % context)
+			assert_eq(theme.get_font_size("font_size", "EmphasisLabel"), 15, "%s: emphasis size" % context)
+			var compact: StyleBoxFlat = theme.get_stylebox("panel", "CompactCardPanel")
+			assert_eq(compact.bg_color, MapPalette.colour_in("cardPaper", dark), "%s: compact card is paper" % context)
+			assert_eq(compact.corner_radius_top_left, 12, "%s: compact card radius" % context)
+			var inset: StyleBoxFlat = theme.get_stylebox("panel", "InsetPanel")
+			assert_true(is_equal_approx(inset.bg_color.a, 0.45), "%s: inset is translucent sage" % context)
+		meta["mapDarkMode"] = prior
+	)
+
 	run_case("saved_theme_resource_matches_the_light_card_theme", func():
 		var meta: Dictionary = GameState.state["meta"]
 		var prior: Variant = meta.get("mapDarkMode", false)

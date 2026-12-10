@@ -8,7 +8,7 @@
 
 **Status:** ready-for-human
 
-- [ ] Security screen has no inline overrides that a role covers
-- [ ] Mood toggle still re-skins the variations
-- [ ] Syntax check clean; tests pass
+- [x] Security screen has no inline overrides that a role covers
+- [x] Mood toggle still re-skins the variations
+- [x] Syntax check clean; tests pass
 - [ ] Human on-device: Security screen in both moods, side-by-side with before

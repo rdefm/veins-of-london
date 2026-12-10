@@ -73,12 +73,12 @@ func _build() -> void:
 	margin.add_child(content)
 
 	content.add_child(_build_header())
-	var summary := UI.muted_label(summary_strip_text())
+	var summary := MapCardStyle.role_label(summary_strip_text(), "MutedLabel")
 	summary.custom_minimum_size.x = 0
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(summary)
 	if not Muscle.can_manage():
-		content.add_child(UI.muted_label("The Security Office is gone. Guards stay employed, but you can't manage them."))
+		content.add_child(MapCardStyle.role_label("The Security Office is gone. Guards stay employed, but you can't manage them.", "MutedLabel"))
 	content.add_child(_build_tabs())
 	match _tab:
 		TAB_POSTS:
@@ -91,14 +91,14 @@ func _build() -> void:
 
 func _build_header() -> HBoxContainer:
 	var row := UI.hbox(8)
-	var back := MapCardStyle.text_button("‹ HQ", func(): Nav.go_to("hq_floorplan"))
+	var back := MapCardStyle.role_button("‹ HQ", func(): Nav.go_to("hq_floorplan"))
 	back.name = "Back"
 	row.add_child(back)
-	var title := UI.heading("Security")
+	var title := MapCardStyle.role_label("Security", "HeadingLabel")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(title)
-	var hire := MapCardStyle.text_button("Hire ›", func(): Modal.open("guard_hire"), not Muscle.can_manage())
+	var hire := MapCardStyle.role_button("Hire ›", func(): Modal.open("guard_hire"), not Muscle.can_manage())
 	hire.name = "HireLink"
 	row.add_child(hire)
 	return row
@@ -118,7 +118,7 @@ func _build_tabs() -> HBoxContainer:
 		var tab: String = entry[0]
 		var col := UI.vbox(0)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var b := MapCardStyle.text_button(entry[1], func(): _set_tab(tab))
+		var b := MapCardStyle.role_button(entry[1], func(): _set_tab(tab))
 		b.name = "Tab_%s" % tab
 		col.add_child(b)
 		var rule := ColorRect.new()
@@ -187,15 +187,15 @@ func _build_guards(content: VBoxContainer) -> void:
 
 	var guards := Muscle.guards()
 	if guards.is_empty():
-		content.add_child(UI.muted_label("No guards. Hire from the board."))
+		content.add_child(MapCardStyle.role_label("No guards. Hire from the board.", "MutedLabel"))
 		return
 	content.add_child(_build_filters(guards))
-	var c := MapCardStyle.card(12)
+	var c := MapCardStyle.compact_card()
 	c["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(c["panel"])
 	for g in filtered_sorted(guards, _filter):
 		c["content"].add_child(_build_row(g))
-	content.add_child(UI.muted_label(GUARDS_FOOTER))
+	content.add_child(MapCardStyle.role_label(GUARDS_FOOTER, "MutedLabel"))
 
 
 func _build_filters(guards: Array) -> HBoxContainer:
@@ -255,7 +255,7 @@ func _build_row(g: Dictionary) -> Control:
 	var mid := UI.vbox(4)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top := UI.hbox(6)
-	top.add_child(MapCardStyle.label(Muscle.short_name(g), 15, MapCardStyle.ink()))
+	top.add_child(MapCardStyle.role_label(Muscle.short_name(g), "EmphasisLabel"))
 	top.add_child(GuardWidgets.level_badge(g))
 	mid.add_child(top)
 	mid.add_child(GuardWidgets.xp_bar(g))

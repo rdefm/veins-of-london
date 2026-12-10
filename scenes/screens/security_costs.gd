@@ -22,24 +22,24 @@ static func build(content: VBoxContainer, expanded: Dictionary, toggle: Callable
 	var chart := _build_chart()
 	if chart != null:
 		content.add_child(chart)
-	var places := MapCardStyle.card(12)
+	var places := MapCardStyle.compact_card()
 	places["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	places["panel"].name = "CostsPlaces"
 	content.add_child(places["panel"])
-	places["content"].add_child(MapCardStyle.section_label("Paid this week, by place"))
+	places["content"].add_child(MapCardStyle.role_label("Paid this week, by place", "SmallLabel"))
 	for place_id in GuardUpkeep.cost_places():
 		for node in _build_place(place_id, expanded.has(place_id), toggle):
 			places["content"].add_child(node)
 
 
 static func _build_summary() -> Control:
-	var c := MapCardStyle.card(12)
+	var c := MapCardStyle.compact_card()
 	c["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c["panel"].name = "CostsSummary"
 	var spend := GuardUpkeep.week_spend()
-	c["content"].add_child(MapCardStyle.section_label("Next Monday bill"))
+	c["content"].add_child(MapCardStyle.role_label("Next Monday bill", "SmallLabel"))
 	c["content"].add_child(UI.heading("£%d" % GuardUpkeep.next_monday_bill(), 23))
-	c["content"].add_child(UI.muted_label("This week: wages £%d · training £%d" % [int(spend["wages"]), int(spend["training"])]))
+	c["content"].add_child(MapCardStyle.role_label("This week: wages £%d · training £%d" % [int(spend["wages"]), int(spend["training"])], "MutedLabel"))
 	var shortfall: Variant = GuardUpkeep.pending_shortfall()
 	if shortfall != null:
 		var quote := GuardUpkeep.short_pay_quote(GuardUpkeep.short_pay_guards().map(func(g): return g["id"]))
@@ -59,10 +59,10 @@ static func _build_chart() -> Control:
 			lines.append({ "values": values, "colour_id": PLACE_COLOUR_IDS[i % PLACE_COLOUR_IDS.size()] })
 	if lines.is_empty():
 		return null
-	var c := MapCardStyle.card(12)
+	var c := MapCardStyle.compact_card()
 	c["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c["panel"].name = "CostsChart"
-	c["content"].add_child(MapCardStyle.section_label("Paid per day, last %d days" % int(GameData.GUARD_UPKEEP["guardCostHistoryDays"])))
+	c["content"].add_child(MapCardStyle.role_label("Paid per day, last %d days" % int(GameData.GUARD_UPKEEP["guardCostHistoryDays"]), "SmallLabel"))
 	var chart: LineChart = LineChartScript.new()
 	chart.setup(lines[0]["values"], GuardUpkeep.history_window_days(), lines[0]["colour_id"], "£")
 	c["content"].add_child(chart.with_series(lines.slice(1)))
@@ -82,11 +82,11 @@ static func _build_place(place_id: String, open: bool, toggle: Callable) -> Arra
 	nodes.append(row)
 	if open:
 		if place_id == GuardUpkeep.TRAINING_PLACE_ID:
-			nodes.append(UI.muted_label("Paid per session, at once."))
+			nodes.append(MapCardStyle.role_label("Paid per session, at once.", "MutedLabel"))
 		elif guards.is_empty():
-			nodes.append(UI.muted_label("Nobody posted."))
+			nodes.append(MapCardStyle.role_label("Nobody posted.", "MutedLabel"))
 		for g in guards:
-			var label := UI.muted_label("%s · L%d · £%d/wk" % [Muscle.short_name(g), int(g["level"]), Muscle.wage(g)])
+			var label := MapCardStyle.role_label("%s · L%d · £%d/wk" % [Muscle.short_name(g), int(g["level"]), Muscle.wage(g)], "MutedLabel")
 			label.name = "CostsGuard_%s" % g["id"]
 			nodes.append(label)
 	return nodes

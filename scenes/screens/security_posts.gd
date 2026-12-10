@@ -30,7 +30,7 @@ static func build(content: VBoxContainer, open: Dictionary, toggle: Callable, se
 		selected = ""
 	content.add_child(_reserve_tray(selected, select))
 	if selected != "":
-		content.add_child(UI.muted_label(hint_text(selected)))
+		content.add_child(MapCardStyle.role_label(hint_text(selected), "MutedLabel"))
 	content.add_child(_card(Muscle.POST_HOME, false, false, Callable(), selected, select))
 	var veins: Array = GameState.state["player"]["veins"].duplicate()
 	veins.sort_custom(Cultivating.value_order)
@@ -121,7 +121,7 @@ static func band_colour(score: int) -> Color:
 
 
 static func _card(place_id: String, top: bool, foldable: bool, toggle: Callable, selected: String = "", select: Callable = Callable()) -> Control:
-	var c := MapCardStyle.card(12)
+	var c := MapCardStyle.compact_card()
 	c["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c["panel"].name = "Post_%s" % place_id
 	var body: VBoxContainer = c["content"]
@@ -131,24 +131,24 @@ static func _card(place_id: String, top: bool, foldable: bool, toggle: Callable,
 	var head := UI.hbox(8)
 	head.add_child(_place_title(place_id, top))
 	if foldable:
-		var fold := MapCardStyle.text_button("▴", func(): toggle.call(place_id))
+		var fold := MapCardStyle.role_button("▴", func(): toggle.call(place_id))
 		fold.name = "Fold_%s" % place_id
 		head.add_child(fold)
 	body.add_child(head)
 	body.add_child(_score_line(score))
 	body.add_child(score_bar(parts, score))
-	body.add_child(MapCardStyle.label(legend_text(parts), 11, MapCardStyle.dim()))
+	body.add_child(MapCardStyle.role_label(legend_text(parts), "CaptionLabel"))
 	body.add_child(_slots(place_id, selected, select))
 
 	var guards := Muscle.guards_at(place_id)
 	if guards.is_empty():
-		body.add_child(UI.muted_label(empty_text(parts)))
+		body.add_child(MapCardStyle.role_label(empty_text(parts), "MutedLabel"))
 	else:
 		var foot := UI.hbox(8)
-		var count := UI.muted_label(footer_text(place_id))
+		var count := MapCardStyle.role_label(footer_text(place_id), "MutedLabel")
 		count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		foot.add_child(count)
-		var kit := MapCardStyle.text_button(kit_link_text(place_id), func(): Modal.open("guard_kit", { "target": kit_target(place_id) }))
+		var kit := MapCardStyle.role_button(kit_link_text(place_id), func(): Modal.open("guard_kit", { "target": kit_target(place_id) }))
 		kit.name = "Kit_%s" % place_id
 		foot.add_child(kit)
 		body.add_child(foot)
@@ -160,10 +160,10 @@ static func _place_title(place_id: String, top: bool) -> Control:
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var vein: Variant = Cultivating.find_vein(place_id)
 	if vein != null:
-		row.add_child(MapCardStyle.label("●", 14, MapPalette.ore_colour(vein["oreType"])))
-	row.add_child(MapCardStyle.section_label(GuardUpkeep.place_label_short(place_id)))
+		row.add_child(MapCardStyle.role_label_tinted("●", "BodyLabel", MapPalette.ore_colour(vein["oreType"])))
+	row.add_child(MapCardStyle.role_label(GuardUpkeep.place_label_short(place_id), "SmallLabel"))
 	if top:
-		row.add_child(MapCardStyle.label(MOST_VALUABLE, 11, MapCardStyle.gold()))
+		row.add_child(MapCardStyle.role_label(MOST_VALUABLE, "CaptionGoldLabel"))
 	return row
 
 
@@ -172,7 +172,7 @@ static func _score_line(score: int) -> Control:
 	var text := "%d · %s" % [score, Muscle.score_band(score)]
 	if Muscle.score_band(score) == "Exposed":
 		text = "%s %s" % [EXPOSED_GLYPH, text]
-	return MapCardStyle.label(text, 15, band_colour(score))
+	return MapCardStyle.role_label_tinted(text, "EmphasisLabel", band_colour(score))
 
 
 # Track of 100 points: hardware part (dim), guards part (band colour), rest empty.
@@ -224,8 +224,8 @@ static func _guard_tile(g: Dictionary) -> Control:
 	avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(avatar)
 	for node in [
-		MapCardStyle.label(Muscle.short_name(g), 11, MapCardStyle.ink()),
-		MapCardStyle.label("£%d" % Muscle.wage(g), 11, MapCardStyle.dim()),
+		MapCardStyle.role_label(Muscle.short_name(g), "CaptionInkLabel"),
+		MapCardStyle.role_label("£%d" % Muscle.wage(g), "CaptionLabel"),
 		GuardWidgets.level_badge(g),
 	]:
 		(node as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -250,7 +250,6 @@ static func _empty_tile(place_id: String, slot: int, selected: String, select: C
 	else:
 		tile.text = target_text(selected)
 		tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tile.add_theme_color_override("font_color", MapCardStyle.action())
 		tile.pressed.connect(func():
 			Muscle.post(selected, place_id)
 			select.call(""))
@@ -273,30 +272,30 @@ static func _folded_row(place_id: String, toggle: Callable) -> Control:
 	tap.pressed.connect(func(): toggle.call(place_id))
 	panel.add_child(tap)
 	var row := UI.hbox(8)
-	row.add_child(MapCardStyle.label("●", 14, MapPalette.ore_colour(vein["oreType"])))
-	var name_label := MapCardStyle.label(GuardUpkeep.place_label_short(place_id), 13, MapCardStyle.ink())
+	row.add_child(MapCardStyle.role_label_tinted("●", "BodyLabel", MapPalette.ore_colour(vein["oreType"])))
+	var name_label := MapCardStyle.role_label(GuardUpkeep.place_label_short(place_id), "BodyLabel")
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
-	row.add_child(MapCardStyle.label("0/%d" % Muscle.cap(place_id), 12, MapCardStyle.dim()))
-	row.add_child(MapCardStyle.label("%d · %s" % [score, Muscle.score_band(score)], 12, band_colour(score)))
+	row.add_child(MapCardStyle.role_label("0/%d" % Muscle.cap(place_id), "SmallLabel"))
+	row.add_child(MapCardStyle.role_label_tinted("%d · %s" % [score, Muscle.score_band(score)], "SmallLabel", band_colour(score)))
 	panel.add_child(row)
 	SecurityScreen.ignore_mouse(row)
 	return panel
 
 
 static func _reserve_tray(selected: String, select: Callable) -> Control:
-	var c := MapCardStyle.card(12)
+	var c := MapCardStyle.compact_card()
 	c["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c["panel"].name = "Post_%s" % Muscle.POST_RESERVE
 	var head := UI.hbox(8)
-	var title := MapCardStyle.section_label(TRAY_HEADER)
+	var title := MapCardStyle.role_label(TRAY_HEADER, "SmallLabel")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UI.muted_label(tray_counts_text()))
+	head.add_child(MapCardStyle.role_label(tray_counts_text(), "MutedLabel"))
 	c["content"].add_child(head)
 	var guards := Muscle.reserve()
 	if guards.is_empty():
-		c["content"].add_child(UI.muted_label(TRAY_EMPTY))
+		c["content"].add_child(MapCardStyle.role_label(TRAY_EMPTY, "MutedLabel"))
 		return c["panel"]
 	var flow := HFlowContainer.new()
 	flow.name = "ReserveChips"
@@ -334,11 +333,11 @@ static func _chip(g: Dictionary, selected: String, select: Callable) -> Control:
 	var avatar := GuardWidgets.avatar(g)
 	avatar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(avatar)
-	var nodes: Array = [MapCardStyle.label(Muscle.short_name(g), 11, MapCardStyle.ink())]
+	var nodes: Array = [MapCardStyle.role_label(Muscle.short_name(g), "CaptionInkLabel")]
 	if ready:
 		nodes.append(GuardWidgets.level_badge(g))
 	else:
-		nodes.append(MapCardStyle.label(chip_status_text(g), 11, MapCardStyle.dim()))
+		nodes.append(MapCardStyle.role_label(chip_status_text(g), "CaptionLabel"))
 	for node in nodes:
 		(node as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		(node as Label).clip_text = true
