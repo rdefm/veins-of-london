@@ -132,6 +132,54 @@ func _process(delta: float) -> void:
 	_bob(_movement_holder, hover and section == "movement", 0.0)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		if _canvas != null:
+			show_drop_targets(get_viewport().gui_get_drag_data())
+	elif what == NOTIFICATION_DRAG_END:
+		clear_drop_targets()
+
+
+## What a drag payload can land on: lip glows by module, chamber slots, and the list (unload).
+func drop_targets(data: Variant) -> Dictionary:
+	var out := { "glows": [], "chambers": [], "list": false }
+	if not (data is Dictionary) or _dial() == null:
+		return out
+	if can_drop_on_port(0, data):
+		out["glows"].append("collar")
+	if can_drop_on_seat(data):
+		out["glows"].append("grip")
+	for i in range(_chambers.size()):
+		if can_drop_on_chamber(i, data):
+			out["chambers"].append(i)
+	out["list"] = _can_drop_unload(Vector2.ZERO, data)
+	return out
+
+
+func show_drop_targets(data: Variant) -> void:
+	clear_drop_targets()
+	var t := drop_targets(data)
+	for g in t["glows"]:
+		var glow: TextureRect = _glows[g]
+		glow.modulate = (MapPalette.ore_colour(str(data.get("ore", ""))) if g == "collar" and data.has("ore") else COL_CREAM)
+		glow.modulate.a = 1.0
+	for i in t["chambers"]:
+		_rings[i].visible = true
+		_rings[i].modulate = Color(2.0, 2.0, 2.0, 1.0)
+	if t["list"]:
+		_list_scroll.modulate = Color(1.4, 1.4, 1.2, 1.0)
+
+
+func clear_drop_targets() -> void:
+	for g in _glows:
+		(_glows[g] as TextureRect).modulate.a = 0.0
+	for r in _rings:
+		r.modulate = Color.WHITE
+	if _list_scroll != null:
+		_list_scroll.modulate = Color.WHITE
+	_refresh_rings()
+
+
 func _bob(holder: Control, on: bool, phase: float) -> void:
 	var inner: Control = holder.get_node("Bob")
 	inner.position.y = float(bob_offset(_time, phase)) if on else 0.0
@@ -1598,7 +1646,7 @@ func _held_drag(inv_index: int) -> Variant:
 	if inv_index >= inventory.size():
 		return null
 	_drag_preview(lens_texture(inventory[inv_index]["ore"]), _native_size("lenses"), lens_material(inventory[inv_index]["ore"]))
-	return { "type": "held_lens", "inv": inv_index }
+	return { "type": "held_lens", "inv": inv_index, "ore": inventory[inv_index]["ore"] }
 
 
 func _seated_drag(slot: int) -> Variant:

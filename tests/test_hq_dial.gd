@@ -224,6 +224,39 @@ func run() -> void:
 		menu.free()
 	)
 
+	run_case("dial_menu_drag_highlights_valid_targets_and_clears", func():
+		GameState.reset()
+		var dial := _fresh_dial()
+		GameState.state["player"]["dial"] = dial
+		GameState.state["player"]["lensInventory"] = [{ "ore": "time", "tier": 1 }]
+		var menu := DialMenu.new()
+		menu._ready()
+		menu.open_section("lenses")
+
+		var held := { "type": "held_lens", "inv": 0, "ore": "time" }
+		var t := menu.drop_targets(held)
+		assert_eq(t["glows"], ["collar"], "held lens glows the collar only")
+		assert_true(not t["list"], "list isn't an unload target for a held part")
+		menu.show_drop_targets(held)
+		assert_true(menu._glows["collar"].modulate.a > 0.0, "collar glows during drag")
+		assert_true(menu._glows["grip"].modulate.a == 0.0, "grip stays dark")
+		menu.clear_drop_targets()
+		assert_true(menu._glows["collar"].modulate.a == 0.0, "glow clears at drag end")
+
+		var seated := menu.drop_targets({ "type": "seated_lens", "slot": 0 })
+		assert_true(seated["list"] and seated["glows"].is_empty(), "seated part glows the list as unload target")
+		menu.show_drop_targets({ "type": "seated_lens", "slot": 0 })
+		assert_true(menu._list_scroll.modulate != Color.WHITE, "list tinted while unloading")
+		menu.clear_drop_targets()
+		assert_eq(menu._list_scroll.modulate, Color.WHITE, "list tint clears")
+
+		var before: Array = GameState.state["player"]["lensInventory"].duplicate(true)
+		assert_true(not menu.can_drop_on_seat(held), "invalid spot refuses")
+		assert_eq(GameState.state["player"]["lensInventory"], before, "state unchanged")
+
+		menu.free()
+	)
+
 	run_case("dial_menu_lens_list_item_opens_info_tag_with_effects_and_fit", func():
 		GameState.reset()
 		var dial := _fresh_dial()
