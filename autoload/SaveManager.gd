@@ -572,23 +572,19 @@ func backfill_defaults(save: Dictionary) -> Dictionary:
 	_backfill_new_contacts(result, defaults)
 	_backfill_new_contact_keys(result, defaults)
 	_backfill_contact_combat_kits(result, defaults)
-	_backfill_new_collective_keys(result, defaults)
-	_backfill_new_world_keys(result, defaults)
-	_backfill_new_player_keys(result, defaults)
-	_backfill_new_home_keys(result, defaults)
-	_backfill_new_sales_keys(result, defaults)
+	_backfill_player_computed(result)
+	_backfill_home_computed(result)
+	for slice in MERGED_SLICES:
+		if result[slice] is Dictionary:
+			_merge_defaults(result[slice], defaults[slice])
+	_backfill_sales_computed(result)
 	_backfill_new_combat_keys(result, defaults)
 	_drop_combat_log_notifications(result)
-	_backfill_new_flag_keys(result, defaults)
-	_backfill_new_business_keys(result, defaults)
-	_backfill_new_barometer_keys(result, defaults)
-	_backfill_new_morning_accounts_keys(result, defaults)
 	if result["boardMeetings"] is Dictionary and not result["boardMeetings"].has("lastProse"):
 		result["boardMeetings"]["lastProse"] = []
 	Hiring.backfill(result["hiring"])
-	_backfill_new_guard_upkeep_keys(result, defaults)
-	_backfill_new_faction_war_keys(result, defaults)
-	_backfill_new_faction_conclave_keys(result, defaults)
+	_backfill_guard_upkeep_shortfall(result)
+	_backfill_faction_war_plans(result)
 	_backfill_vein_guard_kits(result)
 	_backfill_faction_vein_features(result)
 	_backfill_expense_kinds(result)
@@ -612,20 +608,24 @@ func backfill_defaults(save: Dictionary) -> Dictionary:
 	return result
 
 
-func _backfill_new_barometer_keys(result: Dictionary, defaults: Dictionary) -> void:
-	var barometer: Dictionary = result["barometer"]
-	for key in ["changeSeq", "changedAt"]:
-		if not barometer.has(key):
-			barometer[key] = GameState.deep_copy(defaults["barometer"][key])
+# Top-level slices whose missing keys, at any depth, take their new-game default.
+const MERGED_SLICES: Array[String] = [
+	"collective", "world", "player", "home", "sales", "flags", "business",
+	"barometer", "morningAccounts", "guardUpkeep", "factionWar", "factionConclave",
+]
+# Maps keyed by data ids: the merge never adds entries inside them.
+const ID_KEYED_MAPS: Array[String] = ["moveLevels", "roomSeats"]
 
 
-# A morningAccounts key added after the save was made (e.g. briefTicks)
-# starts at its new-game default.
-func _backfill_new_morning_accounts_keys(result: Dictionary, defaults: Dictionary) -> void:
-	var accounts: Dictionary = result["morningAccounts"]
-	for key in defaults["morningAccounts"].keys():
-		if not accounts.has(key):
-			accounts[key] = GameState.deep_copy(defaults["morningAccounts"][key])
+# Recursively fills keys missing from target with deep copies of defaults.
+# A key the save holds is kept as saved (a null default never overwrites), and
+# only dict-vs-dict pairs recurse. Id-keyed maps are left to their own handling.
+func _merge_defaults(target: Dictionary, defaults: Dictionary) -> void:
+	for key in defaults.keys():
+		if not target.has(key):
+			target[key] = GameState.deep_copy(defaults[key])
+		elif target[key] is Dictionary and defaults[key] is Dictionary and not ID_KEYED_MAPS.has(key):
+			_merge_defaults(target[key], defaults[key])
 
 
 # Every player vein carries a guardKit (spec §State); a save without one gets {}.
@@ -647,13 +647,8 @@ func _backfill_faction_vein_features(result: Dictionary) -> void:
 			Factions.sync_ward(vein)
 
 
-# A guardUpkeep key added after the save was made (e.g. pendingShortfall)
-# starts at its new-game default.
-func _backfill_new_guard_upkeep_keys(result: Dictionary, defaults: Dictionary) -> void:
+func _backfill_guard_upkeep_shortfall(result: Dictionary) -> void:
 	var guard_upkeep: Dictionary = result["guardUpkeep"]
-	for key in defaults["guardUpkeep"].keys():
-		if not guard_upkeep.has(key):
-			guard_upkeep[key] = GameState.deep_copy(defaults["guardUpkeep"][key])
 	# A shortfall recorded as place counts now lists guard ids: everyone hired is at risk.
 	var shortfall: Variant = guard_upkeep.get("pendingShortfall")
 	if shortfall is Dictionary and not shortfall.has("guards"):
@@ -661,36 +656,13 @@ func _backfill_new_guard_upkeep_keys(result: Dictionary, defaults: Dictionary) -
 		shortfall["guards"] = result.get("muscle", {}).get("guards", []).map(func(g): return g["id"])
 
 
-# A factionWar key added after the save was made (e.g. truces) starts at
-# its new-game default.
-func _backfill_new_faction_war_keys(result: Dictionary, defaults: Dictionary) -> void:
+# Every war carries a plan.
+func _backfill_faction_war_plans(result: Dictionary) -> void:
 	var war: Dictionary = result["factionWar"]
-	for key in defaults["factionWar"].keys():
-		if not war.has(key):
-			war[key] = GameState.deep_copy(defaults["factionWar"][key])
-	# Every war carries a plan.
 	for entry in war["wars"]:
 		var plan_key := FactionAI.war_key(entry["parties"][0], entry["parties"][1])
 		if not war["plans"].has(plan_key):
 			war["plans"][plan_key] = FactionAI.new_war_plan()
-
-
-# A factionConclave key added after the save was made (e.g. stockpile)
-# starts at its new-game default.
-func _backfill_new_faction_conclave_keys(result: Dictionary, defaults: Dictionary) -> void:
-	var conclave: Dictionary = result["factionConclave"]
-	for key in defaults["factionConclave"].keys():
-		if not conclave.has(key):
-			conclave[key] = GameState.deep_copy(defaults["factionConclave"][key])
-
-
-# A business key added after the save was made (e.g. float) starts at its
-# new-game default.
-func _backfill_new_business_keys(result: Dictionary, defaults: Dictionary) -> void:
-	var business: Dictionary = result["business"]
-	for key in defaults["business"].keys():
-		if not business.has(key):
-			business[key] = GameState.deep_copy(defaults["business"][key])
 
 
 # Stats tallies saved before expenses were split by kind read each kind as 0;
@@ -704,14 +676,6 @@ func _backfill_expense_kinds(result: Dictionary) -> void:
 		for metric in BusinessStats.EXPENSE_KIND_METRICS.values():
 			if not record.has(metric):
 				record[metric] = 0
-
-
-# A flag added after the save was made starts at its new-game default.
-func _backfill_new_flag_keys(result: Dictionary, defaults: Dictionary) -> void:
-	var flags: Dictionary = result["flags"]
-	for key in defaults["flags"].keys():
-		if not flags.has(key):
-			flags[key] = defaults["flags"][key]
 
 
 # A round fight (R§3.7b) loads as saved, a transcript seeded from its beat
@@ -739,14 +703,8 @@ func _drop_combat_log_notifications(result: Dictionary) -> void:
 		result["notifications"] = notifications.filter(func(n) -> bool: return not (n is Dictionary and n.get("combatLog", false)))
 
 
-func _backfill_new_sales_keys(result: Dictionary, defaults: Dictionary) -> void:
-	if not result.has("sales"):
-		return
+func _backfill_sales_computed(result: Dictionary) -> void:
 	var sales: Dictionary = result["sales"]
-	var default_sales: Dictionary = defaults["sales"]
-	for key in default_sales.keys():
-		if not sales.has(key):
-			sales[key] = default_sales[key].duplicate(true) if default_sales[key] is Array or default_sales[key] is Dictionary else default_sales[key]
 	for contract in sales.get("activeContracts", []):
 		if not contract.has("periodId"):
 			contract["periodId"] = "period-%d" % int(sales["nextPeriodId"])
@@ -890,38 +848,13 @@ func _backfill_new_contact_keys(result: Dictionary, defaults: Dictionary) -> voi
 				contact[key] = default_contacts[contact_id][key]
 
 
-func _backfill_new_collective_keys(result: Dictionary, defaults: Dictionary) -> void:
-	if not result.has("collective"):
-		return
-	var collective: Dictionary = result["collective"]
-	for key in defaults["collective"].keys():
-		if not collective.has(key):
-			collective[key] = defaults["collective"][key]
-
-
-func _backfill_new_world_keys(result: Dictionary, defaults: Dictionary) -> void:
-	if not result.has("world"):
-		return
-	var world: Dictionary = result["world"]
-	for key in defaults["world"].keys():
-		if not world.has(key):
-			world[key] = defaults["world"][key]
-
-
 # A pre-Dial save's devicesInProgress/devicesCompleted/equipment.device
 # are deliberately left untouched here -- they migrate into a null
-# player.dial, not a converted one, per the PRD. craftingUnlocked lives
-# under "flags", a separate top-level key this function doesn't touch, so
-# it survives automatically.
-func _backfill_new_player_keys(result: Dictionary, defaults: Dictionary) -> void:
-	if not result.has("player"):
-		return
+# player.dial, not a converted one, per the PRD.
+func _backfill_player_computed(result: Dictionary) -> void:
 	var player: Dictionary = result["player"]
 	if not player.has("movementLevelsCrafted"):
 		player["movementLevelsCrafted"] = _movement_levels_held(player)
-	for key in defaults["player"].keys():
-		if not player.has(key):
-			player[key] = defaults["player"][key]
 
 
 # A save from before Movement levels counts each Movement the player holds
@@ -941,19 +874,17 @@ func _movement_levels_held(player: Dictionary) -> Dictionary:
 	return levels
 
 
-func _backfill_new_home_keys(result: Dictionary, defaults: Dictionary) -> void:
-	if not result.has("home"):
-		return
+func _backfill_home_computed(result: Dictionary) -> void:
 	var home: Dictionary = result["home"]
 	# Pre-tenure saves paid upgradeCost to move up, so they own their tier;
 	# the bedsit is rent-only (ADR 0006 §Migration).
 	if not home.has("tenure"):
 		home["tenure"] = Home.TENURE_RENTED if home.get("tier", "bedsit") == "bedsit" else Home.TENURE_OWNED
-	for key in defaults["home"].keys():
-		if not home.has(key):
-			home[key] = defaults["home"][key]
+	# roomSeats is keyed by room id: a room added since the save seats one.
+	if not home.has("roomSeats"):
+		return
 	var seats: Dictionary = home["roomSeats"]
-	for room_id in defaults["home"]["roomSeats"].keys():
+	for room_id in GameData.HOME_ROOMS.keys():
 		if not seats.has(room_id):
 			seats[room_id] = 1
 

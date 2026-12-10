@@ -1473,6 +1473,32 @@ func run() -> void:
 		assert_eq(filled["pendingMessages"], [], "an old save missing 'pendingMessages' should backfill to []")
 	)
 
+	run_case("merge_defaults_fills_nested_keys_keeps_saved_values_and_skips_id_keyed_maps", func():
+		var target := { "a": 1, "n": { "x": 5 }, "nul": null, "moveLevels": { "kept": 1 } }
+		var defaults := {
+			"a": 9, "n": { "x": 0, "y": [1] }, "nul": { "z": 1 }, "fresh": { "k": [2] }, "moveLevels": { "other": 2 },
+		}
+		SaveManager._merge_defaults(target, defaults)
+		assert_eq(target["a"], 1, "a saved scalar is kept")
+		assert_eq(target["n"], { "x": 5, "y": [1] }, "a nested dict gains only its missing keys")
+		assert_eq(target["nul"], null, "a saved null is never overwritten")
+		assert_eq(target["fresh"], { "k": [2] }, "a missing key takes the default")
+		assert_true(target["fresh"]["k"] != defaults["fresh"]["k"] or not is_same(target["fresh"], defaults["fresh"]), "defaults are copied, not shared")
+		assert_eq(target["moveLevels"], { "kept": 1 }, "an id-keyed map gains no entries")
+	)
+
+	run_case("merge_defaults_adds_nested_keys_missing_from_an_old_save", func():
+		var old_save: Dictionary = GameState.deep_copy(GameState.new_game_state())
+		old_save["player"]["freeAction"].erase("soulRolls")
+		old_save["business"]["week"].erase("receipts")
+		old_save["morningAccounts"]["blockProduction"].erase("oreMovement")
+		var filled := SaveManager.backfill_defaults(old_save)
+		assert_eq(filled["player"]["freeAction"]["soulRolls"], 0, "nested player key backfilled")
+		assert_eq(filled["business"]["week"]["receipts"], 0, "nested business key backfilled")
+		assert_eq(filled["morningAccounts"]["blockProduction"]["oreMovement"], {}, "nested morningAccounts key backfilled")
+		assert_eq(SaveManager.backfill_defaults(filled), filled, "merge is idempotent")
+	)
+
 	# collective1-07: "contacts" is a top-level key that has existed since
 	# M0, so a save from before des/nadia/hakim existed has it present but
 	# missing the three new ids -- the shallow top-level fill above never

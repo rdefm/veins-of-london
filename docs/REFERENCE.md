@@ -560,7 +560,7 @@ state = {
     # combatRegenTurnCounter, capacityMax, movement, loadedComplications,
     # lenses } — §1.4. A pre-Dial save's now-orphaned devicesInProgress/
     # devicesCompleted/equipment.device keys (if present) are left untouched
-    # by SaveManager._backfill_new_player_keys, which only fills keys ABSENT
+    # by SaveManager._merge_defaults, which only fills keys ABSENT
     # from a loaded save — they carry forward as harmless dead data.
     dial: null,
     # crafted-but-unseated Movements ({ archetype, tier } — §1.4). A seated Movement (player.dial.movement) is
