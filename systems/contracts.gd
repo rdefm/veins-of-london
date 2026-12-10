@@ -225,8 +225,7 @@ static func receive_revenue(amount: int, bank_label: String) -> void:
 	if amount > 0 and Business.is_pot_active():
 		Business.receive(amount)
 	elif amount > 0:
-		GameState.state["player"]["cash"] += amount
-		Bank.record(amount, bank_label)
+		Bank.credit(amount, bank_label)
 
 
 static func settle(contract_id: String) -> Dictionary:

@@ -439,8 +439,7 @@ static func _pay(reward: Dictionary) -> void:
 	match reward["kind"]:
 		REWARD_CASH:
 			var amount := int(reward["amount"])
-			GameState.state["player"]["cash"] += amount
-			Bank.record(amount, "Board goal")
+			Bank.credit(amount, "Board goal")
 		REWARD_ITEM:
 			assert(GameData.BOARD_TUNING["rewardItems"].has(reward["id"]), "board reward item '%s' not allowed" % reward["id"])
 			Crafting.inventory_add(reward["id"], int(reward.get("tier", 1)), int(reward.get("qty", 1)))

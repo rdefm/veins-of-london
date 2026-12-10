@@ -208,8 +208,13 @@ static func trade(side: String, cart: Array) -> Dictionary:
 		lucky_delta = LuckyPrice.sale_bonus(int(rows["net"])) if side == SELL else LuckyPrice.buy_discount(-int(rows["net"]))
 		Notify.push(LuckyPrice.line())
 	var cash_moved := int(rows["net"]) + lucky_delta
-	player["cash"] = int(player["cash"]) + cash_moved
-	Bank.record(cash_moved, "Soho sale" if side == SELL else "Soho purchase")
+	var soho_label := "Soho sale" if side == SELL else "Soho purchase"
+	if cash_moved > 0:
+		Bank.credit(cash_moved, soho_label)
+	elif cash_moved < 0:
+		Bank.debit(-cash_moved, soho_label)
+	else:
+		Bank.record(0, soho_label)
 	if side == SELL:
 		BusinessStats.record_sale(cash_moved)
 	Objectives.refresh()

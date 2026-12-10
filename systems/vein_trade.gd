@@ -46,8 +46,7 @@ static func _sell(vein_id: String, faction_id: String, price: int, count_as_play
 	if not result.get("ok", false):
 		return result
 
-	GameState.state["player"]["cash"] += price
-	Bank.record(price, "Sold vein to %s" % faction_id.capitalize())
+	Bank.credit(price, "Sold vein to %s" % faction_id.capitalize())
 	BusinessStats.record_sale(price)
 	EventBus.mark_changed()
 	return { "ok": true, "price": price, "factionId": faction_id, "factionVeinId": result["factionVeinId"] }
@@ -120,8 +119,7 @@ static func buy_from_faction(vein_id: String, faction_id: String, contact_id: St
 		return { "ok": false, "reason": "Not enough cash." }
 
 	_take_from_faction(site)
-	player["cash"] -= price
-	Bank.record(-price, "Bought vein from %s" % faction_id.capitalize())
+	Bank.debit(price, "Bought vein from %s" % faction_id.capitalize())
 
 	# Same "a trade is a trade" reasoning as transfer_to_faction() -- relation
 	# reflects trade volume regardless of which direction the vein moved.

@@ -107,8 +107,7 @@ static func accept_deal(pending_id: String) -> void:
 		EventBus.mark_changed()
 		return
 
-	GameState.state["player"]["cash"] += player_cut
-	Bank.record(player_cut, "Archie tag-along deal")
+	Bank.credit(player_cut, "Archie tag-along deal")
 	BusinessStats.record_sale(player_cut)
 	GameState.state["flags"]["archieDealActive"] = false
 	Modal.open("archie_deal_result", { "earned": player_cut, "gross": deal["gross"], "mugged": false })
@@ -130,7 +129,6 @@ static func resolve_mugging(won: bool) -> void:
 		return
 
 	if earned > 0:
-		GameState.state["player"]["cash"] += earned
-		Bank.record(earned, "Archie tag-along deal (contested)")
+		Bank.credit(earned, "Archie tag-along deal (contested)")
 		BusinessStats.record_sale(earned)
 	Modal.open("archie_deal_result", { "earned": earned, "gross": earned * 2, "mugged": true })

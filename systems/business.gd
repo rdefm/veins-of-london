@@ -60,12 +60,9 @@ static func donate(amount: int) -> Dictionary:
 static func _add_float(amount: int) -> Dictionary:
 	if not is_pot_active():
 		return { "ok": false, "reason": "The business pot isn't running yet." }
-	var player: Dictionary = GameState.state["player"]
-	if amount < 1 or amount > int(player["cash"]):
+	if amount < 1 or not Bank.debit(amount, "Business float"):
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= amount
 	_business()["float"] += amount
-	Bank.record(-amount, "Business float")
 	return { "ok": true }
 
 
@@ -75,8 +72,7 @@ static func withdraw(amount: int) -> Dictionary:
 	if amount < 1 or amount > int(business["float"]):
 		return { "ok": false, "reason": "Not that much in the float." }
 	business["float"] -= amount
-	GameState.state["player"]["cash"] += amount
-	Bank.record(amount, "Float withdrawal")
+	Bank.credit(amount, "Float withdrawal")
 	EventBus.mark_changed()
 	return { "ok": true }
 
@@ -382,8 +378,7 @@ static func _payday(day: int) -> Dictionary:
 	business["pot"] = 0
 	business["week"] = _new_week(day)
 	if shares["player"] > 0:
-		GameState.state["player"]["cash"] += shares["player"]
-		Bank.record(shares["player"], "Business share")
+		Bank.credit(shares["player"], "Business share")
 	result["payday"] = record.duplicate(true)
 	return result
 
