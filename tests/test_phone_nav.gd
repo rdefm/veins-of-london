@@ -46,6 +46,16 @@ func run() -> void:
 		assert_eq(GameState.state["phoneNav"]["selectedAxis"], "political", "selectedAxis should be set")
 	)
 
+	run_case("select_faction_opens_dossier_and_empty_clears_it", func():
+		GameState.reset()
+		PhoneNav.select_faction("firm")
+		assert_eq(GameState.state["phoneNav"]["app"], "factions", "select_faction should switch to the factions app")
+		assert_eq(GameState.state["phoneNav"]["selectedFaction"], "firm", "selectedFaction should be set")
+		PhoneNav.select_faction("")
+		assert_eq(GameState.state["phoneNav"]["selectedFaction"], null, "empty id should clear selectedFaction")
+		assert_eq(GameState.state["phoneNav"]["app"], "factions", "clearing stays on factions")
+	)
+
 	run_case("back_to_ticker_clears_axis_but_stays_on_ticker", func():
 		GameState.reset()
 		PhoneNav.select_axis("political")

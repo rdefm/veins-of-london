@@ -34,8 +34,6 @@ var _tally := "ore"
 var selected_faction: String:
 	get:
 		return str(GameState.state["phoneNav"].get("selectedFaction", "") if GameState.state["phoneNav"].get("selectedFaction", "") != null else "")
-	set(value):
-		GameState.state["phoneNav"]["selectedFaction"] = null if value == "" else value
 var standing_open := false
 var politics_open := false
 var shares_open := false
@@ -47,18 +45,19 @@ var _activity_open := false
 
 
 func build(content: VBoxContainer) -> void:
-	if selected_faction != "" and not GameData.FACTIONS.has(selected_faction):
-		selected_faction = ""
-	if selected_faction == "" and standing_open:
+	var faction_id := selected_faction
+	if not GameData.FACTIONS.has(faction_id):
+		faction_id = ""
+	if faction_id == "" and standing_open:
 		_build_standing_page(content)
-	elif selected_faction == "" and shares_open:
+	elif faction_id == "" and shares_open:
 		_build_shares_page(content)
-	elif selected_faction == "" and politics_open:
+	elif faction_id == "" and politics_open:
 		_build_politics_page(content)
-	elif selected_faction == "":
+	elif faction_id == "":
 		_build_directory(content)
 	else:
-		_build_dossier(content, selected_faction)
+		_build_dossier(content, faction_id)
 
 
 func _build_directory(content: VBoxContainer) -> void:
@@ -120,8 +119,8 @@ func _build_dossier(content: VBoxContainer, faction_id: String) -> void:
 
 
 func _select(faction_id: String) -> void:
-	selected_faction = faction_id
-	_show_page()
+	PhoneNav.select_faction(faction_id)
+	shell.device_shell.content_scroll.scroll_vertical = 0
 
 
 # Rebuilds for a page change and returns the scroll to the top so the
