@@ -6,6 +6,10 @@ func card_chrome() -> bool:
 	return true
 
 
+func state_slices() -> Array:
+	return ["notifications"]
+
+
 func build(content: VBoxContainer) -> void:
 	content.add_child(back_button())
 	content.add_child(UI.heading("Notifications"))

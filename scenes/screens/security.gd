@@ -29,6 +29,7 @@ var _costs_open := {}
 var _posts_open := {}
 # Posts-tab Reserve chip picked for placing ("" for none); screen-local, never in state.
 var _selected_guard := ""
+var _guard := RenderGuard.new()
 
 
 func _ready() -> void:
@@ -41,10 +42,19 @@ func _refresh() -> void:
 	if is_queued_for_deletion():
 		return
 	_tab = PhoneNav.take_security_tab(_tab)
+	if not _guard.changed(_render_signature()):
+		return
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	_build()
+
+
+# Whole state plus the screen-local view fields _build reads.
+func _render_signature() -> String:
+	return "%s#%s#%s#%s#%s#%s" % [
+		RenderGuard.state_signature([]), _tab, _filter, str(_costs_open), str(_posts_open), _selected_guard,
+	]
 
 
 func _build() -> void:

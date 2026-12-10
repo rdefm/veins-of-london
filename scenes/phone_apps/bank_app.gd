@@ -18,6 +18,10 @@ const AMOUNT_FONT_SIZE := 17
 const ROW_MIN_HEIGHT := 44.0
 
 
+func state_slices() -> Array:
+	return ["bankLog", "player"]
+
+
 func build(content: VBoxContainer) -> void:
 	content.add_child(_build_header())
 	content.add_child(_build_balance_card())

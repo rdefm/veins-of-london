@@ -153,7 +153,7 @@ func run() -> void:
 
 		app._role_filter = "all"
 		app._ore_filter = "all"
-		phone._refresh()
+		phone._refresh(true)
 		_tap_row(phone, "priya")
 		assert_true(NodeQuery.button_texts(phone).has("‹ People"))
 		assert_true(phone.find_child("LodedInnitTabs", true, false) == null)
@@ -196,12 +196,12 @@ func run() -> void:
 		var app := _open_app(phone)
 		assert_true(NodeQuery.label_texts(phone).has("shown · 6 open to work"))
 		app._role_filter = "cultivation"
-		phone._refresh()
+		phone._refresh(true)
 		assert_eq((phone.find_child(LodedInnitApp.PEOPLE_COUNT_NODE_NAME, true, false) as Label).text, "4")
 		assert_true(NodeQuery.label_texts(phone).has("shown · 2 open to work"))
 		assert_true(NodeQuery.label_texts(phone).has("●  WORKS FOR YOU"))
 		app._ore_filter = "time"
-		phone._refresh()
+		phone._refresh(true)
 		assert_eq((phone.find_child(LodedInnitApp.PEOPLE_COUNT_NODE_NAME, true, false) as Label).text, "0")
 		assert_true(phone.find_child(LodedInnitApp.EMPTY_NODE_NAME, true, false) != null)
 		phone.free()
@@ -230,7 +230,7 @@ func run() -> void:
 		var app := _open_app(phone)
 		app._role_filter = "cultivation"
 		app._ore_filter = "time"
-		phone._refresh()
+		phone._refresh(true)
 		assert_true(phone.find_child("LodedInnitEmpty", true, false) != null)
 		phone.free()
 	)

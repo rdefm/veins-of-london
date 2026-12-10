@@ -34,5 +34,11 @@ func back_button() -> Control:
 	return UI.button("‹ Back", func(): PhoneNav.go_home())
 
 
+# Top-level state keys this app's view reads; the shell rebuilds it only when
+# one of them (or phoneNav) changes. Empty: rebuild on any state change.
+func state_slices() -> Array:
+	return []
+
+
 func refresh() -> void:
-	shell._refresh()
+	shell._refresh(true)

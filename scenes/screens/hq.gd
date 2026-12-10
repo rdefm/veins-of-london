@@ -3,6 +3,7 @@ extends Control
 
 var _diorama: HqDiorama
 var _debug_overlay_enabled: bool = false
+var _guard := RenderGuard.new()
 # UI-local, session-wide: survives HQ re-entry, never saved.
 static var _zone_labels_enabled: bool = false
 
@@ -19,8 +20,12 @@ func _ready() -> void:
 	EventBus.state_changed.connect(_refresh)
 	_refresh()
 
-func _refresh() -> void:
+func _refresh(force: bool = false) -> void:
 	if is_queued_for_deletion():
+		return
+	if force:
+		_guard.invalidate()
+	if not _guard.changed(_render_signature()):
 		return
 	for child in get_children():
 		child.queue_free()
@@ -30,6 +35,16 @@ func _refresh() -> void:
 		_build_locked_view()
 	else:
 		_build_room_view()
+
+# Everything the views read: unlock, room tier, installed lock, pending raid
+# and the screen-local toggles.
+func _render_signature() -> String:
+	var state: Dictionary = GameState.state
+	var home: Dictionary = state["home"]
+	return "%s#%s#%s#%s#%s#%s" % [
+		state["flags"]["homeUnlocked"], home["tier"], home["security"].has("lock"),
+		home["pendingRaid"], _debug_overlay_enabled, _zone_labels_enabled,
+	]
 
 func _build_locked_view() -> void:
 	_build_locked_background()
@@ -93,11 +108,11 @@ func _security_lock_installed_plate(plate: Dictionary, home: Dictionary) -> Dict
 
 func _on_zone_labels_toggle_pressed() -> void:
 	_zone_labels_enabled = not _zone_labels_enabled
-	_refresh()
+	_refresh(true)
 
 func _on_debug_toggle_pressed() -> void:
 	_debug_overlay_enabled = not _debug_overlay_enabled
-	_refresh()
+	_refresh(true)
 
 func _on_diorama_gui_input(event: InputEvent) -> void:
 	if TouchInput.is_emulated_mouse(event):

@@ -15,6 +15,7 @@ var device_shell: PhoneDeviceShellScript
 var _apps: Dictionary = {}
 var _active_app: PhoneApp = null
 var _home_dock: PhoneHomeDock = null
+var _guard := RenderGuard.new()
 
 
 func _ready() -> void:
@@ -31,8 +32,12 @@ func _ready() -> void:
 	_refresh()
 
 
-func _refresh() -> void:
+func _refresh(force: bool = false) -> void:
 	if is_queued_for_deletion():
+		return
+	if force:
+		_guard.invalidate()
+	if not _guard.changed(_render_signature()):
 		return
 	for child in _content.get_children():
 		_content.remove_child(child)
@@ -58,6 +63,19 @@ func _refresh() -> void:
 		ContactCards.apply_phone_os_chrome(_content)
 	var surface: Variant = _active_app.surface_colour() if _active_app != null else null
 	device_shell.app_surface.color = surface if surface != null else GameData.PALETTE["phone_bg_content"]
+
+
+# phoneNav plus the open app's state slice (whole state on home or when the
+# app declares no slice); equal to the last one means the view is current.
+func _render_signature() -> String:
+	var nav: Dictionary = GameState.state["phoneNav"]
+	var app_id: String = nav["app"]
+	var keys: Array = []
+	if PhoneAppRegistry.REGISTRY.has(app_id):
+		keys = app_instance(app_id).state_slices()
+		if not keys.is_empty():
+			keys = keys + ["phoneNav"]
+	return "%s#%s" % [app_id, RenderGuard.state_signature(keys)]
 
 
 # One PhoneApp per id, created on first open and kept for the screen's
