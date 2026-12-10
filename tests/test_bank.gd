@@ -88,6 +88,84 @@ func run() -> void:
 		assert_eq(Rng.randi_range(0, 1000000), expected, "the RNG stream after N records is unchanged")
 	)
 
+	run_case("credit_adds_cash_and_logs_same_shape_as_record", func():
+		GameState.reset()
+		GameState.state["world"]["day"] = 3
+		var before: int = GameState.state["player"]["cash"]
+		Bank.credit(40, "Sale")
+		assert_eq(GameState.state["player"]["cash"], before + 40)
+		var e: Dictionary = GameState.state["bankLog"][0]
+		assert_eq(e, { "id": "bank-1", "amount": 40, "label": "Sale", "day": 3 })
+	)
+
+	run_case("debit_removes_cash_logs_negative_and_refuses_past_zero", func():
+		GameState.reset()
+		GameState.state["player"]["cash"] = 100
+		assert_true(Bank.debit(30, "Rent"), "affordable debit succeeds")
+		assert_eq(GameState.state["player"]["cash"], 70)
+		assert_eq(GameState.state["bankLog"][0]["amount"], -30)
+		assert_true(not Bank.debit(71, "Too much"), "unaffordable debit refused")
+		assert_eq(GameState.state["player"]["cash"], 70, "no clamp, no partial move")
+		assert_eq(GameState.state["bankLog"].size(), 1, "refused debit logs nothing")
+		assert_true(Bank.debit(70, "Exact"), "exact balance is affordable")
+		assert_eq(GameState.state["player"]["cash"], 0)
+	)
+
+	run_case("credit_and_debit_draw_same_rng_as_record", func():
+		Rng.set_seed(555)
+		GameState.reset()
+		GameState.state["player"]["cash"] = 100
+		Bank.record(1, "a")
+		Bank.record(-1, "b")
+		var expected := Rng.randi_range(0, 1000000)
+		Rng.set_seed(555)
+		GameState.reset()
+		GameState.state["player"]["cash"] = 100
+		Bank.credit(1, "a")
+		Bank.debit(1, "b")
+		assert_eq(Rng.randi_range(0, 1000000), expected, "one draw per call")
+	)
+
+	run_case("unlogged_move_changes_cash_without_entry_or_draw", func():
+		Rng.set_seed(999)
+		var expected := Rng.randi_range(0, 1000000)
+		GameState.reset()
+		GameState.state["player"]["cash"] = 50
+		Rng.set_seed(999)
+		Bank.credit(25, "", false, false)
+		assert_true(Bank.debit(10, "", "", false))
+		assert_eq(GameState.state["player"]["cash"], 65)
+		assert_eq(GameState.state["bankLog"].size(), 0, "no entry")
+		assert_eq(GameState.state["nextBankId"], 1, "no id consumed")
+		assert_eq(Rng.randi_range(0, 1000000), expected, "no draw")
+	)
+
+	run_case("credit_and_debit_tally_business_stats_only_when_asked", func():
+		GameState.reset()
+		GameState.state["player"]["cash"] = 100
+		var today: Dictionary = GameState.state["businessStats"]["today"]
+		Bank.credit(20, "plain")
+		Bank.debit(5, "plain")
+		assert_eq(int(today.get("revenue", 0)), 0, "no tally by default")
+		assert_eq(int(today.get("expenses", 0)), 0, "no tally by default")
+		Bank.credit(20, "sale", true)
+		Bank.debit(7, "wage", BusinessStats.EXPENSE_STAFF)
+		assert_eq(int(today["revenue"]), 20)
+		assert_eq(int(today["expenses"]), 7)
+		assert_eq(int(today["expensesStaff"]), 7)
+	)
+
+	run_case("non_positive_amounts_move_nothing", func():
+		GameState.reset()
+		GameState.state["player"]["cash"] = 10
+		Bank.credit(0, "zero")
+		Bank.credit(-5, "neg")
+		assert_true(not Bank.debit(0, "zero"))
+		assert_true(not Bank.debit(-5, "neg"))
+		assert_eq(GameState.state["player"]["cash"], 10)
+		assert_eq(GameState.state["bankLog"].size(), 0)
+	)
+
 	run_case("old_save_without_counter_never_reissues_an_existing_id", func():
 		GameState.reset()
 		var save: Dictionary = GameState.deep_copy(GameState.state)

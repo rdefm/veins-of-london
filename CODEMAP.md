@@ -22,7 +22,7 @@ Data file per system: see `data/*.json` below.
 |---|---|
 | archie_deals.gd | Archie's daily side-deal roll |
 | bag.gd | Bag-drawer toggle; pure `projection(ore_filter, management)` (filters, ore categories, rows, loaded Dial `complication_rows`); `use(key, tier)` for no-target items; `use_complication(i)` casts one via the Dial; `targets(key)` + `use_on(key, target, tier)` for Root Feed/Good Year/Deadweight (veins, HQ), Smelling Salts (contacts), Clean Slate (grudges); `is_management_mode()` |
-| bank.gd | Cash transaction log |
+| bank.gd | Cash transaction log; `credit`/`debit` move player cash + log (+ optional revenue/expense tally, or unlogged); debit refuses past zero, never clamps |
 | barometer.gd | Economic/social/political barometer (Ticker) + faction prefs; active-state change recency and News order; merged effects incl. item-demand multipliers; structured faction headlines (`push_headline`) and dated wire-article text (`wire_article`); one-off queued faction pushes (`queue_push`) |
 | production_settings.gd | Master + per-recipe override production setting sets (`state.production`): defaults, `resolve()`, `set_field` (copies master into override), `revert`, master edits (`set_sell_above`, `set_master_production`, `set_master_sell_above`), load `sanitize` (drops legacy `keep`) |
 | auto_sell.gd | Daily auto-sell pass (R§3.6): per-recipe rule (resolved `sellAbove`/`mood`) + setters, protected floor (`max(sellAbove, keep, covered contract need)`), mood price gate, on/off-market limits, `projection()`, Sales-locked master setters, `master_projection()`; sells surplus at rollover as a settlement, flat Sales XP; counts `business.autoSoldUnits` |

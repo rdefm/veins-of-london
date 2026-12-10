@@ -25,6 +25,35 @@ static func record(amount: int, label: String) -> void:
 	EventBus.mark_changed()
 
 
+# Adds `amount` to player cash and logs it (one Rng draw). `revenue` also tallies
+# BusinessStats revenue. `logged = false` moves cash only: no entry, no draw.
+static func credit(amount: int, label: String, revenue: bool = false, logged: bool = true) -> void:
+	if amount <= 0:
+		return
+	GameState.state["player"]["cash"] += amount
+	if logged:
+		record(amount, label)
+	if revenue:
+		BusinessStats.record_revenue(amount)
+	EventBus.mark_changed()
+
+
+# Removes exactly `amount` from player cash; never clamps. Returns false and
+# changes nothing when cash is short or amount <= 0 (callers check affordability
+# first). `expense_kind` (a BusinessStats EXPENSE_* id) also tallies an expense.
+# `logged = false` moves cash only: no entry, no draw.
+static func debit(amount: int, label: String, expense_kind: String = "", logged: bool = true) -> bool:
+	if amount <= 0 or int(GameState.state["player"]["cash"]) < amount:
+		return false
+	GameState.state["player"]["cash"] -= amount
+	if logged:
+		record(-amount, label)
+	if expense_kind != "":
+		BusinessStats.record_expense(amount, expense_kind)
+	EventBus.mark_changed()
+	return true
+
+
 # The first id number safe to issue after `log`'s entries: past every
 # "bank-<n>" id, and at least log size + 1. Pre-counter entries carry
 # all-digit clock ids, which no "bank-<n>" id can equal.
