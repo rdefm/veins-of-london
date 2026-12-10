@@ -12,3 +12,9 @@
 - [ ] Ledger gaps (if any) recorded under Comments, not closed
 - [ ] Seeded `scripts/sim_*.gd` outputs identical before/after
 - [ ] `scripts/check_all.sh` clean; tests pass
+
+## Comments
+
+No ledger gaps: every cash write in these six files already logged a bank entry; none migrated as unlogged.
+Sims: sim_faction_economy STATE_HASH identical before/after. check_all clean; tests 5315/0.
+Edge: credit/debit skip amount<=0 (no log, no Rng draw); soho zero case kept via Bank.record(0). Archie/board/vein sale amounts assumed >0.
