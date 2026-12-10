@@ -2502,8 +2502,7 @@ static func _sell_ore_at_market(effect: Dictionary, context: Dictionary) -> void
 	var earned: int = Market.line_total("ore", Market.quote("ore", ore_type), qty)
 	Stash.player_spend_ore(ore_type, qty)
 	Market.record_supply("ore", ore_type, qty, "player")
-	GameState.state["player"]["cash"] += earned
-	Bank.record(earned, effect.get("label", "Ore sale"))
+	Bank.credit(earned, effect.get("label", "Ore sale"))
 	BusinessStats.record_sale(earned)
 
 

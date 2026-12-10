@@ -154,7 +154,7 @@ static func _grant(contact_id: String, reward: Dictionary) -> void:
 		var faction_relation: Dictionary = reward["factionRelation"]
 		Factions.adjust_player_relation(String(faction_relation["faction"]), int(faction_relation["amount"]))
 	if reward.has("cash"):
-		GameState.state["player"]["cash"] += int(reward["cash"])
+		Bank.credit(int(reward["cash"]), "", false, false)
 	if reward.has("item"):
 		# Gifted items file under tier 1.
 		Crafting.inventory_add(String(reward["item"]["id"]), 1,int(reward["item"]["qty"]))

@@ -944,8 +944,7 @@ static func upgrade_vein_security(vein_id: String) -> Dictionary:
 	var player: Dictionary = GameState.state["player"]
 	if player["cash"] < cost:
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= cost
-	Bank.record(-cost, "Vein security: %s" % upgrade["label"])
+	Bank.debit(cost, "Vein security: %s" % upgrade["label"])
 
 	vein["security"] = upgrade["tierId"]
 	Notify.push("Installed %s on your %s vein." % [upgrade["label"], GameData.ORE_TYPES[vein["oreType"]]["name"]], Notify.CATEGORY_SUCCESS)
@@ -979,8 +978,7 @@ static func add_alarm(vein_id: String) -> Dictionary:
 	if player["cash"] < cost:
 		return { "ok": false, "reason": "Not enough cash." }
 
-	player["cash"] -= cost
-	Bank.record(-cost, "Vein alarm: %s" % upgrade_data["label"])
+	Bank.debit(cost, "Vein alarm: %s" % upgrade_data["label"])
 	vein["alarmUpgrades"].append(ALARM_UPGRADE_ID)
 	Notify.push("Installed %s on your %s vein." % [upgrade_data["label"], GameData.ORE_TYPES[vein["oreType"]]["name"]], Notify.CATEGORY_SUCCESS)
 	EventBus.mark_changed()

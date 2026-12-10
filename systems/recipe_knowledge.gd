@@ -316,10 +316,9 @@ static func buy(recipe_key: String, rung: String) -> Dictionary:
 		return { "ok": false, "reason": block }
 	var cost := price(recipe_key, rung)
 	var seller_id := seller_of(recipe_key)
-	GameState.state["player"]["cash"] = int(GameState.state["player"]["cash"]) - cost
 	_teach(recipe_key, rung, "exact")
 	var recipe_name := str(GameData.RECIPES[recipe_key].get("name", recipe_key))
-	Bank.record(-cost, str(_data()["bankLabel"]) % [recipe_name, rung_label(rung), seller_name(seller_id)])
+	Bank.debit(cost, str(_data()["bankLabel"]) % [recipe_name, rung_label(rung), seller_name(seller_id)])
 	EventBus.mark_changed()
 	return { "ok": true, "price": cost }
 

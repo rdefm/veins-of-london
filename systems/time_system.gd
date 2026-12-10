@@ -295,16 +295,12 @@ static func _apply_living_costs() -> Dictionary:
 		home["arrears"] += interest
 
 	var arrears_paid: int = mini(player["cash"], home["arrears"])
-	player["cash"] -= arrears_paid
 	home["arrears"] -= arrears_paid
-	if arrears_paid > 0:
-		Bank.record(-arrears_paid, "Arrears")
+	Bank.debit(arrears_paid, "Arrears")
 
 	var bill: int = Home.weekly_bill_due()
 	var bill_paid: int = mini(player["cash"], bill)
-	player["cash"] -= bill_paid
-	if bill_paid > 0:
-		Bank.record(-bill_paid, "Weekly living costs")
+	Bank.debit(bill_paid, "Weekly living costs")
 	var shortfall: int = bill - bill_paid
 	home["arrears"] += shortfall
 	if shortfall == 0:

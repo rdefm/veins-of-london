@@ -90,7 +90,7 @@ static func spar(partner_id: String, rack: Dictionary = {}) -> Dictionary:
 	var player: Dictionary = GameState.state["player"]
 	var entry := partner(partner_id)
 	var fee := next_fee()
-	player["cash"] -= fee
+	Bank.debit(fee, "", "", false)
 	GameState.state["flags"]["sparSessions"] = sessions_taken() + 1
 	TimeSystem.advance_time_block()
 	var slots_before: Array = player["loadout"]["slots"].duplicate(true)

@@ -447,8 +447,7 @@ static func _refund_deposit() -> int:
 	var held: int = current_deposit()
 	home["deposit"] = 0
 	if held > 0:
-		GameState.state["player"]["cash"] += held
-		Bank.record(held, "Deposit returned")
+		Bank.credit(held, "Deposit returned")
 	return held
 
 
@@ -472,8 +471,7 @@ static func change_tier(new_tier_id: String, tenure: String) -> Dictionary:
 	home["rooms"] = plan["kept"].duplicate()
 	var refund: int = plan["refund"]
 	if refund > 0:
-		GameState.state["player"]["cash"] += refund
-		Bank.record(refund, "HQ room refund")
+		Bank.credit(refund, "HQ room refund")
 
 	_refund_deposit()
 
@@ -622,9 +620,8 @@ static func rent_to(tier_id: String) -> Dictionary:
 	var moving_down: bool = _tier_below_min(tier_id, GameState.state["home"]["tier"])
 	var sold_name: String = _sell_current_home()
 	var moved: Dictionary = change_tier(tier_id, TENURE_RENTED)
-	GameState.state["player"]["cash"] -= deposit
 	GameState.state["home"]["deposit"] = deposit
-	Bank.record(-deposit, "Deposit: %s" % GameData.HOME_TIERS[tier_id]["name"])
+	Bank.debit(deposit, "Deposit: %s" % GameData.HOME_TIERS[tier_id]["name"])
 	var tier_name: String = GameData.HOME_TIERS[tier_id]["name"]
 	var text: String = ("Moved down to a rented %s." if moving_down else "Signed the lease on the %s.") % tier_name
 	if sold_name != "":
@@ -665,8 +662,7 @@ static func buy_out() -> Dictionary:
 	var player: Dictionary = GameState.state["player"]
 	if player["cash"] < price:
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= price
-	Bank.record(-price, "HQ buy-out: %s" % GameData.HOME_TIERS[tier_id]["name"])
+	Bank.debit(price, "HQ buy-out: %s" % GameData.HOME_TIERS[tier_id]["name"])
 	home["tenure"] = TENURE_OWNED
 	_refund_deposit()
 	Notify.push("Bought out the %s. No more rent." % GameData.HOME_TIERS[tier_id]["name"], Notify.CATEGORY_SUCCESS)
@@ -690,8 +686,7 @@ static func _buy_move(tier_id: String) -> Dictionary:
 	if player["cash"] < net_buy_cost(tier_id):
 		return { "ok": false, "reason": "Not enough cash." }
 	var sold_name: String = _sell_current_home()
-	player["cash"] -= price
-	Bank.record(-price, "HQ purchase: %s" % tier["name"])
+	Bank.debit(price, "HQ purchase: %s" % tier["name"])
 	var moved: Dictionary = change_tier(tier_id, TENURE_OWNED)
 	var text: String = "Bought the %s. The keys are yours." % tier["name"]
 	if sold_name != "":
@@ -708,8 +703,7 @@ static func _sell_current_home() -> String:
 	if credit <= 0:
 		return ""
 	var tier_name: String = GameData.HOME_TIERS[GameState.state["home"]["tier"]]["name"]
-	GameState.state["player"]["cash"] += credit
-	Bank.record(credit, "HQ sale: %s" % tier_name)
+	Bank.credit(credit, "HQ sale: %s" % tier_name)
 	return tier_name
 
 
@@ -738,8 +732,7 @@ static func add_security(security_id: String) -> Dictionary:
 	var cost: int = security_cost(security_id)
 	if player["cash"] < cost:
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= cost
-	Bank.record(-cost, "HQ security: %s" % security_data["name"])
+	Bank.debit(cost, "HQ security: %s" % security_data["name"])
 	home["security"].append(security_id)
 	Notify.push("Installed %s." % security_data["name"], Notify.CATEGORY_SUCCESS)
 
@@ -809,8 +802,7 @@ static func set_room_use(slot: int, room_id: String) -> Dictionary:
 	var cost: int = room_data["cost"]
 	var old_id: String = get_room_in_slot(slot)
 
-	player["cash"] -= cost
-	Bank.record(-cost, "HQ room: %s" % room_data["name"])
+	Bank.debit(cost, "HQ room: %s" % room_data["name"])
 
 	if old_id != "":
 		_remove_room_effects(old_id)
@@ -905,8 +897,7 @@ static func buy_seat_upgrade(room_id: String) -> Dictionary:
 	var upgrade := next_seat_upgrade(room_id)
 	var cost: int = int(upgrade["cost"])
 	var room_name: String = GameData.HOME_ROOMS[room_id]["name"]
-	GameState.state["player"]["cash"] -= cost
-	Bank.record(-cost, "HQ room seat: %s" % room_name)
+	Bank.debit(cost, "HQ room seat: %s" % room_name)
 	GameState.state["home"]["roomSeats"][room_id] = int(upgrade["seats"])
 	# PROSE-REVIEW: drafted against CONTENT-GUIDE.md's tone.
 	Notify.push("%s now seats %d." % [room_name, int(upgrade["seats"])], Notify.CATEGORY_SUCCESS)

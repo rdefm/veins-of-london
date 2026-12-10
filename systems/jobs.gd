@@ -136,8 +136,7 @@ static func _fulfil_flat_pay_job(job: Dictionary) -> Dictionary:
 	# daily_tick() -> Jobs.roll_daily_offer() same call, whose "one active
 	# job at a time" guard would otherwise still see this (already-paid-out)
 	# job as active and starve the new day's fresh offer roll.
-	GameState.state["player"]["cash"] += job["pay"]
-	Bank.record(job["pay"], "James job")
+	Bank.credit(int(job["pay"]), "James job")
 	Contacts.award_relation("james", 5)
 	GameState.state["flags"]["jamesJobActive"] = false
 	GameState.state["flags"]["jamesJobAccepted"] = false
@@ -155,8 +154,7 @@ static func _fulfil_craft_job(job: Dictionary) -> Dictionary:
 		return { "ok": false, "reason": "Not enough on hand.", "have": have, "need": job["qty"] }
 
 	Crafting.inventory_remove(job["recipeKey"], job["qty"])
-	GameState.state["player"]["cash"] += job["totalPay"]
-	Bank.record(job["totalPay"], "James job")
+	Bank.credit(int(job["totalPay"]), "James job")
 	Contacts.award_relation("james", 5)
 	GameState.state["flags"]["jamesJobActive"] = false
 	GameState.state["flags"]["jamesJobAccepted"] = false

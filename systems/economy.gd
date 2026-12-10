@@ -149,8 +149,7 @@ static func execute_sale(items: Array) -> Dictionary:
 		EventBus.mark_changed()
 		return { "ok": true, "mugged": true, "gross": gross }
 	else:
-		player["cash"] += player_cut
-		Bank.record(player_cut, "Archie sale")
+		Bank.credit(player_cut, "Archie sale")
 		BusinessStats.record_sale(player_cut)
 		Objectives.refresh()
 		Modal.open("sale_result", { "earned": player_cut, "gross": gross, "mugged": false, "lucky": lucky })
@@ -162,8 +161,7 @@ static func complete_mugged_sale() -> Dictionary:
 	var earned: int = GameState.state["pendingSaleCut"]
 	GameState.state["pendingSaleCut"] = 0
 	if earned > 0:
-		GameState.state["player"]["cash"] += earned
-		Bank.record(earned, "Archie sale (contested)")
+		Bank.credit(earned, "Archie sale (contested)")
 		BusinessStats.record_sale(earned)
 	Objectives.refresh()
 	Modal.open("sale_result", { "earned": earned, "gross": earned * 2, "mugged": true })
@@ -336,9 +334,8 @@ static func execute_faction_purchase(faction_id: String, items: Array, unit_pric
 		if qty_totals[key] > FactionSim.for_sale(faction_id, key[0], key[1]):
 			return { "ok": false, "reason": "Not enough stock." }
 
-	player["cash"] -= total_cost
 	GameState.state["factions"][faction_id]["resources"] += total_cost
-	Bank.record(-total_cost, "%s purchase" % faction_id.capitalize())
+	Bank.debit(total_cost, "%s purchase" % faction_id.capitalize())
 	for item in items:
 		var kind: String = item["kind"]
 		var item_type: String = item["type"]
@@ -431,8 +428,7 @@ static func execute_faction_sale(faction_id: String, items: Array, contact_id: S
 		return { "ok": false, "reason": "They can't afford that." }
 
 	faction["resources"] = maxi(0, int(faction["resources"]) - total_earned)
-	player["cash"] += total_earned
-	Bank.record(total_earned, "%s sale" % faction_id.capitalize())
+	Bank.credit(total_earned, "%s sale" % faction_id.capitalize())
 	BusinessStats.record_sale(total_earned)
 	RelationAccrual.accrue_faction(faction_id, total_earned)
 	if contact_id != "":
@@ -555,8 +551,7 @@ static func sell_to_faction_from_sell_state(faction_id: String, contact_id: Stri
 		if delta > 0:
 			var faction: Dictionary = GameState.state["factions"][faction_id]
 			faction["resources"] = maxi(0, int(faction["resources"]) - delta)
-			GameState.state["player"]["cash"] += delta
-			Bank.record(delta, "Lucky price")
+			Bank.credit(delta, "Lucky price")
 			earned += delta
 		EventBus.mark_changed()
 

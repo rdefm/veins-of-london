@@ -12,3 +12,11 @@
 - [ ] Ledger gaps (if any) recorded under Comments, not closed
 - [ ] Seeded `scripts/sim_*.gd` outputs identical before/after
 - [ ] `scripts/check_all.sh` clean; tests pass
+
+## Comments
+
+Ledger gaps (migrated as `logged = false`, not closed; ask before changing):
+- `contact_texts.gd` reward cash: no bank entry.
+- `sparring.gd` spar fee: no bank entry.
+
+Verified: check_all clean, 5315 tests pass, sim_faction_economy seed=7 days=30 STATE_HASH identical before/after.
