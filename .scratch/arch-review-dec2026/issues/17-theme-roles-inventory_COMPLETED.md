@@ -6,11 +6,11 @@
 
 **Relevant files:** `docs/ui-vision.md` §2–§7, `theme/main_theme.tres`, `scenes/components/ui.gd`, `scenes/Main.gd` (`CardTheme.apply`, `_sync_theme`), `grep -rn add_theme_ scenes`. Source: `.scratch/arch-review-dec2026/architecture-review-dec2026.md` §3.1
 
-**Status:** ready-for-human (inventory written; awaiting approval before 18)
+**Status:** ready-for-agent (approved; 18 unblocked)
 
 - [x] Roles table per family
 - [x] Each role cites ≥2 call sites or is marked one-off
-- [ ] Human approval recorded under Comments
+- [x] Human approval recorded under Comments
 
 ## Findings that shape the roles
 
@@ -131,4 +131,8 @@ Open questions for approval:
 
 ## Comments
 
-(awaiting human approval)
+Human approved the table; decisions on the open questions:
+1. Font-size ladder: yes, collapse to named sizes (Caption 11, Small 12, Body 14, Emphasis 15); 13px labels round to 12 or 14.
+2. MutedLabel moves onto the `cardMuted` token (dark mode gets `#9fa9a4`).
+3. `event.gd` primary button becomes a `PrimaryButton` variation of ActionButton (larger margins 16/10 + 1px border).
+4. DarkKit palette (combat_prep, sell_menu_view, guard_kit_view) stays its own family-4 variation; folding into Map-card dark tokens is deferred until after the pilot.
