@@ -341,21 +341,6 @@ func run() -> void:
 		_restore_pool()
 	)
 
-	run_case("an_old_save_keeps_owens_text_state", func():
-		_join_owen(true)
-		var old_save: Dictionary = GameState.state.duplicate(true)
-		old_save.erase("contactTexts")
-		old_save["owenTexts"] = { "nextDay": 14.0, "played": { "flavour": 3.0 }, "playSeq": 3.0, "active": { "id": "flavour", "vars": {} } }
-		assert_true(SaveManager.import_string(JSON.stringify(old_save))["ok"], "loads")
-		assert_true(not GameState.state.has("owenTexts"), "old key dropped")
-		var owen_texts: Dictionary = GameState.state["contactTexts"]["owen"]
-		assert_eq(owen_texts["nextDay"], 14)
-		assert_eq(typeof(owen_texts["nextDay"]), TYPE_INT, "ints restored")
-		assert_eq(owen_texts["played"], { "flavour": 3 })
-		assert_eq(ContactTexts.active_replies("owen"), ["A", "B"], "the unanswered text still awaits a reply")
-		_restore_pool()
-	)
-
 	run_case("a_new_contact_is_data_only_with_gate_vein_source_and_rewards", func():
 		GameState.reset()
 		GameData.CONTACT_TEXTS = { "james": {

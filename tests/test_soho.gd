@@ -33,19 +33,13 @@ func run() -> void:
 		assert_true(not (Soho.is_unlocked()), "flag off")
 	)
 
-	run_case("closing_event_sets_flag_and_old_saves_backfill", func():
+	run_case("closing_event_sets_flag", func():
 		var ops: Array = []
 		var event: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/events/biz_a1_closing.json"))
 		for op in event["on_complete"]:
 			if op.get("flag", "") == "sohoUnlocked":
 				ops.append(op)
 		assert_eq(ops.size(), 1, "closing event sets sohoUnlocked")
-		var save := { "flags": { "bizA1Complete": true } }
-		SaveManager._migrate_soho_unlock(save)
-		assert_true(save["flags"]["sohoUnlocked"], "backfilled")
-		var early := { "flags": { "bizA1Complete": false } }
-		SaveManager._migrate_soho_unlock(early)
-		assert_true(not (early["flags"].get("sohoUnlocked", false)), "not backfilled before the event")
 	)
 
 	run_case("buying_ore_moves_cash_pool_and_demand", func():

@@ -577,20 +577,6 @@ func run() -> void:
 		assert_eq(GameState.state["factions"]["network"]["kitBurns"], [], "an empty kit logs no burn")
 	)
 
-	run_case("an_old_save_without_consumption_keys_backfills_them", func():
-		GameState.reset()
-		var save: Dictionary = GameState.state.duplicate(true)
-		for faction_id in save["factions"]:
-			for key in ["kitBurns", "shortfall", "consumeAccrued"]:
-				save["factions"][faction_id].erase(key)
-		SaveManager._migrate_faction_holdings(save)
-		for faction_id in save["factions"]:
-			var faction: Dictionary = save["factions"][faction_id]
-			assert_eq(faction["kitBurns"], [], "%s kitBurns backfills empty" % faction_id)
-			assert_eq(faction["shortfall"], {}, "%s shortfall backfills empty" % faction_id)
-			assert_eq(faction["consumeAccrued"], {}, "%s consumeAccrued backfills empty" % faction_id)
-	)
-
 	# §Per-vein kit allocation
 	run_case("every_faction_vein_carries_a_kit_after_allocation", func():
 		GameState.reset()
@@ -673,16 +659,6 @@ func run() -> void:
 		assert_eq(FactionSim.for_sale("firm", "consumable", "shield"), 3, "two shields are reserved for the vein")
 		GameState.state["player"]["cash"] = 1000000
 		assert_eq(Economy.execute_faction_purchase("firm", [{ "kind": "consumable", "type": "shield", "qty": 4 }])["reason"], "Not enough stock.", "buying into the reserve is refused")
-	)
-
-	run_case("an_old_save_without_vein_kits_backfills_them", func():
-		GameState.reset()
-		_seed_veins([_vein("s1", "firm", "physics", 50)])
-		_set_item("firm", "shield", 8)
-		_set_item("firm", "healingBurst", 8)
-		var save: Dictionary = GameState.state.duplicate(true)
-		SaveManager._migrate_faction_holdings(save)
-		assert_eq(save["world"]["sites"][0]["factionVein"]["kit"], { "shield": 2, "healingBurst": 1 }, "the vein kit backfills from holdings")
 	)
 
 	# ── Buying and selling (spec §Buying and selling, §Faction cash) ──

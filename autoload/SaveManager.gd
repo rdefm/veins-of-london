@@ -4,6 +4,10 @@ extends Node
 # autosaves. autosave() is called from daily_tick, exit_combat, event
 # completion, and every successful cash purchase.
 
+# Any change to the saved state's shape bumps SAVE_VERSION, and the migration
+# for it is gated on that version in _migrate_versions(). A migration goes
+# once MIN_SUPPORTED_VERSION passes its version. Migrations for changes with
+# no bump live in _run_always_migrations() with a reason each.
 const SAVE_VERSION := 18
 # Oldest save version still loadable; older saves are refused.
 const MIN_SUPPORTED_VERSION := 16
@@ -235,23 +239,10 @@ func _load_save_dict(raw: Dictionary, from_binary: bool = false) -> Dictionary:
 	if not from_binary:
 		_restore_int_types(filled)
 	_migrate_versions(filled)
-	_migrate_vein_station_veins(filled)
 	_strip_unowned_cultivator_veins(filled)
 	_backfill_vein_station_auto_feed(filled)
 	_fix_up_room_free_roles(filled)
-	_migrate_nadia_supply_order(filled)
-	_migrate_soho_unlock(filled)
-	_migrate_drop_put_to_work_message(filled)
-	_migrate_faction_holdings(filled)
-	_migrate_key_member_standing(filled)
-	_migrate_player_model(filled)
-	_migrate_weekly_cadence(filled)
-	_migrate_drop_delegation(filled)
-	_migrate_observation_rolls(filled)
-	_remap_retired_screen_id(filled)
-	_remap_retired_messages_list(filled)
-	_remap_retired_lab_screen(filled)
-	_remap_retired_notes_app(filled)
+	_run_always_migrations(filled)
 	GameState.state = filled
 	TickMemo.clear()
 	# The Dial page follows flags and the Dial itself, so a save mid-chain shows
@@ -262,126 +253,40 @@ func _load_save_dict(raw: Dictionary, from_binary: bool = false) -> Dictionary:
 	return { "ok": true }
 
 
-# R§3.10 "Weekly cadence": every offer's weekday is Monday, and an active
-# recurring contract due on another weekday moves to the next Monday. The
-# home arrears clock counts weeks (ADR 0006 "Weekly ordering"): a day count
-# rounds up to whole weeks.
-func _migrate_weekly_cadence(state: Dictionary) -> void:
-	var home: Dictionary = state.get("home", {})
-	if home.has("arrearsDays"):
-		home["arrearsWeeks"] = ceili(float(home["arrearsDays"]) / float(Calendar.days_per_week()))
-		home.erase("arrearsDays")
-	var sales: Dictionary = state.get("sales", {})
-	for offer in sales.get("pendingOffers", []):
-		offer["weekday"] = Offers.RECURRING_WEEKDAY
-	for contract in sales.get("activeContracts", []):
-		contract["weekday"] = Offers.RECURRING_WEEKDAY
-		if contract.get("contractType") == "recurring":
-			contract["dueDay"] = Calendar.monday_on_or_after(int(contract["dueDay"]))
+# Migrations that run on every load: each changed the saved shape without a
+# SAVE_VERSION bump, so they cannot be gated. Each is idempotent. An entry
+# goes once a bump lands after its change and MIN_SUPPORTED_VERSION passes it.
+func _run_always_migrations(save: Dictionary) -> void:
+	# Landed after the v16 bump (muscle-11), no bump.
+	_migrate_faction_muscle(save)
+	# Landed after the v18 bump (dial-event-polish 04), no bump.
+	_migrate_observation_rolls(save)
 
 
-# Sales delivers every contract (R§3.10 "Sales delivery"); per-contract
-# delegation fields are dropped. Between Beat 1 and the Staff tab opening,
-# Archie holds Sales, as the Beat 1 scene now sets.
-func _migrate_drop_delegation(state: Dictionary) -> void:
-	for contract in state.get("sales", {}).get("activeContracts", []):
-		contract.erase("delegated")
-		contract.erase("delegatedWholePeriod")
-	var flags: Dictionary = state.get("flags", {})
-	var archie: Dictionary = state.get("contacts", {}).get("archie", {})
-	if flags.get("bizArchieSalesRole", false) and not flags.get("bizStaffTabOpen", false) \
-			and archie.get("assignedRole") == null and archie.get("assignedRoom") == null:
-		archie["assignedRole"] = "sales"
-
-
-# A save's top-level owenTexts becomes contactTexts.owen.
-func _migrate_owen_texts(save: Dictionary) -> void:
-	if not save.has("owenTexts"):
-		return
-	var old: Variant = save["owenTexts"]
-	save.erase("owenTexts")
-	if old is Dictionary and not save["contactTexts"].has("owen"):
-		save["contactTexts"]["owen"] = old
-
-
-# player.model is a data/combat_visuals.json templates key; the "protagonist2"
-# sprite set is keyed "territorial3".
-func _migrate_player_model(save: Dictionary) -> void:
-	var player: Dictionary = save.get("player", {})
-	if player.get("model", "") == "protagonist2":
-		player["model"] = "territorial3"
-
-
-# A faction saved before leadership existed gets each contender's starting
-# standing and its current speaker as leader; existing values are kept.
-func _migrate_key_member_standing(save: Dictionary) -> void:
+# Muscle counts by level: a faction without a Muscle state gets one; scalar or
+# missing stockpile guards become level-1 count arrays; a faction vein with the
+# "guarded" tier guard and extraGuards becomes level-1 counts.
+func _migrate_faction_muscle(save: Dictionary) -> void:
 	for faction_id in save.get("factions", {}):
 		var faction: Dictionary = save["factions"][faction_id]
-		if not faction.has("standing"):
-			faction["standing"] = {}
-		for contact_id in KeyMembers.starting_standing(faction_id):
-			if not faction["standing"].has(contact_id):
-				faction["standing"][contact_id] = KeyMembers.starting_standing(faction_id)[contact_id]
-		if not faction.has("leader"):
-			faction["leader"] = KeyMembers.default_leader(faction_id)
-		if not faction.has("succession"):
-			faction["succession"] = KeyMembers.new_succession()
-		if not faction.has("gratitude"):
-			faction["gratitude"] = {}
-
-
-# A save without faction holdings gets the placeholder starting stock, with
-# any saved per-ore oreStock added on top; faction cash is left as saved.
-# A faction without a stockpile gets one picked now, and one without
-# stockpile guards gets its full guard target; missing consumption
-# keys (kitBurns, shortfall, consumeAccrued) start empty. Faction veins
-# without a kit get one from FactionSim.allocate_kits_in.
-func _migrate_faction_holdings(save: Dictionary) -> void:
-	for faction_id in save.get("factions", {}):
-		var faction: Dictionary = save["factions"][faction_id]
-		if not faction.has("holdings"):
-			faction["holdings"] = FactionSim.starting_holdings(faction_id)
-			var ore: Dictionary = faction["holdings"]["ore"]
-			var old_stock: Dictionary = faction.get("oreStock", {})
-			for ore_type in old_stock:
-				ore[ore_type] = int(ore.get(ore_type, 0)) + int(old_stock[ore_type])
-		faction.erase("oreStock")
-		if not faction.has("stockpile"):
-			faction["stockpile"] = FactionSim.pick_stockpile(faction_id)
-		var stock_guards: Variant = faction["stockpile"].get("guards")
-		if stock_guards == null:
-			faction["stockpile"]["guards"] = FactionSim.stockpile_counts(FactionSim.stockpile_guard_target(faction_id))
-		elif not (stock_guards is Array):
-			faction["stockpile"]["guards"] = FactionSim.stockpile_counts(int(stock_guards))
+		var stockpile: Dictionary = faction.get("stockpile", {})
+		if not stockpile.is_empty():
+			var stock_guards: Variant = stockpile.get("guards")
+			if stock_guards == null:
+				stockpile["guards"] = FactionSim.stockpile_counts(FactionSim.stockpile_guard_target(faction_id))
+			elif not (stock_guards is Array):
+				stockpile["guards"] = FactionSim.stockpile_counts(int(stock_guards))
 		if not faction.has("muscle"):
 			faction["muscle"] = Muscle.new_faction_state()
-		if not faction.has("kitBurns"):
-			faction["kitBurns"] = []
-		if not faction.has("shortfall"):
-			faction["shortfall"] = {}
-		if not faction.has("consumeAccrued"):
-			faction["consumeAccrued"] = {}
 	for site in save.get("world", {}).get("sites", []):
 		var vein: Variant = site.get("factionVein")
 		if vein != null and not (vein.get("guards") is Array):
-			# Pre-muscle faction vein: the "guarded" tier guard and extraGuards become level-1 counts.
 			var old_guards := int(vein.get("extraGuards", 0))
 			if vein.get("security", "") == "guarded":
 				vein["security"] = "warded"
 				old_guards += 1
 			vein["guards"] = FactionSim.stockpile_counts(old_guards)
 			vein.erase("extraGuards")
-		if vein != null and not vein.has("kit"):
-			FactionSim.allocate_kits_in(save)
-			break
-
-
-# Saves past the business Act 1 closing event unlock the Soho Marketplace.
-func _migrate_soho_unlock(save: Dictionary) -> void:
-	var flags: Dictionary = save.get("flags", {})
-	if flags.get("bizA1Complete", false):
-		flags["sohoUnlocked"] = true
-		save["flags"] = flags
 
 
 # R§3.9d: a stored observation read is d100 + bonus against fixed tier
@@ -409,91 +314,6 @@ func _read_current(read: Dictionary) -> bool:
 	return read.get("results", {}).values().all(func(result: Dictionary) -> bool: return result.has("natural"))
 
 
-# Strips undelivered biz_a1_put_to_work summons: that event has no data file.
-func _migrate_drop_put_to_work_message(save: Dictionary) -> void:
-	var pending: Array = save.get("pendingMessages", [])
-	save["pendingMessages"] = pending.filter(func(entry): return entry.get("kind", "") != "biz_a1_put_to_work")
-
-
-# A save with an in-progress col_a1_nadia_supply objective can't identify
-# which Collective door handled qualifying time-calc sales made before this
-# migration existed, so it receives one compatibility credit exactly once;
-# a completed objective is preserved without re-running its reward.
-func _migrate_nadia_supply_order(save: Dictionary) -> void:
-	var objectives: Dictionary = save.get("objectives", {})
-	var runtime: Dictionary = objectives.get("col_a1_nadia_supply", {})
-	var flags: Dictionary = save.get("flags", {})
-	if runtime.get("complete", false) or flags.get("colA1NadiaSupplied", false):
-		runtime["active"] = true
-		runtime["complete"] = true
-		objectives["col_a1_nadia_supply"] = runtime
-		flags["colA1NadiaSupplied"] = true
-		save["objectives"] = objectives
-		save["flags"] = flags
-		return
-	if not flags.get("colA1NadiaMet", false) or runtime.get("progress", {}).has("delivered"):
-		return
-
-	var faction: Dictionary = save.get("factions", {}).get("collective", {})
-	var current: Dictionary = faction.get("oreSold", {}).get("time", {})
-	var baseline: Dictionary = runtime.get("progress", {}).get("baseline", {})
-	var delivered := clampi(int(current.get("units", 0)) - int(baseline.get("units", 0)), 0, int(GameData.OBJECTIVES["col_a1_nadia_supply"]["params"]["qty"]))
-	runtime["active"] = true
-	runtime["complete"] = false
-	runtime["progress"] = { "delivered": delivered, "legacyCredit": true }
-	objectives["col_a1_nadia_supply"] = runtime
-	save["objectives"] = objectives
-
-
-# home/you/bag/inventory are retired screen ids, not tied to any
-# particular saveVersion (any save ever written could carry one), so this
-# lives outside the version-keyed migrate() table. A save with one of
-# these in currentScreen lands on the phone app grid on load instead of
-# soft-locking, and additionally resets phoneNav to its home view --
-# Main.gd's resolve_screen_id() covers the same case on the render side
-# but must not mutate state, so it deliberately leaves phoneNav alone.
-const RETIRED_CURRENT_SCREENS := ["home", "you", "bag", "inventory"]
-
-
-func _remap_retired_screen_id(save: Dictionary) -> void:
-	if not RETIRED_CURRENT_SCREENS.has(save.get("currentScreen", "")):
-		return
-	save["currentScreen"] = "phone"
-	var phone_nav: Dictionary = save.get("phoneNav", {})
-	phone_nav["app"] = "home"
-	phone_nav["selectedAxis"] = null
-	phone_nav["confirmingNewGame"] = false
-	save["phoneNav"] = phone_nav
-
-
-# A save can have phoneNav.app == "messages" with no selectedContactId --
-# a state MessagesApp.build() can't render (it assumes a contact is always
-# selected). Remaps back to the home grid, same as _remap_retired_screen_id().
-func _remap_retired_messages_list(save: Dictionary) -> void:
-	var phone_nav: Dictionary = save.get("phoneNav", {})
-	if phone_nav.get("app") == "messages" and phone_nav.get("selectedContactId") == null:
-		phone_nav["app"] = "home"
-		save["phoneNav"] = phone_nav
-
-
-# "lab" has no surviving app-grid equivalent, so it lands on "hq" (whose
-# "lab" zone opens hq_lab_bench) instead of "phone". No phoneNav reset
-# needed: state.benchNav has no field to read back into on a fresh state.
-func _remap_retired_lab_screen(save: Dictionary) -> void:
-	if save.get("currentScreen", "") == "lab":
-		save["currentScreen"] = "hq"
-
-
-# "notes" is the ToDo app's retired id; a save left open on it reopens ToDo.
-# Grid slot order comes from PhoneApps.apps(), never the save, so nothing
-# else carries the id.
-func _remap_retired_notes_app(save: Dictionary) -> void:
-	var phone_nav: Dictionary = save.get("phoneNav", {})
-	if phone_nav.get("app") == "notes":
-		phone_nav["app"] = "todo"
-		save["phoneNav"] = phone_nav
-
-
 # A save older than MIN_SUPPORTED_VERSION, or newer than SAVE_VERSION, is
 # rejected outright with a clear reason rather than half-loaded. A save with
 # no meta.saveVersion at all is treated as current (matches
@@ -506,21 +326,21 @@ func _check_save_version(save: Dictionary) -> Dictionary:
 	return { "ok": true }
 
 
-# Ordered, reusable migration hook: runs a per-version step for every version
-# N from the save's own up to SAVE_VERSION - 1, then stamps SAVE_VERSION. A
-# schema change that can be migrated adds one `match` arm; v16 (muscle) broke
-# compatibility, so everything older is refused.
-func _migrate_versions(save: Dictionary) -> void:
+# Runs the per-version step for every version N from the save's own up to
+# SAVE_VERSION - 1, then stamps SAVE_VERSION. A current-version save runs none.
+# Returns the from-versions that ran.
+func _migrate_versions(save: Dictionary) -> Array[int]:
+	var ran: Array[int] = []
 	var meta: Dictionary = save.get("meta", {})
 	var version: int = int(meta.get("saveVersion", SAVE_VERSION))
 	for from_version in range(version, SAVE_VERSION):
 		match from_version:
 			16:
 				_drop_dials(save)
-			_:
-				pass
+				ran.append(from_version)
 	meta["saveVersion"] = SAVE_VERSION
 	save["meta"] = meta
+	return ran
 
 
 # v16 -> v17 (R§6): Movements carry no ore, so every Dial, contact Dial and
@@ -568,7 +388,6 @@ func backfill_defaults(save: Dictionary) -> Dictionary:
 			result[key] = defaults[key]
 	# Staff wages all go through Business (R§3.10 "Business pot and payday").
 	result.erase("payroll")
-	_migrate_owen_texts(result)
 	_backfill_new_contacts(result, defaults)
 	_backfill_new_contact_keys(result, defaults)
 	_backfill_contact_combat_kits(result, defaults)
@@ -726,41 +545,6 @@ func _rename_quote_to_signed(contract: Dictionary) -> void:
 	if contract.has("quote") and not contract.has("signedQuote"):
 		contract["signedQuote"] = contract["quote"]
 		contract.erase("quote")
-
-
-# R§3.10 "Staff roles": the single shared veinStationVeins list moves onto
-# the Station occupant's cultivatorVeins list, or Owen's if he is the only
-# cultivator; with neither, the assignments are dropped (targets are kept).
-# Runs before _fix_up_room_free_roles, which may clear a room-free contact's Station room.
-func _migrate_vein_station_veins(state: Dictionary) -> void:
-	if not state.has("veinStationVeins"):
-		return
-	var old_list: Array = state["veinStationVeins"]
-	state.erase("veinStationVeins")
-	if old_list.is_empty():
-		return
-	var contacts: Dictionary = state.get("contacts", {})
-	var occupant: Variant = null
-	var cultivators: Array = []
-	for contact_id in contacts.keys():
-		var c: Dictionary = contacts[contact_id]
-		if not c.get("recruited", false):
-			continue
-		if c.get("assignedRoom") == "veinStation":
-			occupant = contact_id
-		if c.get("assignedRoom") == "veinStation" or c.get("assignedRole") == "cultivation":
-			cultivators.append(contact_id)
-	var destination: Variant = occupant
-	if destination == null and cultivators == ["owen"]:
-		destination = "owen"
-	if destination == null:
-		return
-	var lists: Dictionary = state["cultivatorVeins"]
-	if not lists.has(destination):
-		lists[destination] = []
-	for vein_id in old_list:
-		if not lists[destination].has(vein_id):
-			lists[destination].append(vein_id)
 
 
 # Every assigned station carries an auto-feed toggle; a save without one
@@ -1095,13 +879,13 @@ func _restore_int_types(state: Dictionary) -> void:
 		_int_dict_values(player.get("freeAction", {}))
 		_int_dict_values(player.get("orichalchum", {}))
 		_int_dict_values(player.get("craftedCounts", {}))
-		_migrate_inventory(player.get("inventory", {}))
+		_restore_inventory_ints(player.get("inventory", {}))
 		# player.stash mirrors orichalchum/inventory's own shapes one level
 		# down -- same int-restore/tier-migrate calls, scoped to the stash
 		# sub-dict backfill_defaults() already guarantees exists by now.
 		var stash: Dictionary = player.get("stash", {})
 		_int_dict_values(stash.get("orichalchum", {}))
-		_migrate_inventory(stash.get("inventory", {}))
+		_restore_inventory_ints(stash.get("inventory", {}))
 		for slot in player.get("loadout", {}).get("slots", []):
 			if slot is Dictionary:
 				_int_key(slot, "tier")
@@ -1563,16 +1347,10 @@ func _int_key(dict: Dictionary, key: String) -> void:
 
 
 # player.inventory[recipeKey] is a tier-bucketed { "<tier>": count } dict.
-# A save with a bare-number shape per recipe migrates into the tier-1
-# bucket instead of being rejected. A
-# save already in the bucketed shape just gets its counts int-ified.
-func _migrate_inventory(inventory: Dictionary) -> void:
-	for recipe_key in inventory.keys():
-		var value = inventory[recipe_key]
-		if value is Dictionary:
-			_int_dict_values(value)
-		else:
-			inventory[recipe_key] = { "1": int(value) }
+func _restore_inventory_ints(inventory: Dictionary) -> void:
+	for tier_counts in inventory.values():
+		if tier_counts is Dictionary:
+			_int_dict_values(tier_counts)
 
 
 func _int_dict_values(dict: Dictionary) -> void:

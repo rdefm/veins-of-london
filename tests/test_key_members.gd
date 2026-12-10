@@ -106,19 +106,6 @@ func run() -> void:
 		assert_eq(KeyMembers.leader_of("collective"), "des")
 	)
 
-	run_case("old_saves_backfill_standing_and_leader_from_the_speaker", func():
-		GameState.reset()
-		var save := { "factions": { "firm": { "relation": 3 } } }
-		SaveManager._migrate_key_member_standing(save)
-		assert_eq(save["factions"]["firm"]["leader"], "lusk")
-		assert_eq(save["factions"]["firm"]["standing"], { "lusk": 50, "mercer": 50 })
-		save["factions"]["firm"]["standing"]["lusk"] = 80
-		save["factions"]["firm"]["leader"] = "mercer"
-		SaveManager._migrate_key_member_standing(save)
-		assert_eq(save["factions"]["firm"]["standing"]["lusk"], 80, "kept")
-		assert_eq(save["factions"]["firm"]["leader"], "mercer", "kept")
-	)
-
 	run_case("standing_sources_move_by_data_weights_and_clamp", func():
 		GameState.reset()
 		var w: Dictionary = GameData.FACTION_INCIDENTS["succession"]["weights"]

@@ -2220,7 +2220,7 @@ func run() -> void:
 		GameState.reset()
 		var save: Dictionary = GameState.deep_copy(GameState.state)
 		save["factions"]["firm"]["stockpile"].erase("guards")
-		SaveManager._migrate_faction_holdings(save)
+		SaveManager._migrate_faction_muscle(save)
 		assert_eq(save["factions"]["firm"]["stockpile"]["guards"], FactionSim.stockpile_counts(FactionSim.stockpile_guard_target("firm")))
 	)
 

@@ -425,51 +425,14 @@ func run() -> void:
 		assert_true(not GameState.state.has("payroll"))
 	)
 
-	run_case("old_save_recurring_contract_due_mid_week_migrates_to_the_next_monday", func():
-		GameState.reset()
-		GameState.state["world"]["day"] = 3
-		var created: Dictionary = Offers.create_scripted_offer("scripted_physics_weekly")
-		var contract: Dictionary = Offers.accept_offer(created["offer"]["id"])["contract"]
-		var one_off: Dictionary = Offers.accept_offer(Offers.create_scripted_offer("scripted_life_order")["offer"]["id"])["contract"]
-		# An old save: recurring due on a WED, weekday THU.
-		contract["dueDay"] = 10
-		contract["weekday"] = 3
-		var one_off_due: int = one_off["dueDay"]
-		var text := SaveManager.export_string()
-		assert_true(SaveManager.import_string(text)["ok"])
-
-		var loaded: Array = GameState.state["sales"]["activeContracts"]
-		assert_eq(loaded[0]["dueDay"], 15, "WED day 10 moves to MON day 15")
-		assert_eq(loaded[0]["weekday"], 0)
-		assert_eq(loaded[1]["dueDay"], one_off_due, "a one-off keeps its deadline")
-
-		var round_trip := SaveManager.export_string()
-		assert_true(SaveManager.import_string(round_trip)["ok"])
-		assert_eq(GameState.state["sales"]["activeContracts"][0]["dueDay"], 15, "a Monday due day is left alone")
-	)
-
-	run_case("old_save_drops_contract_delegation_fields", func():
-		GameState.reset()
-		var offer: Dictionary = OffersSystem.create_scripted_offer("scripted_life_order")["offer"]
-		var contract: Dictionary = OffersSystem.accept_offer(offer["id"])["contract"]
-		contract["delegated"] = true
-		contract["delegatedWholePeriod"] = true
-		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
-		var loaded: Dictionary = GameState.state["sales"]["activeContracts"][0]
-		assert_true(not loaded.has("delegated"))
-		assert_true(not loaded.has("delegatedWholePeriod"))
-	)
-
-	run_case("old_save_between_beat_1_and_the_staff_tab_puts_archie_in_sales", func():
-		GameState.reset()
-		GameState.state["contacts"]["archie"]["recruited"] = true
-		GameState.state["flags"]["bizArchieSalesRole"] = true
-		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
-		assert_eq(GameState.state["contacts"]["archie"]["assignedRole"], "sales")
-		GameState.state["contacts"]["archie"]["assignedRole"] = null
-		GameState.state["flags"]["bizStaffTabOpen"] = true
-		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
-		assert_eq(GameState.state["contacts"]["archie"]["assignedRole"], null, "the player's own choice once the Staff tab is open")
+	run_case("a_current_version_save_runs_zero_gated_migrations", func():
+		var current := { "meta": { "saveVersion": SaveManager.SAVE_VERSION } }
+		assert_eq(SaveManager._migrate_versions(current), [] as Array[int], "v%d runs no gated step" % SaveManager.SAVE_VERSION)
+		var v17 := { "meta": { "saveVersion": 17 } }
+		assert_eq(SaveManager._migrate_versions(v17), [] as Array[int], "v17 has no gated step")
+		assert_eq(v17["meta"]["saveVersion"], SaveManager.SAVE_VERSION, "stamped current")
+		var v16 := { "meta": { "saveVersion": 16 } }
+		assert_eq(SaveManager._migrate_versions(v16), [16] as Array[int], "v16 runs the dial drop once")
 	)
 
 	run_case("faction_holdings_round_trip_with_int_counts", func():
@@ -484,42 +447,12 @@ func run() -> void:
 		assert_eq(typeof(GameState.state["factions"]["guild"]["holdings"]["items"]["timePearl"]["3"]), TYPE_INT)
 	)
 
-	run_case("old_save_ore_stock_migrates_into_backfilled_holdings_and_keeps_cash", func():
-		GameState.reset()
-		for faction_id in GameState.state["factions"]:
-			GameState.state["factions"][faction_id].erase("holdings")
-			GameState.state["factions"][faction_id]["oreStock"] = {}
-		GameState.state["factions"]["collective"]["oreStock"] = { "life": 5, "time": 9 }
-		GameState.state["factions"]["collective"]["resources"] = 37
-		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
-		var collective: Dictionary = GameState.state["factions"]["collective"]
-		assert_true(not collective.has("oreStock"), "oreStock is dropped")
-		var start := FactionSim.starting_holdings("collective")
-		assert_eq(FactionSim.ore_held("collective", "life"), int(start["ore"]["life"]) + 5, "old stock adds onto the backfill")
-		assert_eq(FactionSim.ore_held("collective", "time"), 9)
-		assert_eq(collective["holdings"]["items"], start["items"], "items backfilled at starting stock")
-		assert_eq(collective["resources"], 37, "faction cash unchanged")
-		assert_eq(GameState.state["factions"]["conclave"]["holdings"], FactionSim.starting_holdings("conclave"))
-	)
-
 	run_case("faction_stockpile_survives_save_load_unchanged", func():
 		GameState.reset()
 		GameState.state["factions"]["network"]["stockpile"]["revealedTo"].append("player")
 		var before: Dictionary = GameState.state["factions"]["network"]["stockpile"].duplicate(true)
 		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
 		assert_eq(GameState.state["factions"]["network"]["stockpile"], before, "load keeps the picked stockpile and its reveals")
-	)
-
-	run_case("old_save_without_stockpile_gets_one_picked_on_load", func():
-		GameState.reset()
-		for faction_id in GameState.state["factions"]:
-			GameState.state["factions"][faction_id].erase("stockpile")
-		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
-		for faction_id in GameState.state["factions"]:
-			var stockpile: Dictionary = GameState.state["factions"][faction_id]["stockpile"]
-			assert_true(FactionSim.home_districts(faction_id).has(stockpile["district"]), "%s backfilled in a home district" % faction_id)
-			assert_true(GameData.FACTIONS[faction_id]["stockpilePlaces"].has(stockpile["place"]), "%s backfilled place from data" % faction_id)
-			assert_eq(stockpile["revealedTo"], [], "%s backfilled unrevealed" % faction_id)
 	)
 
 	run_case("old_save_faction_guard_counts_migrate_to_level_one_arrays", func():
@@ -541,18 +474,6 @@ func run() -> void:
 		assert_true(not loaded.has("extraGuards"))
 		assert_eq(GameState.state["factions"]["firm"]["stockpile"]["guards"], [3, 0, 0, 0, 0])
 		assert_eq(Muscle.faction_reserve("firm"), [0, 0, 0, 0, 0], "an empty Reserve is backfilled")
-	)
-
-	run_case("old_save_arrears_day_clock_migrates_to_whole_weeks", func():
-		GameState.reset()
-		GameState.state["home"]["arrears"] = 300
-		GameState.state["home"].erase("arrearsWeeks")
-		GameState.state["home"]["arrearsDays"] = 9
-		assert_true(SaveManager.import_string(SaveManager.export_string())["ok"])
-		var home: Dictionary = GameState.state["home"]
-		assert_eq(home["arrearsWeeks"], 2, "9 days rounds up to 2 weeks")
-		assert_eq(typeof(home["arrearsWeeks"]), TYPE_INT)
-		assert_true(not home.has("arrearsDays"), "the day clock is dropped")
 	)
 
 	run_case("save_mutate_load_round_trips_messages_with_day_int_intact", func():
@@ -1056,22 +977,6 @@ func run() -> void:
 		assert_true(not GameState.state["production"]["overrides"]["timePearl"].has("keep"), "legacy Keep dropped")
 	)
 
-	run_case("loading_an_old_vein_station_list_moves_it_to_the_station_occupant", func():
-		GameState.reset()
-		var legacy: Dictionary = GameState.deep_copy(GameState.state)
-		legacy.erase("cultivatorVeins")
-		legacy["veinStationVeins"] = ["v1", "v2"]
-		legacy["player"]["veins"] = [Fixtures.player_vein_with(), Fixtures.player_vein_with({ "id": "v2" })]
-		legacy["veinStationTargets"] = { "v1": 60.0, "v2": 80.0 }
-		legacy["contacts"]["archie"]["recruited"] = true
-		legacy["contacts"]["archie"]["assignedRoom"] = "veinStation"
-
-		assert_true(SaveManager._load_save_dict(legacy)["ok"])
-		assert_eq(GameState.state["cultivatorVeins"], { "archie": ["v1", "v2"] }, "occupant takes the list, even though founder fix-up clears the room")
-		assert_eq(GameState.state["veinStationTargets"], { "v1": 60, "v2": 80 }, "targets stay keyed by vein id")
-		assert_true(not GameState.state.has("veinStationVeins"), "old key removed")
-	)
-
 	run_case("loading_an_old_save_backfills_station_auto_feed_on", func():
 		GameState.reset()
 		var legacy: Dictionary = GameState.deep_copy(GameState.state)
@@ -1082,30 +987,6 @@ func run() -> void:
 
 		assert_true(SaveManager._load_save_dict(legacy)["ok"])
 		assert_eq(GameState.state["veinStationAutoFeed"], { "v1": true })
-	)
-
-	run_case("loading_an_old_vein_station_list_goes_to_owen_when_he_is_the_only_cultivator", func():
-		GameState.reset()
-		var legacy: Dictionary = GameState.deep_copy(GameState.state)
-		legacy.erase("cultivatorVeins")
-		legacy["veinStationVeins"] = ["v1"]
-		legacy["player"]["veins"] = [Fixtures.player_vein_with()]
-		legacy["contacts"]["owen"]["recruited"] = true
-		legacy["contacts"]["owen"]["assignedRole"] = "cultivation"
-
-		assert_true(SaveManager._load_save_dict(legacy)["ok"])
-		assert_eq(GameState.state["cultivatorVeins"], { "owen": ["v1"] })
-	)
-
-	run_case("loading_an_old_vein_station_list_with_no_cultivator_drops_it", func():
-		GameState.reset()
-		var legacy: Dictionary = GameState.deep_copy(GameState.state)
-		legacy.erase("cultivatorVeins")
-		legacy["veinStationVeins"] = ["v1"]
-
-		assert_true(SaveManager._load_save_dict(legacy)["ok"])
-		assert_eq(GameState.state["cultivatorVeins"], {})
-		assert_true(not GameState.state.has("veinStationVeins"))
 	)
 
 	run_case("loading_strips_unowned_vein_ids_from_cultivator_lists", func():
@@ -1120,14 +1001,6 @@ func run() -> void:
 
 	run_case("new_game_player_model_is_territorial3", func():
 		GameState.reset()
-		assert_eq(GameState.state["player"]["model"], "territorial3")
-	)
-
-	run_case("loading_a_protagonist2_save_migrates_player_model_to_territorial3", func():
-		GameState.reset()
-		var legacy: Dictionary = GameState.deep_copy(GameState.state)
-		legacy["player"]["model"] = "protagonist2"
-		assert_true(SaveManager.import_string(JSON.stringify(legacy))["ok"])
 		assert_eq(GameState.state["player"]["model"], "territorial3")
 	)
 
@@ -1283,24 +1156,6 @@ func run() -> void:
 	)
 
 	# ── ticket 64: legacy flat-int inventory migration ───────────────────
-
-	run_case("loading_a_pre_ticket_64_save_migrates_flat_int_inventory_into_the_0_bucket", func():
-		GameState.reset()
-		var legacy: Dictionary = GameState.deep_copy(GameState.state)
-		# Pre-ticket-64 shape: player.inventory[recipeKey] was a bare count,
-		# not a { tier: count } dict. JSON round-trips every number as a
-		# float, same as every other int field this suite exercises.
-		legacy["player"]["inventory"] = { "timePearl": 5.0, "enhancementPowder": 0.0, "rewind": 2.0 }
-
-		var result := SaveManager.import_string(JSON.stringify(legacy))
-		assert_true(result["ok"], "a legacy flat-int inventory should load without crashing")
-
-		var inventory: Dictionary = GameState.state["player"]["inventory"]
-		assert_eq(inventory["timePearl"], { "1": 5 }, "a legacy count migrates into the tier-1 bucket, as an int not a float")
-		assert_eq(inventory["enhancementPowder"], { "1": 0 }, "a zero legacy count still migrates to a (empty-valued) '1' bucket rather than being dropped")
-		assert_eq(inventory["rewind"], { "1": 2 }, "each recipe key migrates independently")
-		assert_eq(Crafting.inventory_qty("timePearl"), 5, "the migrated stock is usable through the normal inventory_qty API")
-	)
 
 	run_case("loading_a_save_already_in_the_tiered_inventory_shape_leaves_it_untouched_besides_int_ifying", func():
 		GameState.reset()
@@ -1646,28 +1501,6 @@ func run() -> void:
 		assert_eq(stash["inventory"]["timePearl"], { "1": 3 }, "a bare-number stash inventory entry migrates into the tier-1 bucket, same as player.inventory")
 	)
 
-	run_case("loading_a_save_with_a_retired_currentScreen_lands_on_phone_home", func():
-		for retired_id in ["home", "you", "bag", "inventory"]:
-			GameState.reset()
-			GameState.state["currentScreen"] = retired_id
-			GameState.state["phoneNav"]["app"] = "messages"
-			GameState.state["phoneNav"]["selectedAxis"] = "economic"
-			GameState.state["phoneNav"]["confirmingNewGame"] = true
-			var save_result := SaveManager.save_to_slot(TEST_SLOT)
-			assert_true(save_result["ok"], "save_to_slot should succeed")
-
-			GameState.reset()
-			var load_result := SaveManager.load_from_slot(TEST_SLOT)
-			assert_true(load_result["ok"], "load_from_slot should succeed")
-
-			assert_eq(GameState.state["currentScreen"], "phone", "%s should remap to phone on load" % retired_id)
-			assert_eq(GameState.state["phoneNav"]["app"], "home", "phoneNav should reset to the grid, not whatever app was last open")
-			assert_eq(GameState.state["phoneNav"]["selectedAxis"], null, "phoneNav.selectedAxis should reset")
-			assert_eq(GameState.state["phoneNav"]["confirmingNewGame"], false, "phoneNav.confirmingNewGame should reset")
-
-			SaveManager.delete_slot(TEST_SLOT)
-	)
-
 	run_case("loading_a_save_with_a_live_currentScreen_leaves_it_untouched", func():
 		GameState.reset()
 		GameState.state["currentScreen"] = "hq"
@@ -1679,23 +1512,6 @@ func run() -> void:
 		assert_true(load_result["ok"], "load_from_slot should succeed")
 
 		assert_eq(GameState.state["currentScreen"], "hq", "a non-retired screen id should pass through unchanged")
-
-		SaveManager.delete_slot(TEST_SLOT)
-	)
-
-	run_case("loading_a_save_open_on_the_retired_notes_app_reopens_todo", func():
-		GameState.reset()
-		GameState.state["currentScreen"] = "phone"
-		GameState.state["phoneNav"]["app"] = "notes"
-		var save_result := SaveManager.save_to_slot(TEST_SLOT)
-		assert_true(save_result["ok"], "save_to_slot should succeed")
-
-		GameState.reset()
-		var load_result := SaveManager.load_from_slot(TEST_SLOT)
-		assert_true(load_result["ok"], "load_from_slot should succeed")
-
-		assert_eq(GameState.state["phoneNav"]["app"], "todo", "the old notes id should remap to todo")
-		assert_true(PhoneAppRegistry.REGISTRY.has(GameState.state["phoneNav"]["app"]), "the remapped id must be a live app")
 
 		SaveManager.delete_slot(TEST_SLOT)
 	)
