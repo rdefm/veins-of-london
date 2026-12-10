@@ -161,7 +161,7 @@ static func _place_title(place_id: String, top: bool) -> Control:
 	var vein: Variant = Cultivating.find_vein(place_id)
 	if vein != null:
 		row.add_child(MapCardStyle.label("●", 14, MapPalette.ore_colour(vein["oreType"])))
-	row.add_child(MapCardStyle.section_label(GuardUpkeep.place_label(place_id)))
+	row.add_child(MapCardStyle.section_label(GuardUpkeep.place_label_short(place_id)))
 	if top:
 		row.add_child(MapCardStyle.label(MOST_VALUABLE, 11, MapCardStyle.gold()))
 	return row
@@ -274,7 +274,7 @@ static func _folded_row(place_id: String, toggle: Callable) -> Control:
 	panel.add_child(tap)
 	var row := UI.hbox(8)
 	row.add_child(MapCardStyle.label("●", 14, MapPalette.ore_colour(vein["oreType"])))
-	var name_label := MapCardStyle.label(GuardUpkeep.place_label(place_id), 13, MapCardStyle.ink())
+	var name_label := MapCardStyle.label(GuardUpkeep.place_label_short(place_id), 13, MapCardStyle.ink())
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 	row.add_child(MapCardStyle.label("0/%d" % Muscle.cap(place_id), 12, MapCardStyle.dim()))

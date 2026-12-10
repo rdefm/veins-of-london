@@ -144,7 +144,7 @@ static func place_ids() -> Array[String]:
 static func place_header(place_id: String) -> String:
 	var count := Muscle.guards_at(place_id).size()
 	var cap := Muscle.cap(place_id)
-	var label := GuardUpkeep.place_label(place_id)
+	var label := GuardUpkeep.place_label_short(place_id)
 	if cap < 0:
 		return "%s · %d" % [label, count]
 	return "%s · %d/%d · Security %s" % [label, count, cap, Muscle.score_text(place_id)]
@@ -273,7 +273,7 @@ static func trait_names(g: Dictionary) -> String:
 
 # The guard's post, with "Injured" while they're out.
 static func post_text(g: Dictionary) -> String:
-	var text := GuardUpkeep.place_label(g["post"])
+	var text := GuardUpkeep.place_label_short(g["post"])
 	if Muscle.injury_days_left(g) > 0:
 		text += " · Injured · %dd" % Muscle.injury_days_left(g)
 	if int(g["trainingUntilDay"]) > int(GameState.state["world"]["day"]):

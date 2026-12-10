@@ -74,7 +74,7 @@ static func _build_chart() -> Control:
 static func _build_place(place_id: String, open: bool, toggle: Callable) -> Array:
 	var nodes: Array = []
 	var guards := Muscle.guards_at(place_id)
-	var head := "%s %s · £%d" % ["▾" if open else "▸", GuardUpkeep.place_label(place_id), GuardUpkeep.place_week_spend(place_id)]
+	var head := "%s %s · £%d" % ["▾" if open else "▸", GuardUpkeep.place_label_short(place_id), GuardUpkeep.place_week_spend(place_id)]
 	if not guards.is_empty():
 		head += " · %d guard%s" % [guards.size(), "" if guards.size() == 1 else "s"]
 	var row := MapCardStyle.option_row(head, func(): toggle.call(place_id), open)

@@ -22,6 +22,24 @@ func run() -> void:
 		assert_eq(GameState.state["factions"]["collective"]["resources"], 100000 - due)
 	)
 
+	run_case("place_label_short_reads_district_ore_and_level", func():
+		GameState.reset()
+		var a := Fixtures.seed_vein("va", 50)
+		var b := Fixtures.seed_vein("vb", 50)
+		b["district"] = a["district"]
+		b["oreType"] = a["oreType"]
+		a["level"] = 3
+		b["level"] = 5
+		var district: String = GameData.DISTRICTS[a["district"]]["name"]
+		var ore: String = String(GameData.ORE_TYPES[a["oreType"]]["name"]).trim_suffix(" Orichalchum")
+		assert_eq(GuardUpkeep.place_label_short("va"), "%s · %s L3" % [district, ore])
+		assert_eq(GuardUpkeep.place_label_short("vb"), "%s · %s L5" % [district, ore])
+		assert_eq(GuardUpkeep.place_label_short(GuardUpkeep.HOME_PLACE_ID), "HQ")
+		assert_eq(GuardUpkeep.place_label_short(Muscle.POST_RESERVE), "Reserve")
+		assert_eq(GuardUpkeep.place_label_short("gone"), "a lost vein")
+		assert_true(GuardUpkeep.place_label("va").contains("—"), "long label unchanged")
+	)
+
 	run_case("a_faction_s_volunteer_guards_are_not_billed", func():
 		GameState.reset()
 		GameData.FACTIONS["collective"]["volunteerGuards"] = 2

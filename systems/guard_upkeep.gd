@@ -135,6 +135,16 @@ static func place_label(place_id: String) -> String:
 	return "%s — %s" % [GameData.DISTRICTS[vein["district"]]["name"], GameData.ORE_TYPES[vein["oreType"]]["name"]]
 
 
+# Security UI form of place_label: a vein reads "District · Ore L<n>"; HQ,
+# Reserve, Training and a lost vein are unchanged.
+static func place_label_short(place_id: String) -> String:
+	var vein: Variant = Cultivating.find_vein(place_id)
+	if vein == null or place_id == HOME_PLACE_ID or place_id == Muscle.POST_RESERVE or place_id == TRAINING_PLACE_ID:
+		return place_label(place_id)
+	var ore: String = String(GameData.ORE_TYPES[vein["oreType"]]["name"]).trim_suffix(" Orichalchum")
+	return "%s · %s L%d" % [GameData.DISTRICTS[vein["district"]]["name"], ore, int(vein.get("level", 1))]
+
+
 # A player guard payment: a guard expense in BusinessStats and today's
 # history entry for place_id.
 static func record_payment(place_id: String, amount: int) -> void:

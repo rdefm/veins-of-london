@@ -9,7 +9,7 @@ extends RefCounted
 
 static func build(container: VBoxContainer, data: Dictionary) -> void:
 	var place_id := str(data.get("place", ""))
-	container.add_child(UI.heading("Assign to %s" % GuardUpkeep.place_label(place_id), 20))
+	container.add_child(UI.heading("Assign to %s" % GuardUpkeep.place_label_short(place_id), 20))
 	var options: Array = Muscle.reserve().filter(func(g): return Muscle.is_available(g["id"]))
 	if options.is_empty():
 		var hire := MapCardStyle.option_row("No one in reserve — Hire ›", func(): Modal.open("guard_hire"))

@@ -144,7 +144,7 @@ static func status_text(g: Dictionary) -> String:
 			return "Training · %dd" % int(s["days"])
 		Muscle.STATUS_RESERVE:
 			return "Reserve"
-	return GuardUpkeep.place_label(g["post"])
+	return GuardUpkeep.place_label_short(g["post"])
 
 
 static func status_pill(g: Dictionary) -> PanelContainer:
