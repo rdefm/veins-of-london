@@ -2903,13 +2903,11 @@ static func _sign_talks(faction_id: String, terms: Dictionary) -> void:
 	var paid := int(terms[TERM_CASH_TO_FACTION])
 	var received := int(terms[TERM_CASH_TO_PLAYER])
 	if paid > 0:
-		player["cash"] -= paid
+		Bank.debit(paid, "Truce terms: %s" % faction_name)
 		faction["resources"] += paid
-		Bank.record(-paid, "Truce terms: %s" % faction_name)
 	if received > 0:
 		faction["resources"] -= received
-		player["cash"] += received
-		Bank.record(received, "Truce terms: %s" % faction_name)
+		Bank.credit(received, "Truce terms: %s" % faction_name)
 	for vein_id in terms[TERM_VEINS_TO_FACTION]:
 		VeinTrade.transfer_to_faction(vein_id, faction_id, 0, false)
 	for vein_id in terms[TERM_VEINS_TO_PLAYER]:
@@ -2951,10 +2949,8 @@ static func _pay_weekly(from: String, to: String, amount: int) -> void:
 	var cfg: Dictionary = _ncfg()["paymentNotify"]
 	if from == Shares.PLAYER:
 		var paid := mini(amount, int(GameState.state["player"]["cash"]))
-		GameState.state["player"]["cash"] -= paid
+		Bank.debit(paid, "Truce payment: %s" % _party_name(to))
 		GameState.state["factions"][to]["resources"] += paid
-		if paid > 0:
-			Bank.record(-paid, "Truce payment: %s" % _party_name(to))
 		if paid < amount:
 			Notify.push(cfg["short"] % [_party_name(to), paid, amount], Notify.CATEGORY_WARNING)
 		else:
@@ -2964,9 +2960,8 @@ static func _pay_weekly(from: String, to: String, amount: int) -> void:
 	var sent := mini(amount, int(faction["resources"]))
 	faction["resources"] -= sent
 	if to == Shares.PLAYER:
-		GameState.state["player"]["cash"] += sent
 		if sent > 0:
-			Bank.record(sent, "Truce payment: %s" % _party_name(from))
+			Bank.credit(sent, "Truce payment: %s" % _party_name(from))
 			Notify.push(cfg["received"] % [_party_name(from), sent], Notify.CATEGORY_SUCCESS)
 	else:
 		GameState.state["factions"][to]["resources"] += sent

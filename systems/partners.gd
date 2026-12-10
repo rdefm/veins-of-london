@@ -278,9 +278,8 @@ static func _settle_option(faction_id: String, payload: Dictionary, option: Stri
 	var player: Dictionary = GameState.state["player"]
 	if int(player["cash"]) < amount:
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= amount
+	Bank.debit(amount, "Loan to %s" % _name(faction_id))
 	GameState.state["factions"][faction_id]["resources"] += amount
-	Bank.record(-amount, "Loan to %s" % _name(faction_id))
 	return { "ok": true }
 
 

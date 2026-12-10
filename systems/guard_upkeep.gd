@@ -60,8 +60,7 @@ static func pay_hire_advance(place_id: String, weekly: int = -1) -> Dictionary:
 	var player: Dictionary = GameState.state["player"]
 	if int(player["cash"]) < advance:
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= advance
-	Bank.record(-advance, HIRE_BANK_LABEL)
+	Bank.debit(advance, HIRE_BANK_LABEL)
 	record_payment(place_id, advance)
 	return { "ok": true, "amount": advance }
 
@@ -109,8 +108,7 @@ static func pay_monday_bill() -> Dictionary:
 		result["short"] = true
 		start_shortfall(hired_guard_ids(), 0, result["due"])
 		return result
-	player["cash"] -= result["due"]
-	Bank.record(-result["due"], WAGES_BANK_LABEL)
+	Bank.debit(int(result["due"]), WAGES_BANK_LABEL)
 	var muscle_wages := muscle_wages_by_place()
 	for place_id in muscle_wages:
 		record_payment(place_id, int(muscle_wages[place_id]))
@@ -320,8 +318,7 @@ static func _auto_resolve(shortfall: Dictionary) -> Dictionary:
 	if pot_era:
 		reserve -= paid
 	elif paid > 0:
-		player["cash"] -= paid
-		Bank.record(-paid, WAGES_BANK_LABEL)
+		Bank.debit(paid, WAGES_BANK_LABEL)
 	_close_shortfall(reserve, paid, kept, walked)
 	return { "paid": paid, "kept": kept, "walked": walked }
 
@@ -333,8 +330,7 @@ static func _close_shortfall(leftover_reserve: int, paid: int, kept: int, walked
 		if Business.is_pot_active():
 			GameState.state["business"]["float"] += leftover_reserve
 		else:
-			GameState.state["player"]["cash"] += leftover_reserve
-			Bank.record(leftover_reserve, RESERVE_BANK_LABEL)
+			Bank.credit(leftover_reserve, RESERVE_BANK_LABEL)
 	GameState.state["guardUpkeep"]["pendingShortfall"] = null
 	if paid > 0:
 		Notify.push("Guard wages: -£%d for %d guard%s this week." % [paid, kept, "" if kept == 1 else "s"])
@@ -386,8 +382,7 @@ static func confirm_shortfall(keep: Array) -> Dictionary:
 			walked[g["post"]] = int(walked.get(g["post"], 0)) + 1
 			Muscle.walk(g["id"])
 	if int(quote["cashNeeded"]) > 0:
-		player["cash"] -= int(quote["cashNeeded"])
-		Bank.record(-int(quote["cashNeeded"]), WAGES_BANK_LABEL)
+		Bank.debit(int(quote["cashNeeded"]), WAGES_BANK_LABEL)
 	var leftover := int(quote["reserve"]) - (int(quote["cost"]) - int(quote["cashNeeded"]))
 	_close_shortfall(leftover, int(quote["cost"]), kept.size(), walked)
 	return { "ok": true, "paid": quote["cost"], "walked": walked }

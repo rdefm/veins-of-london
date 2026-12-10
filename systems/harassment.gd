@@ -246,8 +246,7 @@ static func repair_security(vein_id: String) -> Dictionary:
 	var player: Dictionary = GameState.state["player"]
 	if player["cash"] < cost:
 		return { "ok": false, "reason": "Not enough cash." }
-	player["cash"] -= cost
-	Bank.record(-cost, "Vein security repair")
+	Bank.debit(cost, "Vein security repair")
 	GameState.state["harassment"]["active"] = active().filter(func(r: Dictionary) -> bool:
 		return not (r.get("veinId", "") == vein_id and r["kind"] == KIND_SECURITY_DEGRADE))
 	EventBus.mark_changed()
@@ -259,8 +258,7 @@ static func fine(amount: int) -> int:
 	var player: Dictionary = GameState.state["player"]
 	var paid := mini(amount, int(player["cash"]))
 	if paid > 0:
-		player["cash"] -= paid
-		Bank.record(-paid, "Fine")
+		Bank.debit(paid, "Fine")
 	return paid
 
 

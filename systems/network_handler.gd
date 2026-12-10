@@ -521,8 +521,7 @@ static func _charge(price: int, bank_label: String) -> bool:
 	var player: Dictionary = GameState.state["player"]
 	if player["cash"] < price:
 		return false
-	player["cash"] -= price
-	Bank.record(-price, bank_label)
+	Bank.debit(price, bank_label)
 	Factions.adjust_player_relation("network", RELATION_GAIN)
 	RelationAccrual.accrue_faction("network", price)
 	EventBus.mark_changed()

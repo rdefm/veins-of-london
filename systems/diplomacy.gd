@@ -463,8 +463,7 @@ static func gift_cash(contact_id: String, amount: int) -> Dictionary:
 	var gain := gift_gain(contact_id, amount, false)
 	if gain < 1:
 		return { "ok": false, "reason": "Too little to notice." }
-	GameState.state["player"]["cash"] -= amount
-	Bank.record(-amount, "Gift to %s" % KeyMembers.member(contact_id)["name"])
+	Bank.debit(amount, "Gift to %s" % KeyMembers.member(contact_id)["name"])
 	return _land_gift(contact_id, gain, GIFT_CASH)
 
 

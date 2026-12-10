@@ -773,9 +773,7 @@ static func train(id: String) -> Dictionary:
 		return { "ok": false, "reason": reason }
 	var g := guard(id)
 	var cost := train_cost(g)
-	GameState.state["player"]["cash"] -= cost
-	Bank.record(-cost, "Guard training")
-	BusinessStats.record_expense(cost, BusinessStats.EXPENSE_GUARD)
+	Bank.debit(cost, "Guard training", BusinessStats.EXPENSE_GUARD)
 	GuardUpkeep.record_history(GuardUpkeep.TRAINING_PLACE_ID, cost)
 	g["trainingUntilDay"] = int(GameState.state["world"]["day"]) + int(GameData.MUSCLE["training"]["days"])
 	award_xp(id, XP_TRAINING)

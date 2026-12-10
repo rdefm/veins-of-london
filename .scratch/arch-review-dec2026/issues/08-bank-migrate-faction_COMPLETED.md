@@ -12,3 +12,9 @@
 - [ ] Ledger gaps (if any) recorded under Comments, not closed
 - [ ] Seeded `scripts/sim_*.gd` outputs identical before/after
 - [ ] `scripts/check_all.sh` clean; tests pass
+
+## Comments
+
+- 20 cash writes migrated to `Bank.credit`/`Bank.debit` (faction_ai 4, diplomacy 1, partners 1, perks 3, player_moves 1, network_handler 1, harassment 2, guard_upkeep 5, muscle 1). All were logged already: no ledger gaps found.
+- muscle.gd training now passes `EXPENSE_GUARD` to `Bank.debit` (same order: log, then expense).
+- Sims: deterministic columns identical before/after; `fCash` column varies run-to-run even on identical code (pre-existing nondeterminism).

@@ -288,8 +288,7 @@ static func pay_racket_fee() -> int:
 		Notify.push("You can't cover the Firm's £%d. The protection ends." % fee, Notify.CATEGORY_WARNING)
 		EventBus.mark_changed()
 		return 0
-	player["cash"] -= fee
-	Bank.record(-fee, "Protection")
+	Bank.debit(fee, "Protection")
 	Notify.push("Protection: -£%d to the Firm this week." % fee)
 	EventBus.mark_changed()
 	return fee
@@ -450,8 +449,7 @@ static func commission_market_move(move_id: String, target_id: String) -> Dictio
 	var candidate := FactionAI._move_candidate(NETWORK, target_id, move_id)
 	if candidate.is_empty():
 		return { "ok": false, "reason": "Nothing there for them to work with." }
-	player["cash"] -= cost
-	Bank.record(-cost, "Network commission")
+	Bank.debit(cost, "Network commission")
 	GameState.state["perks"]["commissionDay"] = int(GameState.state["world"]["day"])
 	FactionAI._make_move(NETWORK, target_id, candidate)
 	EventBus.mark_changed()
@@ -556,8 +554,7 @@ static func conclave_nudge(section: String, state_id: String, direction: String)
 	var cost := int(params["cost"])
 	if int(player["cash"]) < cost:
 		return { "ok": false, "reason": "You can't cover £%d." % cost }
-	player["cash"] -= cost
-	Bank.record(-cost, "Conclave nudge")
+	Bank.debit(cost, "Conclave nudge")
 	GameState.state["perks"]["nudgeDay"] = int(GameState.state["world"]["day"])
 	var strength := int(params["strength"])
 	Barometer.shift_state(section, state_id, strength if direction == "push" else -strength)

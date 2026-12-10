@@ -68,8 +68,7 @@ static func perform(move_id: String, faction_id: String, site_id: String = "") -
 		return { "ok": false, "reason": reason }
 	var m := move(move_id)
 	var cost: int = int(m["cost"]["cash"])
-	GameState.state["player"]["cash"] -= cost
-	Bank.record(-cost, String(m["label"]))
+	Bank.debit(cost, String(m["label"]))
 	for i in int(m["cost"]["blocks"]):
 		TimeSystem.advance_time_block()
 
