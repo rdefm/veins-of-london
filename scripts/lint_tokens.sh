@@ -116,4 +116,38 @@ if [ -n "$cash_hits" ]; then
 	fi
 fi
 
+# --- 6. Key state slices are written only by their owner system ---
+# Owner table: slice:owner-file. Flags a write through state["slice"] (assign,
+# compound-assign, append/erase/clear/merge/...) from any other file in systems/,
+# scenes/, autoload/. Pre-existing hits are file:line entries in
+# lint_slice_writers_allowlist.txt; new code must go through the owner's API.
+SLICE_OWNERS='turf:systems/turf.gd market:systems/market.gd shares:systems/shares.gd objectives:systems/objectives.gd muscle:systems/muscle.gd'
+SLICE_ALLOWLIST="$SCRIPT_DIR/lint_slice_writers_allowlist.txt"
+SLICE_NAMES="turf|market|shares|objectives|muscle"
+SLICE_REGEX='state\[("|'"'"')('"$SLICE_NAMES"')("|'"'"')\]([^#]*[^=!<>:]=[^=]|[^#]*\.(append|append_array|erase|clear|merge|insert|push_back|pop_back|pop_front|remove_at|sort|resize)\()'
+slice_hits="$(grep -rnE "$SLICE_REGEX" --include='*.gd' systems scenes autoload || true)"
+if [ -n "$slice_hits" ]; then
+	slice_report="$(printf '%s\n' "$slice_hits" | awk -F: -v owners="$SLICE_OWNERS" -v allow="$SLICE_ALLOWLIST" '
+		BEGIN {
+			n = split(owners, o, " ")
+			for (i = 1; i <= n; i++) { split(o[i], kv, ":"); owner[kv[1]] = kv[2] }
+			while ((getline l < allow) > 0) { if (l !~ /^#/ && l != "") ok[l] = 1 }
+		}
+		{
+			file = $1; line = $2
+			text = $0; sub(/^[^:]*:[^:]*:/, "", text)
+			if (match(text, /state\[["\x27](turf|market|shares|objectives|muscle)["\x27]\]/)) {
+				slice = substr(text, RSTART, RLENGTH)
+				gsub(/state\[["\x27]|["\x27]\]/, "", slice)
+				if (file != owner[slice] && !((file ":" line) in ok))
+					print file ":" line ": write to state." slice " outside " owner[slice] " (use its API)"
+			}
+		}
+	')"
+	if [ -n "$slice_report" ]; then
+		printf '%s\n' "$slice_report"
+		status=1
+	fi
+fi
+
 exit $status

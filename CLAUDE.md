@@ -59,6 +59,7 @@ Identical discipline to the prototype:
 3. **SYSTEMS** — `systems/*.gd`, static funcs. They read/write `GameState.state`, emit `EventBus.state_changed`, and NEVER touch a Node or the scene tree.
 4. **SCREENS** — read state, render, and call system functions from button handlers. They NEVER mutate state directly. Not one line.
 5. If you find yourself putting logic in a screen or UI in a system, stop and restructure.
+6. Slices `turf`, `market`, `shares`, `objectives`, `muscle` are written only by their owner system (`systems/<slice>.gd`); `lint_tokens.sh` check 6 enforces it (allowlist: `scripts/lint_slice_writers_allowlist.txt`).
 
 ## Workflow — every task, no exceptions
 

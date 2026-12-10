@@ -393,7 +393,7 @@ infrastructure, excluded from discovery.
 
 ## scripts/*.sh and scripts/*.gd — tooling
 
-`check_all.sh` syntax-checks .gd files, then runs `lint_tokens.sh` (row-cap + comment-vocab ban).
+`check_all.sh` syntax-checks .gd files, then runs `lint_tokens.sh` (row-cap, comment-vocab ban, cash and slice-writer ownership).
 
 `profile_ui_refresh.gd` (+ `_impl`) boots Main, visits Map/Phone/HQ and prints per-listener ms for a `state_changed` emit plus rollover ms: `godot --headless -s scripts/profile_ui_refresh.gd -- warm=60 reps=5`.
 Run `set_lossy_imports.sh` after a fresh clone: .import files are gitignored, so it re-applies lossy WebP to event stills + HQ backdrops.

@@ -1,0 +1,4 @@
+# scripts/lint_tokens.sh check 6 allowlist: pre-existing writes to an owned
+# state slice from a non-owner file, one repo-relative file:line per line.
+# Do not add entries for new code -- route the write through the owner's API.
+systems/collective.gd:39
