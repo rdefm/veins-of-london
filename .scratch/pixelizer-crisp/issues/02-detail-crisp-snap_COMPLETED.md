@@ -37,3 +37,4 @@ Why: user finds Detail mode gives the best faces but looks blurry; Dominant is c
 - Recipe steps 1+3 (gamma weights, heavier group) changed only 0.1-0.3% of pixels on real shots: kernels settle on in-between colours. Agreed instead: spatial-Gaussian weights only, group nearest the fitted colour.
 - Crisp image computed with the fit and cached beside it (kernels not cached).
 - UNMET: soft-ramp criterion. On a 3-px ramp, averaged over positions, crisp keeps 70% of the blend. Flat weights over the whole region pass it but wreck eyes. Left open for QA.
+- QA passed by user; soft-ramp limit accepted.
