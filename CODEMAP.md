@@ -338,7 +338,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | floorplans.json | GameData.gd + floorplan_view.gd (per-tier plan asset, size, slot rects) |
 | hq_visuals.json | hq_diorama.gd, hq*.gd screens |
 | map_layout.json | map_layout.gd, map_hit_test.gd |
-| market.json | market_insight.gd (`insightNotableMove`); soho.gd (`soho` ladders, margin, floor, unlock flag); vein_trade.gd (`soho.veinSaleRate`); market.gd (constants, sim start, priceLot, ore conversion rate, annotation/delivery caps, Independents shares + buy cover, per-good stock/demand, storyRises); auto_sell.gd (`autoSell` moods, defaultMood, salesXp, offMarketPerSalesLevel); shares.gd (via Market.independents_share) |
+| market.json | market_insight.gd (`insightNotableMove`); soho.gd, vein_trade.gd (`soho` block); market.gd (constants, sim start, priceLot, ore conversion rate, annotation/delivery caps, Independents shares + buy cover, per-good stock/demand, storyRises); auto_sell.gd (`autoSell` moods, defaultMood, salesXp, offMarketPerSalesLevel); shares.gd (via Market.independents_share) |
 | map_palette.json | GameData.gd (validated) + map_palette.gd (Map tab light/dark colour tokens, zone-tint strength, faction/ore/zoneTint dark overrides) + map_controls.gd (`darkModeLabel`) |
 | todo.json | todo.gd (per-questline label, subtitle, accent, doneFlag, emptyText; act2/board page style, copy strings) |
 | objectives.json | objectives.gd, todo.gd, daily_brief.gd (optional briefAction / earlyBriefAction + note: Story-row destination), collective.gd, business_quest.gd |
