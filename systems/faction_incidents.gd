@@ -220,6 +220,9 @@ static func start(queue_id: String) -> bool:
 	for i in queued().size():
 		if queued()[i]["queueId"] == queue_id:
 			var next: Dictionary = queued().pop_at(i)
+			var entry: Dictionary = _cfg()["entries"].get(next["incidentId"], {})
+			if entry.get("trigger", "") == "secretOffer":
+				next["context"].merge(KeyMembers.offer_context(next["context"]["contact_id"]), true)
 			Events.start_or_defer(next["eventId"], next["context"])
 			return true
 	return false

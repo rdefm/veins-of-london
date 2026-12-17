@@ -375,38 +375,54 @@ static func inside_man_tick() -> void:
 
 # ── Secret offers (R§3.10 "Key members") ────────────────────────────────
 # A contender close to the player who trails their faction's leader may
-# secretly hand over a prize: a faction vein, a share of the faction's ore and
-# items, or a tip revealing its stockpile. They stay in their faction;
-# accepting costs the faction's relation and shifts standing toward the offerer.
+# secretly hand over a prize, better as they get closer: a tip revealing the
+# faction's stockpile, a share of its ore and items, or one of its veins. They
+# stay in their faction; accepting shifts standing toward the offerer.
 
 const PRIZE_VEIN := "vein"
 const PRIZE_GOODS := "goods"
 const PRIZE_TIP := "tip"
 
 
-# Offerer is a met, non-leading contender at personal relation ≥ offerAt,
-# standing below the leader's, and their faction has a prize to hand over.
+# Offerer is a met, non-leading contender, standing below the leader's, with a
+# prize they are close enough to the player to hand over.
 static func can_offer(contact_id: String) -> bool:
 	var m := member(contact_id)
 	if m.is_empty() or not m.get("seat", "") in [SEAT_SPEAKER, SEAT_LIEUTENANT] or not _met(contact_id):
 		return false
 	var faction_id := faction_of(contact_id)
 	var leader := leader_of(faction_id)
-	if leader == contact_id or personal_relation(contact_id) < int(_pcfg()["offerAt"]):
+	if leader == contact_id:
 		return false
 	if standing_of(contact_id) >= standing_of(leader):
 		return false
 	return offer_prize(contact_id) != ""
 
 
-# The prize this member would hand over: the first of their `offerPrizes`
-# (default vein only) the faction can currently supply, "" when none.
+# The prize this member would hand over: the best of their `offerPrizes`
+# (listed worst first) that their personal relation has unlocked (`offerTiers`)
+# and the faction can currently supply, "" when none.
 static func offer_prize(contact_id: String) -> String:
 	var faction_id := faction_of(contact_id)
-	for kind in member(contact_id).get("offerPrizes", [PRIZE_VEIN]):
-		if _prize_available(faction_id, kind):
-			return kind
+	var relation := personal_relation(contact_id)
+	var kinds: Array = member(contact_id).get("offerPrizes", [])
+	for i in range(kinds.size() - 1, -1, -1):
+		if relation >= int(_pcfg()["offerTiers"][kinds[i]]) and _prize_available(faction_id, kinds[i]):
+			return kinds[i]
 	return ""
+
+
+# The offer card's event context: { offerer, pitch, stakes }. pitch and
+# stakes are "" when the member cannot offer.
+static func offer_context(contact_id: String) -> Dictionary:
+	var out := { "offerer": Contacts.display_name(contact_id), "pitch": "", "stakes": "" }
+	if not can_offer(contact_id):
+		return out
+	var lines: Dictionary = GameData.FACTION_INCIDENTS["offerLines"][contact_id]
+	var names := { "leader": Contacts.display_name(leader_of(faction_of(contact_id))) }
+	out["pitch"] = String(lines[offer_prize(contact_id)]).format(names)
+	out["stakes"] = String(lines["stakes"]).format(names)
+	return out
 
 
 static func _prize_available(faction_id: String, kind: String) -> bool:
@@ -432,9 +448,8 @@ static func _goods_qty(faction_id: String) -> int:
 	return total
 
 
-# Hands over the member's prize; docks the faction's relation, raises the
-# offerer's personal relation and standing, lowers the leader's standing.
-# False when they can't offer.
+# Hands over the member's prize; raises the offerer's personal relation and
+# standing, lowers the leader's standing. False when they can't offer.
 static func accept_offer(contact_id: String) -> bool:
 	if not can_offer(contact_id):
 		return false
@@ -448,7 +463,6 @@ static func accept_offer(contact_id: String) -> bool:
 			Raiding.transfer_holdings_share_to_player(faction_id, float(cfg["offerGoodsShare"]))
 		PRIZE_TIP:
 			Intel.raise(Shares.PLAYER, faction_id, maxi(0, Intel.level_at(Intel.STOCKPILE_LOCATION) - Intel.meter(Shares.PLAYER, faction_id)))
-	Factions.adjust_player_relation(faction_id, -int(cfg["offerRelationHit"]), "secretOffer")
 	Contacts.award_relation(contact_id, int(cfg["offerPersonalGain"]))
 	adjust_standing(contact_id, int(cfg["offerStandingGain"]))
 	adjust_standing(leader_of(faction_id), -int(cfg["offerLeaderLoss"]))

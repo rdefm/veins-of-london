@@ -325,7 +325,9 @@ func run() -> void:
 
 	run_case("offer_needs_closeness_a_trailing_contender_and_a_faction_vein", func():
 		GameState.reset()
-		var at := int(GameData.FACTION_INCIDENTS["personal"]["offerAt"])
+		var at := int(GameData.FACTION_INCIDENTS["personal"]["offerTiers"]["vein"])
+		GameState.state["factions"]["firm"]["holdings"] = { "ore": {}, "items": {} }
+		GameState.state["factions"]["firm"]["stockpile"]["district"] = ""
 		_seed_firm_vein()
 		GameState.state["contacts"]["mercer"]["unlocked"] = true
 		GameState.state["contacts"]["mercer"]["relation"] = at
@@ -348,7 +350,7 @@ func run() -> void:
 		assert_true(not KeyMembers.can_offer("mercer"), "no vein to hand over")
 	)
 
-	run_case("accepting_an_offer_hands_over_a_vein_and_shifts_relation_and_standing", func():
+	run_case("accepting_an_offer_hands_over_a_vein_and_shifts_standing_not_faction_relation", func():
 		GameState.reset()
 		var cfg: Dictionary = GameData.FACTION_INCIDENTS["personal"]
 		_seed_firm_vein()
@@ -360,11 +362,10 @@ func run() -> void:
 		assert_true(KeyMembers.accept_offer("mercer"))
 		assert_true(Sites.sites_with_faction_vein("firm").is_empty(), "vein handed over")
 		assert_true(not GameState.state["contacts"]["mercer"]["recruited"], "not recruited")
-		assert_eq(GameState.state["factions"]["firm"]["relation"], -int(cfg["offerRelationHit"]))
+		assert_eq(GameState.state["factions"]["firm"]["relation"], 0, "no faction relation change")
 		assert_eq(GameState.state["contacts"]["mercer"]["relation"], 80 + int(cfg["offerPersonalGain"]))
 		assert_eq(KeyMembers.standing_of("mercer"), 40 + int(cfg["offerStandingGain"]))
 		assert_eq(KeyMembers.standing_of("lusk"), leader_before - int(cfg["offerLeaderLoss"]))
-		assert_true(not KeyMembers.accept_offer("mercer"), "no vein left")
 	)
 
 	run_case("offer_incident_fires_per_cooldown_and_accepting_plays_the_event_op", func():
@@ -389,26 +390,83 @@ func run() -> void:
 	run_case("offer_prize_follows_member_data_and_falls_back_when_unavailable", func():
 		GameState.reset()
 		_seed_firm_vein()
-		assert_eq(KeyMembers.offer_prize("mercer"), "vein", "default prize is a vein")
+		GameState.state["contacts"]["des"]["relation"] = 100
 		GameState.state["factions"]["collective"]["stockpile"]["district"] = ""
-		assert_eq(KeyMembers.offer_prize("des"), "goods", "no stockpile to tip about; goods next")
+		assert_eq(KeyMembers.offer_prize("des"), "goods", "no vein; goods next")
 		var held: Dictionary = GameState.state["factions"]["collective"]["holdings"].duplicate(true)
 		GameState.state["factions"]["collective"]["stockpile"]["district"] = "hackney"
-		assert_eq(KeyMembers.offer_prize("des"), "tip")
+		assert_eq(KeyMembers.offer_prize("des"), "goods", "best available wins over tip")
 		GameState.state["factions"]["collective"]["holdings"] = held
 		GameState.state["intel"][Shares.PLAYER]["collective"] = Intel.level_at(Intel.STOCKPILE_LOCATION)
-		assert_eq(KeyMembers.offer_prize("des"), "goods", "location already known")
+		var goods_at := int(GameData.FACTION_INCIDENTS["personal"]["offerTiers"]["goods"])
+		GameState.state["contacts"]["des"]["relation"] = goods_at - 1
+		assert_eq(KeyMembers.offer_prize("des"), "", "tip spent, goods locked")
+		GameState.state["intel"][Shares.PLAYER]["collective"] = 0
+		assert_eq(KeyMembers.offer_prize("des"), "tip")
+		GameState.state["contacts"]["des"]["relation"] = 100
+		GameState.state["intel"][Shares.PLAYER]["collective"] = Intel.level_at(Intel.STOCKPILE_LOCATION)
 		for ore_type in GameState.state["factions"]["collective"]["holdings"]["ore"].keys():
 			GameState.state["factions"]["collective"]["holdings"]["ore"][ore_type] = 0
 		GameState.state["factions"]["collective"]["holdings"]["items"] = {}
 		assert_eq(KeyMembers.offer_prize("des"), "", "nothing left, no vein")
 	)
 
+	run_case("offer_tier_follows_personal_relation", func():
+		GameState.reset()
+		var tiers: Dictionary = GameData.FACTION_INCIDENTS["personal"]["offerTiers"]
+		_seed_firm_vein()
+		GameState.state["factions"]["firm"]["standing"]["mercer"] = 10
+		GameState.state["factions"]["firm"]["stockpile"]["district"] = "shoreditch"
+		GameState.state["factions"]["firm"]["holdings"] = { "ore": { "life": 40 }, "items": {} }
+		GameState.state["contacts"]["mercer"]["unlocked"] = true
+		for step in [["tip", 0, ""], ["goods", 0, "tip"], ["vein", 0, "goods"]]:
+			GameState.state["contacts"]["mercer"]["relation"] = int(tiers[step[0]]) - 1
+			assert_eq(KeyMembers.offer_prize("mercer"), step[2], "just under %s" % step[0])
+		GameState.state["contacts"]["mercer"]["relation"] = int(tiers["vein"])
+		assert_eq(KeyMembers.offer_prize("mercer"), "vein")
+	)
+
+	run_case("every_contender_has_tiered_prizes_and_lines", func():
+		for faction_id in GameData.FACTIONS.keys():
+			for m in KeyMembers.contenders(faction_id):
+				assert_eq(m["offerPrizes"], ["tip", "goods", "vein"], m["contactId"])
+				var lines: Dictionary = GameData.FACTION_INCIDENTS["offerLines"].get(m["contactId"], {})
+				for key in ["stakes", "tip", "goods", "vein"]:
+					assert_true(String(lines.get(key, "")) != "", "%s %s" % [m["contactId"], key])
+	)
+
+	run_case("offer_card_is_spoken_by_the_offerer_and_matches_the_prize", func():
+		GameState.reset()
+		_open_offer("des")
+		GameState.state["factions"]["collective"]["stockpile"]["district"] = "hackney"
+		GameState.state["factions"]["collective"]["holdings"] = { "ore": { "life": 40 }, "items": {} }
+		FactionIncidents.daily_tick()
+		var queued := FactionIncidents.queued().filter(func(q): return q["eventId"] == "inc_secret_offer")
+		assert_true(FactionIncidents.start(queued[0]["queueId"]))
+		Events.advance()
+		var card: Dictionary = Events.revealed_cards().back()
+		assert_eq(card["speaker"], "Des")
+		assert_eq(card["text"], GameData.FACTION_INCIDENTS["offerLines"]["des"]["goods"])
+		Events.advance()
+		assert_true(String(Events.revealed_cards().back()["text"]).contains("Nadia"), "stakes name the leader")
+	)
+
+	run_case("offer_that_lapsed_before_the_meeting_skips_the_choice", func():
+		GameState.reset()
+		_open_offer("des")
+		GameState.state["factions"]["collective"]["stockpile"]["district"] = "hackney"
+		FactionIncidents.daily_tick()
+		var queued := FactionIncidents.queued().filter(func(q): return q["eventId"] == "inc_secret_offer")
+		GameState.state["factions"]["collective"]["leader"] = "des"
+		assert_true(FactionIncidents.start(queued[0]["queueId"]))
+		Events.advance()
+		assert_eq(Events.current_card()["key"], "lapsed")
+	)
+
 	run_case("goods_offer_moves_holdings_share_to_the_player", func():
 		GameState.reset()
 		_open_offer("des")
 		GameState.state["factions"]["collective"]["stockpile"]["district"] = "hackney"
-		GameState.state["intel"][Shares.PLAYER]["collective"] = Intel.level_at(Intel.STOCKPILE_LOCATION)
 		GameState.state["factions"]["collective"]["holdings"]["ore"] = { "life": 40 }
 		GameState.state["factions"]["collective"]["holdings"]["items"] = {}
 		var share := float(GameData.FACTION_INCIDENTS["personal"]["offerGoodsShare"])
@@ -446,11 +504,12 @@ func run() -> void:
 	run_case("tip_offer_reveals_the_stockpile_for_the_existing_raid", func():
 		GameState.reset()
 		_open_offer("des")
+		GameState.state["contacts"]["des"]["relation"] = int(GameData.FACTION_INCIDENTS["personal"]["offerTiers"]["tip"])
 		GameState.state["factions"]["collective"]["stockpile"]["district"] = "hackney"
 		assert_true(not Raiding.can_raid_stockpile("collective"))
 		assert_true(KeyMembers.accept_offer("des"))
 		assert_true(Raiding.can_raid_stockpile("collective"), "raidable now")
-		assert_eq(KeyMembers.offer_prize("des"), "goods", "tip spent; falls to next kind")
+		assert_eq(KeyMembers.offer_prize("des"), "goods", "tip spent; accepting raised relation into the goods tier")
 	)
 
 # One firm vein on a single fixture site.

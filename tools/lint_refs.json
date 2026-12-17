@@ -437,7 +437,7 @@
 		},
 		"inc_secret_offer": {
 			"choiceCards": {
-				"c2": [
+				"c3": [
 					"",
 					""
 				]
@@ -1993,6 +1993,16 @@
 				],
 				"kind": "code",
 				"sha": "9e5f099da99ab8f2ec86f3f8ec7b8852dd18cd1b1b4f6ee025756aa20bf8b84c"
+			}
+		],
+		"inc_secret_offer": [
+			{
+				"file": "tests/test_key_members.gd",
+				"keys": [
+					"lapsed"
+				],
+				"kind": "tests",
+				"sha": ""
 			}
 		],
 		"james_experiment": [

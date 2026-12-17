@@ -33,7 +33,7 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 - title "What's moving your relation", total "Yesterday's change", empty "Nothing moved it yesterday."
 - terms: "Your share of {primary} calc", "Your share of {secondary} calc", "Your crafting in their calc", "Your veins on their turf", "How big you've got", "Districts you hold", "You look soft", "Your reputation for violence", "You supply their rivals", "Mutual partners vouch", "You supply them", "Contracts with them", "Daily limit and rounding"
-- acts: "You claimed their vein", "Caught looting their vein", "Spotted at their vein", "Stockpile raid", "You saw off their ambush", "Your move against them", "Contract cancelled", "Favour ignored", "Peace talks failed", "Took a quiet offer", "Poached their staff", "You broke a truce", "Truce", "Favour", "Gift", "Answered a grudge", "Helped a partner", "Business done", "Everything else"
+- acts: "You claimed their vein", "Caught looting their vein", "Spotted at their vein", "Stockpile raid", "You saw off their ambush", "Your move against them", "Contract cancelled", "Favour ignored", "Peace talks failed", "Poached their staff", "You broke a truce", "Truce", "Favour", "Gift", "Answered a grudge", "Helped a partner", "Business done", "Everything else"
 
 ## 07–09 — Conclave war notices
 
@@ -71,6 +71,75 @@ Every new line of player-facing prose written for this batch lands here, grouped
 - relation breakdown label (`factionPressure.breakdown`): "Leak traced to you"
 
 ## 13 — Secret offers (per prize tier, per offerer)
+
+- `faction_incidents.json` `inc_secret_offer.notice` (any offerer, SMS): "Not over the phone. Somewhere neither of us gets seen. It's worth your while, and mine."
+- `inc_secret_offer` `c1` (narration): "A table at the back, the chair facing the door. {offerer} chose it so that you would not be seen together."
+- `inc_secret_offer` `c3` options: "Take it" / "Leave it"
+- take result: "It's arranged before the tea goes cold. Nobody has seen anything, and they intend to keep it that way."
+- leave result: "They nod as if they'd budgeted for it. The offer is not mentioned again."
+- `lapsed` (narration): "The chair stays empty. {offerer} texts you: something has changed, and the offer is off."
+
+`faction_incidents.json` `offerLines.<offerer>` — `c2` shows the prize line, `c3` the stakes line:
+
+**nadia**
+- stakes: "This isn't charity. Help me and I'll remember it, and every time I come out ahead I'm a step closer to running this lot instead of {leader}."
+- tip: "The stockpile. I know which door and which night nobody's on it. I'm telling you where. What you do about it is your business."
+- goods: "There's a share of our stock that's about to be miscounted. It's in two carrier bags. They're yours."
+- vein: "One of our veins. I'm signing it over tonight, and by the time anyone checks the list it'll have been yours for a week."
+
+**des**
+- stakes: "Do me this and I won't forget it. And if enough goes my way, it might be me the Collective listens to, not {leader}."
+- tip: "I know where the stockpile is. I walk past it most mornings. Here's the address, and you didn't get it off me."
+- goods: "Put some of ours by. Calc and a few bits. It was only going to sit there being argued about."
+- vein: "There's a good vein of ours. I found it, so as far as I'm concerned I can lose it again. Take it."
+
+**lusk**
+- stakes: "I'm generous to people who are useful. Be useful, I'll think well of you, and when I take back the chair from {leader} you'll find I kept a note."
+- tip: "Our stockpile has an address. It isn't written down anywhere, so listen the first time."
+- goods: "A portion of the Firm's holdings has been released to you. {leader} wasn't consulted. That's the point of it."
+- vein: "A vein. Ours this morning, yours this afternoon. I'll handle the gentleman who was minding it."
+
+**mercer**
+- stakes: "I'd call this an investment. I'll think rather well of you, and the Firm may find it prefers my way of running things to {leader}'s."
+- tip: "You should know where we keep the stockpile. I'm not suggesting anything. I'm mentioning an address."
+- goods: "I've set aside part of our stock. The paperwork says breakage. Please try to look broken."
+- vein: "There is a vein I can transfer to you properly, with a signature. My own signature. {leader} will read it eventually."
+
+**ingram**
+- stakes: "Understand the terms. You accept, my regard for you improves, and my case for replacing {leader} improves with it."
+- tip: "The Guild's reserve is held at an address the Court does not minute. I am about to say it once."
+- goods: "Certain reagents have failed assay and must be disposed of. There is nothing wrong with them. Dispose of them yourself."
+- vein: "One of our veins is, on review, incorrectly registered. I have the authority to correct it in your favour."
+
+**wren**
+- stakes: "I keep a ledger of favours too. This one counts for you, and it counts for me against {leader}, when the Guild next votes."
+- tip: "There's a line in the books for storage, and no one else reads that far. Here is where it's stored."
+- goods: "I can write off a share of our holdings. Writing it off to you is irregular. I'd rather it wasn't discussed."
+- vein: "I can strike a vein from our register and enter it on yours. It takes one page, and I have the page."
+
+**handler**
+- stakes: "We both profit. You think better of me, the right people see I can deliver, and {leader} finds the desk less comfortable."
+- tip: "Our stockpile. A location is a small thing to sell, so I'm not selling it. Write nothing down."
+- goods: "A consignment has gone astray. It has gone astray in your direction. Sign nothing."
+- vein: "There's a vein on our side of the ledger that I'd like to see on yours. Call it quiet trade."
+
+**courier**
+- stakes: "You carry this, I owe you. Enough people owe me, I'm not running errands for {leader} any more. I'm sending them."
+- tip: "I've made every delivery to the stockpile for a year. Here's the postcode. Don't thank me there."
+- goods: "Some of the last run never arrived. It's in my boot. Want it or not, it can't stay in my boot."
+- vein: "I've got a vein of ours and nobody to deliver it to. {leader} thinks it's safe. Take it off them."
+
+**fairweather**
+- stakes: "There is nothing you need to do in return. We would simply think well of you, and rather better of me than of {leader}."
+- tip: "The Conclave keeps certain stores at a certain address. It would be a pity if only the two of us knew it. Well. We do."
+- goods: "Some surplus of ours has been deemed never to have existed. We thought you might give it a home."
+- vein: "A vein of ours is to be reassigned. No minute will be taken. We hope you'll be very happy together."
+
+**pryce**
+- stakes: "Take it and you're on my list, the good one. A few more like this and Whitehall asks why {leader} is still in charge."
+- tip: "You want the Conclave's stores. I want someone to worry them. Here's the address."
+- goods: "I've signed out a share of our holdings for operational use. You're the operation."
+- vein: "One of our veins. I'm giving it to you, and I want {leader} to be the last to find out how."
 
 ## 14 — Hawk vein-intel offer
 
