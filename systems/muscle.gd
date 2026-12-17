@@ -976,13 +976,16 @@ static func faction_all_counts(faction_id: String) -> Array:
 # id, "stockpile" or "reserve").
 
 const POST_STOCKPILE := "stockpile"
+# A temporary raider hired for one HQ raid: on the squad, never on the books.
+const POST_TEMP := "temp"
 
 
-# Every raider of faction_id out on a queued, pending or fought raid.
+# Every guard of faction_id out on a queued, pending or fought raid (temporary
+# raiders aren't its guards).
 static func faction_away(faction_id: String) -> Array:
 	var away := []
 	for raid in _faction_raids(faction_id):
-		away.append_array(raid.get("squad", []))
+		away.append_array(raid.get("squad", []).filter(func(r: Dictionary) -> bool: return not _is_temp(r)))
 	return away
 
 
@@ -1052,14 +1055,33 @@ static func faction_draw_raiders(faction_id: String, size: int) -> Array:
 	return squad
 
 
+# An HQ raid party of `size`: spare guards in draw order, any shortfall made up
+# with temporary raiders of hqRaid.tempLevel.
+static func faction_draw_hq_party(faction_id: String, size: int) -> Array:
+	var squad := faction_draw_raiders(faction_id, size)
+	_add_temps(squad, size)
+	return squad
+
+
+static func _add_temps(squad: Array, size: int) -> void:
+	while squad.size() < size:
+		squad.append({ "level": int(GameData.HQ_RAID["tempLevel"]), "post": POST_TEMP })
+
+
+static func _is_temp(raider: Dictionary) -> bool:
+	return str(raider["post"]) == POST_TEMP
+
+
 # Ends a raid entry's squad: a failed raid injures its raiders, bar the
 # `escaped` indices; everyone else goes back to their post, or to the Reserve
-# if it's gone. A no-op once settled.
+# if it's gone. Temporary raiders just leave. A no-op once settled.
 static func faction_settle_raiders(raid: Dictionary, failed: bool, escaped: Array = []) -> void:
 	var squad: Array = raid.get("squad", [])
 	raid.erase("squad")
 	var faction_id := str(raid.get("attackerId", ""))
 	for i in squad.size():
+		if _is_temp(squad[i]):
+			continue
 		var level := int(squad[i]["level"])
 		if failed and not escaped.has(i):
 			faction_injure(faction_id, level)
@@ -1077,16 +1099,18 @@ static func _return_counts(faction_id: String, post: String) -> Array:
 
 
 # One away raider of `level` quits, if any is out; a raid left with nobody is
-# called off.
+# called off, and an HQ party (`hq`) is topped back up to hqRaid.minParty.
 static func faction_drop_away(faction_id: String, level: int) -> void:
 	for raid in _faction_raids(faction_id):
 		var squad: Array = raid.get("squad", [])
 		for i in squad.size():
-			if int(squad[i]["level"]) == level:
+			if int(squad[i]["level"]) == level and not _is_temp(squad[i]):
 				squad.remove_at(i)
 				if squad.is_empty():
 					GameState.state["factionEscalation"]["queuedRaids"].erase(raid)
 					GameState.state["world"]["pendingDefendRaids"].erase(raid)
+				elif raid.get("hq", false):
+					_add_temps(squad, int(GameData.HQ_RAID["minParty"]))
 				return
 
 

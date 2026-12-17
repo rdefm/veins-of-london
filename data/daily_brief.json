@@ -131,7 +131,7 @@
     "hqRaidDay": {
       "tier": "urgent", "kind": "raidDay",
       "label": "{faction} HQ raid · {day}",
-      "consequence": "Expected in force at your place.",
+      "consequence": "{size} expected at your place.",
       "actionLabel": "Open map"
     },
     "contractAtRisk": {

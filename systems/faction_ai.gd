@@ -1743,8 +1743,9 @@ static func _apply_war_raids() -> void:
 # ── HQ raids (R§3.1 "HQ raid") ──────────────────────────────────────────
 # At war, a faction that knows where an enemy keeps its HQ (stockpile-location
 # intel; the player's home included) raids it with the fewest spare guards
-# whose strength reaches hqRaid.strengthRatio × the HQ's defence. Strength is
-# Σ guard level weight + hqRaid.kitUnitWeight × kit units.
+# whose strength reaches hqRaid.strengthRatio × the HQ's defence, never fewer
+# than hqRaid.minParty. Strength is Σ guard level weight +
+# hqRaid.kitUnitWeight × kit units.
 
 const ARCHETYPE_INTEL_BROKER := "informationBroker"
 
@@ -1774,9 +1775,15 @@ static func hq_party_strength(faction_id: String, levels: Array) -> float:
 	return total
 
 
+# Raiders an HQ raid on target sends: the strength rule's count, floored at
+# hqRaid.minParty (temporary raiders cover any shortfall of spare guards).
+static func hq_party_size(faction_id: String, target: String) -> int:
+	return maxi(_strength_party_size(faction_id, target), int(_hq_cfg()["minParty"]))
+
+
 # The fewest spare guards, in draw order, that make a strong enough HQ raid
 # on target; 0 when every spare guard together falls short.
-static func hq_party_size(faction_id: String, target: String) -> int:
+static func _strength_party_size(faction_id: String, target: String) -> int:
 	var needed := float(_hq_cfg()["strengthRatio"]) * hq_defence(target)
 	var levels := Muscle.faction_raider_levels(faction_id)
 	for n in range(1, levels.size() + 1):
@@ -1785,7 +1792,7 @@ static func hq_party_size(faction_id: String, target: String) -> int:
 	return 0
 
 
-# Moves, intel and cash allow an HQ raid on enemy now (strength: _launch_hq_raid).
+# Moves, intel and cash allow an HQ raid on enemy now.
 static func _can_hq_raid(faction_id: String, enemy: String) -> bool:
 	if moves_blocked(faction_id, enemy) or not Intel.knows(faction_id, enemy, Intel.STOCKPILE_LOCATION):
 		return false
@@ -1801,15 +1808,12 @@ static func _hq_raid_cooling_down(target: String) -> bool:
 	return last != null and int(GameState.state["world"]["day"]) - int(last) < int(_hq_cfg().get("playerCooldownDays" if target == Shares.PLAYER else "cooldownDays", 0))
 
 
-# Pays for the HQ raid and draws its party, { attackerId, squad }; {} when
-# no party is strong enough (nothing paid, nobody drawn).
+# Pays for the HQ raid and draws its party, { attackerId, squad, hq }.
 static func _launch_hq_raid(faction_id: String, enemy: String) -> Dictionary:
 	var size := hq_party_size(faction_id, enemy)
-	if size == 0:
-		return {}
 	GameState.state["factions"][faction_id]["resources"] -= _move_cost(MOVE_STOCKPILE_RAID)
 	GameState.state["factionEscalation"].get_or_add("hqRaidLast", {})[enemy] = int(GameState.state["world"]["day"])
-	return { "attackerId": faction_id, "squad": Muscle.faction_draw_raiders(faction_id, size) }
+	return { "attackerId": faction_id, "squad": Muscle.faction_draw_hq_party(faction_id, size), "hq": true }
 
 
 # On the player: lands hqRaid.noticeDays rollovers ahead, so the warning
@@ -1818,10 +1822,7 @@ static func _schedule_hq_raid(faction_id: String, day: int) -> void:
 	var plan := war_plan(faction_id, Shares.PLAYER)
 	if plan.is_empty() or plan.has("hqRaidDay") or not _can_hq_raid(faction_id, Shares.PLAYER):
 		return
-	var party := _launch_hq_raid(faction_id, Shares.PLAYER)
-	if party.is_empty():
-		return
-	plan["hqRaiders"] = party
+	plan["hqRaiders"] = _launch_hq_raid(faction_id, Shares.PLAYER)
 	plan["hqRaidDay"] = day + int(_hq_cfg()["noticeDays"])
 
 
@@ -1837,9 +1838,7 @@ static func _queue_pair_hq_raids() -> void:
 			if not _can_hq_raid(faction_id, enemy):
 				continue
 			var entry := _launch_hq_raid(faction_id, enemy)
-			if entry.is_empty():
-				continue
-			entry.merge({ "targetId": enemy, "move": MOVE_STOCKPILE_RAID, "hq": true })
+			entry.merge({ "targetId": enemy, "move": MOVE_STOCKPILE_RAID })
 			GameState.state["factionEscalation"]["queuedRaids"].append(entry)
 
 
@@ -1867,14 +1866,16 @@ static func intel_broker() -> String:
 	return ""
 
 
-# HQ raids scheduled on the player and not yet landed, as { factionId, day }.
+# HQ raids scheduled on the player and not yet landed, as { factionId, day,
+# size }.
 static func upcoming_hq_raids() -> Array:
 	var raids := []
 	for war in wars_of(Shares.PLAYER):
 		var faction_id := war_enemy(war, Shares.PLAYER)
 		var plan := war_plan(faction_id, Shares.PLAYER)
 		if plan.has("hqRaidDay"):
-			raids.append({ "factionId": faction_id, "day": int(plan["hqRaidDay"]) })
+			var size: int = plan.get("hqRaiders", {}).get("squad", []).size()
+			raids.append({ "factionId": faction_id, "day": int(plan["hqRaidDay"]), "size": size })
 	return raids
 
 

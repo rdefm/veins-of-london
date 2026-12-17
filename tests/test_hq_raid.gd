@@ -58,9 +58,9 @@ func run() -> void:
 	run_case("scheduled_two_days_out_and_party_leaves_its_posts", func():
 		_war()
 		FactionAI._apply_war_raids()
-		assert_eq(FactionAI.upcoming_hq_raids(), [{ "factionId": "network", "day": 5 }])
-		assert_eq(Muscle.faction_away("network").size(), 1, "an undefended HQ takes one raider")
-		assert_eq(_reserve_total("network"), 2)
+		assert_eq(FactionAI.upcoming_hq_raids(), [{ "factionId": "network", "day": 5, "size": 3 }])
+		assert_eq(Muscle.faction_away("network").size(), 3, "an undefended HQ still takes the minimum")
+		assert_eq(_reserve_total("network"), 0)
 		GameState.state["world"]["day"] = 4
 		Raiding.apply_raid_resolution()
 		assert_eq(FactionAI.upcoming_hq_raids().size(), 1)
@@ -69,12 +69,12 @@ func run() -> void:
 	run_case("party_is_the_fewest_guards_at_1_5x_defence", func():
 		_war([0, 0, 0, 0, 0])
 		GameState.state["world"]["sites"] = []
-		Muscle.faction_state("network")["reserve"] = [6, 0, 0, 0, 0]
-		_home_guard(2)
-		_home_guard(2)
+		Muscle.faction_state("network")["reserve"] = [20, 0, 0, 0, 0]
+		for i in 4:
+			_home_guard(3)
 		var needed := float(GameData.HQ_RAID["strengthRatio"]) * FactionAI.hq_defence(Shares.PLAYER)
 		var size := FactionAI.hq_party_size("network", Shares.PLAYER)
-		assert_true(size > 0, "six L1 raiders can beat two L2 guards")
+		assert_true(size > int(GameData.HQ_RAID["minParty"]), "twenty L1 raiders beat four L3 guards: strength wins over the floor")
 		var levels := Muscle.faction_raider_levels("network")
 		assert_true(FactionAI.hq_party_strength("network", levels.slice(0, size)) >= needed)
 		assert_true(FactionAI.hq_party_strength("network", levels.slice(0, size - 1)) < needed, "one fewer falls short")
@@ -91,14 +91,84 @@ func run() -> void:
 		assert_almost_eq(FactionAI.hq_defence(Shares.PLAYER), bare + float(GameData.HQ_RAID["kitUnitWeight"]), 0.0001)
 	)
 
-	run_case("too_weak_a_party_no_raid", func():
+	run_case("short_faction_tops_up_with_temps", func():
 		_war([1, 0, 0, 0, 0])
 		for i in 4:
 			_home_guard(3)
+		var total := Muscle.counts_total(Muscle.faction_all_counts("network"))
 		FactionAI._apply_war_raids()
-		assert_eq(FactionAI.upcoming_hq_raids().size(), 0)
-		assert_eq(_reserve_total("network"), 1, "nobody left their post")
-		assert_eq(int(GameState.state["factions"]["network"]["resources"]), 100000, "nothing paid")
+		var squad: Array = FactionAI.war_plan("network", Shares.PLAYER)["hqRaiders"]["squad"]
+		assert_eq(squad.size(), 3)
+		assert_eq(squad.filter(func(r: Dictionary) -> bool: return r["post"] == Muscle.POST_TEMP).size(), 2)
+		assert_eq(Muscle.faction_away("network").size(), 1)
+		assert_eq(Muscle.counts_total(Muscle.faction_all_counts("network")), total, "temps aren't muscle")
+		GameState.state["world"]["day"] = 5
+		Raiding.apply_raid_resolution()
+		assert_eq(Muscle.counts_total(Muscle.faction_all_counts("network")), total, "nor after the raid")
+		assert_eq(Muscle.faction_away("network").size(), 0)
+	)
+
+	run_case("no_spare_guard_still_raids_and_temps_are_not_injured", func():
+		_war([0, 0, 0, 0, 0])
+		GameState.state["home"]["security"].append(Home.ALARM_SECURITY_ID)
+		_land()
+		assert_eq(Home.hq_raider_levels().size(), 3)
+		assert_true(Home.hq_raid_text("warning", "network").contains("3 of them"))
+		Home.resolve_defend_outcome(true, "network")
+		assert_eq(_injured("network"), 0)
+		assert_eq(Muscle.counts_total(Muscle.faction_all_counts("network")), 0)
+	)
+
+	run_case("a_quitter_is_replaced_by_a_temp", func():
+		_war()
+		FactionAI._apply_war_raids()
+		Muscle.faction_drop_away("network", 3)
+		var squad: Array = FactionAI.war_plan("network", Shares.PLAYER)["hqRaiders"]["squad"]
+		assert_eq(squad.size(), 3)
+		assert_eq(Muscle.faction_away("network").size(), 2)
+	)
+
+	run_case("faction_pair_hq_raid_has_the_floor", func():
+		var was := GameData.FACTION_RIVALRY
+		GameData.FACTION_RIVALRY = true
+		GameState.reset()
+		GameState.state["factions"]["network"]["resources"] = 100000
+		FactionAI._war()["wars"].append({ "parties": ["network", "firm"], "startDay": 1, "lastHostileDay": 1,
+			"weariness": { "network": 0.0, "firm": 0.0 } })
+		FactionAI._war()["plans"][FactionAI.war_key("network", "firm")] = FactionAI.new_war_plan()
+		Muscle.faction_state("network")["reserve"] = [0, 0, 0, 0, 0]
+		GameState.state["factions"]["firm"]["stockpile"]["guards"] = Muscle.empty_counts()
+		Intel.raise("network", "firm", Intel.level_at(Intel.STOCKPILE_LOCATION))
+		FactionAI._queue_pair_hq_raids()
+		var queued: Array = GameState.state["factionEscalation"]["queuedRaids"]
+		assert_eq(queued.size(), 1)
+		if queued.size() == 1:
+			assert_eq(queued[0]["squad"].size(), int(GameData.HQ_RAID["minParty"]))
+		GameData.FACTION_RIVALRY = was
+	)
+
+	run_case("forecast_and_brief_show_party_size", func():
+		_war()
+		FactionAI._apply_war_raids()
+		Intel.raise(Shares.PLAYER, "network", Intel.level_at(GameData.RAID_FORECAST["intelLevel"]))
+		RaidForecast.send_warnings()
+		assert_true(str(GameState.state["messages"]["archie"].back()["text"]).contains("3 strong"))
+		var rows: Array = DailyBrief.items().filter(func(r: Dictionary) -> bool: return r["key"].begins_with("hqRaid:"))
+		assert_eq(rows.size(), 1)
+		assert_true(str(rows[0]["consequence"]).begins_with("3 "))
+	)
+
+	run_case("scheduled_raid_survives_rewind", func():
+		_war([1, 0, 0, 0, 0])
+		FactionAI._apply_war_raids()
+		var before := JSON.stringify(FactionAI.war_plan("network", Shares.PLAYER))
+		Rewind.mark_block_start()
+		Crafting.inventory_add("rewind", 1, 1)
+		GameState.state["world"]["day"] = 5
+		Raiding.apply_raid_resolution()
+		assert_true(Rewind.rewind_to_block_start()["ok"], "rewound")
+		assert_eq(JSON.stringify(FactionAI.war_plan("network", Shares.PLAYER)), before)
+		assert_eq(Muscle.faction_away("network").size(), 1)
 	)
 
 	run_case("warned_with_a_source", func():

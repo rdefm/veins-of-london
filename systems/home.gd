@@ -84,9 +84,9 @@ static func land_hq_raid(party: Dictionary) -> void:
 	EventBus.mark_changed()
 
 
-# A data hqRaid line naming the faction.
+# A data hqRaid line naming the faction and the landed party's size.
 static func hq_raid_text(line_id: String, faction_id: String) -> String:
-	return String(GameData.HQ_RAID[line_id]).format({ "faction": GameData.FACTIONS[faction_id]["shortName"] })
+	return String(GameData.HQ_RAID[line_id]).format({ "faction": GameData.FACTIONS[faction_id]["shortName"], "size": hq_raider_levels().size() })
 
 
 # A raid nobody defends: the guards' repel roll, else the ore loss. A

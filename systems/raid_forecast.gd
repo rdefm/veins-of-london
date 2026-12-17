@@ -52,7 +52,7 @@ static func _send_hq_warnings() -> void:
 			continue
 		plan["hqRaidTold"] = true
 		var sender := _sender(raid["factionId"])
-		_text(sender[0], "%sHq" % sender[1], raid["factionId"], int(raid["day"]), [])
+		_text(sender[0], "%sHq" % sender[1], raid["factionId"], int(raid["day"]), [], int(raid["size"]))
 
 
 # One raidForecast.targetEntry (district, ore, vein level) per given player vein.
@@ -105,8 +105,9 @@ static func send_warnings() -> void:
 			_text(plan[key]["sender"], line_id, faction_id, day, shown)
 
 
-static func _text(sender: String, line_id: String, faction_id: String, day: int, vein_ids: Array) -> void:
+static func _text(sender: String, line_id: String, faction_id: String, day: int, vein_ids: Array, size: int = 0) -> void:
 	var values := {
+		"size": size,
 		"faction": GameData.FACTIONS[faction_id]["shortName"],
 		"day": NetworkHandler.when_text(day),
 		"places": places_text(vein_ids),
