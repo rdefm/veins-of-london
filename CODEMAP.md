@@ -79,8 +79,8 @@ Data file per system: see `data/*.json` below.
 | hiring.gd | LodedInnit roster + `state.hiring` status, rollover market flips; profile level/cap/wage; `hire()` (or poach: ×premium, relation cost) into a free role-room seat, first week prepaid pot→float or float top-up ask; wage refresh; `let_go()`; weekly faction poach offers on hires (`daily_poach_tick`, `match_poach`, `decline_poach`) (R§3.10 "Hiring") |
 | jobs.gd | James's jobs, trust bands |
 | james_dial.gd | James's Dial chain summons (`daily_tick`): evaluation → repair → offer → player Dial creation, once each; holds the repair calc quote and re-prices the repair payload. Data: dial.json `jamesQuest` |
-| key_members.gd | Faction key members (R§3.10): lookup, `contenders`, `leader_of`, `speaker_for` (= leader), `send` (unlocks + intro first); standing sources, `daily_tick` succession, `race_summary` (read-only), `aggression_scale` (leader × gratitude)/`baseline_shift`, `inside_man` (warnings, leaks, back channel), `can_offer`/`offer_context`/`accept_offer` (tiered), `back_challenger` |
-| faction_incidents.gd | FactionIncidents (R§3.1f): daily tick runs data-driven triggers (`raidedByFaction`, `warBetween`, `truceExpiring`, `turfFlip`, `succession`, `secretOffer`) with cooldowns/conditions; a hit queues its event + key-member pending message; `start_pending` plays it. Data: faction_incidents.json. |
+| key_members.gd | Key members (R§3.10): lookup, `leader_of`, `send`; standing + `daily_tick` succession, `race_summary`, `aggression_scale`; `inside_man`; secret offers (`can_offer`/`accept_offer`), quest offers (`job_offer`/`complete_job`/`roll_found_out`); `back_challenger` |
+| faction_incidents.gd | FactionIncidents (R§3.1f): daily tick runs data-driven triggers (`raidedByFaction`, `warBetween`, `truceExpiring`, `turfFlip`, `succession`, `secretOffer`) with cooldowns/conditions; a hit queues its event + key-member pending message; `send_job` queues a quest offer on request; `start_pending` plays it. Data: faction_incidents.json. |
 | grudges.gd | Grudges: `state.grudges`, `state.grudgeEffects` (soft marks, revenge windows), `record`, `answer`/`answer_district` hooks, `use_clean_slate` (Bag item clears one grudge + revenge window), `raid_odds_bonus`, `daily_tick` expiry, `soft_pressure` (read by `FactionAI.threat`), `days_left`, district rows. Data: constants.json `factionGrudge`. |
 | warmonger.gd | Warmonger (R§3.1e): `state.warmonger` rolling violent-act log/score, `record(act)`, window roll-off, coalition `pressure` + pair drift, coordinated intel share, `joint_raid_bonus`. |
 | raid_forecast.gd | Big raid day and HQ raid warnings (R§3.1 "Raid-day warning", "HQ raid"): `visible_raids()` (upcoming days the player has a source for, veins at high intel), `send_warnings()` (warning per planned day plus moved/on-hold/back-on follow-ups, inside man or Archie), `visible_hq_raids()`, `places_text()`. |
@@ -326,7 +326,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | faction_trade.json | economy.gd |
 | faction_perks.json | perks.gd |
 | player_moves.json | player_moves.gd (moves: cost, intel gate, duration, sell mult, leak strength; relation hits) |
-| faction_incidents.json | faction_incidents.gd (entries: trigger, eventId, cooldownDays, conditions, notice; queueCap; succession, personal) |
+| faction_incidents.json | faction_incidents.gd (entries: trigger, eventId, cooldownDays, conditions, notice; queueCap; succession, personal, offerLines, questOffers) |
 | faction_harassment.json | harassment.gd (entries, escalation cadence, kind labels), faction_ai.gd (menu ids) |
 | factions.json | factions.gd, sites.gd, raiding.gd, debug_start.gd, key_members.gd (`keyMembers`, `speaker`), diplomacy.gd (`sampleFavours`, `giftPrefs`), faction_ai.gd (`aggressionPersonality`, `weariness`, `warDoctrine`), factions.gd (`warDoctrine` `fortify`/`prep`), muscle.gd (`muscleOdds`, `guardWageMult`, `establishment`) |
 | factions.json (sim keys) | faction_sim.gd (`startingHoldings`, `stockpilePlaces`, `stockpileGuards`, `cultivateSkill`, `fieldwork`, `craftSkill`, `craftTargets`, `raidKits`, `warTargets`, `consumes`, `trading`, `industryIncome`) |
@@ -340,7 +340,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | map_layout.json | map_layout.gd, map_hit_test.gd |
 | market.json | market_insight.gd (`insightNotableMove`); soho.gd, vein_trade.gd (`soho` block); market.gd (constants, sim start, priceLot, ore conversion rate, annotation/delivery caps, Independents shares + buy cover, per-good stock/demand, storyRises); auto_sell.gd (`autoSell` moods, defaultMood, salesXp, offMarketPerSalesLevel); shares.gd (via Market.independents_share) |
 | map_palette.json | GameData.gd (validated) + map_palette.gd (Map tab light/dark colour tokens, zone-tint strength, faction/ore/zoneTint dark overrides) + map_controls.gd (`darkModeLabel`) |
-| todo.json | todo.gd (per-questline label, subtitle, accent, doneFlag, emptyText; act2/board page style, copy strings) |
+| todo.json | todo.gd (per-questline label, subtitle, accent, doneFlag or doneWhenAllDone, emptyText; act2/board page style, copy strings) |
 | objectives.json | objectives.gd, todo.gd, daily_brief.gd (optional briefAction / earlyBriefAction + note: Story-row destination), collective.gd, business_quest.gd |
 | offers.json | offers.gd (synthetic catalogue, scripted counterparties, offer expiry days, recurring term weeks, random-offer daily chance curve + qty bands + `variety` ramp, small-offer threshold, cancel relation hit, `assay` commission tuning + prose), business_quest.gd (biz_starter_* chain + Archie nudge text, biz_recurring_* from Beat 3/6) |
 | ore_types.json | widely read (economy, cultivating, sites, factions) |

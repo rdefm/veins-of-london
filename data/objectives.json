@@ -344,5 +344,16 @@
     "activateFlag": "jamesPlayerDialSeen",
     "completeFlag": "playerDialSeeded",
     "questline": "dial"
+  },
+  "job_des_winston": {
+    "id": "job_des_winston",
+    "briefAction": { "to": "thread", "contactId": "des" },
+    "title": "Take Des's flask to Winston on Rye Lane. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobDesWinstonTaken",
+    "completeFlag": "jobDesWinstonDone",
+    "questline": "leadership_collective"
   }
 }

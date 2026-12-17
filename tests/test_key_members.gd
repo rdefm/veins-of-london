@@ -534,6 +534,99 @@ func run() -> void:
 		assert_eq(KeyMembers.offer_prize("des"), "goods", "tip spent; accepting raised relation into the goods tier")
 	)
 
+	run_case("quest_offer_data_and_job_ops_refer_to_real_things", func():
+		var quests: Dictionary = GameData.FACTION_INCIDENTS["questOffers"]
+		for job_id in quests:
+			var job: Dictionary = quests[job_id]
+			assert_true(GameData.OBJECTIVES.has(job["objective"]), "%s objective" % job_id)
+			assert_true(GameData.EVENTS.has(job["eventId"]), "%s event" % job_id)
+			assert_true(KeyMembers.member(job["offerer"])["offerPrizes"].has(job["reward"]), "%s reward" % job_id)
+		for event_id in GameData.EVENTS:
+			for card in GameData.EVENTS[event_id].get("cards", []):
+				for choice in card.get("choices", []):
+					_assert_job_ids(choice.get("effects", []), quests)
+			_assert_job_ids(GameData.EVENTS[event_id].get("on_complete", []), quests)
+	)
+
+	run_case("des_job_plays_end_to_end_from_offer_to_reward", func():
+		_open_job()
+		var relation_before: int = GameState.state["contacts"]["des"]["relation"]
+		var standing_before := KeyMembers.standing_of("des")
+		var life_before := int(GameState.state["player"]["orichalchum"].get("life", 0))
+		FactionIncidents.daily_tick()
+		var queued := FactionIncidents.queued().filter(func(q): return q["eventId"] == "inc_secret_offer")
+		assert_true(FactionIncidents.start(queued[0]["queueId"]))
+		_walk_to("c3_job")
+		Events.choose(0)
+		assert_eq(KeyMembers.active_job("des"), "des_winston")
+		assert_true(not KeyMembers.can_offer("des"), "one job at a time")
+		assert_eq(KeyMembers.standing_of("des"), standing_before, "no shift until it is done")
+		assert_eq(int(GameState.state["player"]["orichalchum"].get("life", 0)), life_before, "no reward yet")
+		var page: Array = Todo.get_pages().filter(func(p): return p["id"] == "leadership_collective")
+		assert_eq(page[0]["active"].size(), 1, "ToDo step")
+		Events.abandon()
+
+		var job := FactionIncidents.queued().filter(func(q): return q["eventId"] == "job_des_winston")
+		assert_true(FactionIncidents.start(job[0]["queueId"]))
+		_walk_to("c3")
+		Events.choose(1)
+		_walk_to("c7")
+		Events.advance()
+		assert_true(bool(GameState.state["flags"].get("jobDesWinstonDone", false)), "completed")
+		assert_true(int(GameState.state["player"]["orichalchum"].get("life", 0)) > life_before, "rewarded")
+		assert_eq(GameState.state["contacts"]["des"]["relation"], mini(100, relation_before + int(GameData.FACTION_INCIDENTS["personal"]["offerPersonalGain"])))
+		var done: String = GameData.FACTION_INCIDENTS["questOffers"]["des_winston"]["done"]
+		assert_true(GameState.state["messages"]["des"].any(func(m): return m["text"] == done), "done message")
+		page = Todo.get_pages().filter(func(p): return p["id"] == "leadership_collective")
+		assert_eq(page[0]["status"], "done")
+		assert_eq(KeyMembers.job_offer("des"), "", "a job is given once")
+	)
+
+	run_case("found_out_costs_standing_and_faction_relation_only_when_it_fires", func():
+		_open_job()
+		var found: Dictionary = GameData.FACTION_INCIDENTS["questOffers"]["des_winston"]["foundOut"]
+		var standing := KeyMembers.standing_of("des")
+		var relation: int = GameState.state["factions"]["collective"]["relation"]
+		Events.apply_effects([{ "op": "leadership_found_out", "job": "des_winston", "chance": 0.0 }])
+		assert_eq(KeyMembers.standing_of("des"), standing)
+		Events.apply_effects([{ "op": "leadership_found_out", "job": "des_winston", "chance": 1.0 }])
+		assert_eq(KeyMembers.standing_of("des"), standing - int(found["standingLoss"]))
+		assert_eq(GameState.state["factions"]["collective"]["relation"], relation - int(found["relationLoss"]))
+	)
+
+	run_case("completing_a_job_not_taken_does_nothing", func():
+		_open_job()
+		var standing := KeyMembers.standing_of("des")
+		KeyMembers.complete_job("des_winston")
+		assert_eq(KeyMembers.standing_of("des"), standing)
+		assert_true(not GameState.state["flags"].get("jobDesWinstonDone", false))
+	)
+
+
+# Des close enough for the goods job, with goods to hand over.
+static func _open_job() -> void:
+	GameState.reset()
+	GameState.state["contacts"]["des"]["unlocked"] = true
+	GameState.state["contacts"]["des"]["relation"] = 70
+	GameState.state["factions"]["collective"]["standing"]["des"] = 30
+	GameState.state["factions"]["collective"]["relation"] = 20
+	GameState.state["factions"]["collective"]["holdings"] = { "ore": { "life": 40 }, "items": {} }
+
+
+func _assert_job_ids(effects: Array, quests: Dictionary) -> void:
+	for effect in effects:
+		if effect["op"] in ["complete_leadership_step", "leadership_found_out"]:
+			assert_true(quests.has(effect.get("job", "")), "unknown job in %s" % effect["op"])
+
+
+func _walk_to(key: String) -> void:
+	for i in 12:
+		if Events.current_card_key() == key:
+			return
+		Events.advance()
+	assert_eq(Events.current_card_key(), key)
+
+
 # One firm vein on a single fixture site.
 static func _seed_firm_vein() -> void:
 	var vein := {
@@ -545,7 +638,10 @@ static func _seed_firm_vein() -> void:
 	GameState.state["world"]["sites"] = [Fixtures.site_with_vein("test_site", vein)]
 
 
+# A plain hand-over offer: the sample job is marked already done.
 static func _open_offer(contact_id: String) -> void:
+	GameState.state["flags"]["jobDesWinstonTaken"] = true
+	GameState.state["flags"]["jobDesWinstonDone"] = true
 	GameState.state["contacts"][contact_id]["unlocked"] = true
 	GameState.state["contacts"][contact_id]["relation"] = 100
 	var faction_id := KeyMembers.faction_of(contact_id)

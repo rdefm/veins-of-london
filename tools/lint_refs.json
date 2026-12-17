@@ -440,6 +440,10 @@
 				"c3": [
 					"",
 					""
+				],
+				"c3_job": [
+					"",
+					""
 				]
 			},
 			"observations": {}
@@ -605,6 +609,15 @@
 		},
 		"james_player_dial_creation": {
 			"choiceCards": {},
+			"observations": {}
+		},
+		"job_des_winston": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
 			"observations": {}
 		},
 		"kensington_exhibit": {
@@ -1999,7 +2012,19 @@
 			{
 				"file": "tests/test_key_members.gd",
 				"keys": [
+					"c3",
+					"c3_job",
 					"lapsed"
+				],
+				"kind": "tests",
+				"sha": ""
+			}
+		],
+		"inc_succession": [
+			{
+				"file": "tests/test_key_members.gd",
+				"keys": [
+					"c3"
 				],
 				"kind": "tests",
 				"sha": ""
@@ -2027,6 +2052,17 @@
 					"c12",
 					"c13",
 					"c14"
+				],
+				"kind": "tests",
+				"sha": ""
+			}
+		],
+		"job_des_winston": [
+			{
+				"file": "tests/test_key_members.gd",
+				"keys": [
+					"c3",
+					"c7"
 				],
 				"kind": "tests",
 				"sha": ""
@@ -4592,6 +4628,10 @@
 		"objectives.dial_seed.active",
 		"objectives.dial_seed.complete",
 		"objectives.dial_seed.progress",
+		"objectives.job_des_winston",
+		"objectives.job_des_winston.active",
+		"objectives.job_des_winston.complete",
+		"objectives.job_des_winston.progress",
 		"objectives.pro_cold_open",
 		"objectives.pro_cold_open.active",
 		"objectives.pro_cold_open.complete",

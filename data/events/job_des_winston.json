@@ -1,0 +1,14 @@
+{
+  "id": "job_des_winston",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Rye Lane", "speaker": null, "text": "Winston's kiosk is the width of a door, shutter half down. You have Des's flask in a Lidl bag. It is soup, and it is heavier than any soup should be."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "Across the road, a woman from Nadia's allotment rota is taking a very long time to choose one mango."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "If she sees you at the hatch, Nadia hears about it by teatime.", "choices": [{"label": "Walk straight up", "effects": [{"op": "leadership_found_out", "job": "des_winston"}], "result_text": "You cross with the bag held in front of you. Somewhere behind you, the shopping stops."}, {"label": "Let her go", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "des_winston", "chance": 0.1}], "result_text": "Most of an afternoon. She buys the first mango she picked up and leaves."}]},
+    {"key": "c4", "type": "speaker", "label": null, "speaker": "Winston", "text": "He doesn't look up from the key he's filing. \"If Desmond sent you, that's soup.\""},
+    {"key": "c5", "type": "speaker", "label": null, "speaker": "Winston", "text": "\"I stopped going when they started taking minutes. Twenty years we managed on who remembered what.\""},
+    {"key": "c6", "type": "narration", "label": null, "speaker": null, "text": "He unscrews the flask. Under the lid, wrapped in cling film, is a measure of calc: his share from every month he missed. He looks at it for a long while."},
+    {"key": "c7", "type": "speaker", "label": null, "speaker": "Winston", "text": "\"He kept it back.\" He pulls the shutter the rest of the way down. \"Tell him I'll stand with him. Stand, mind. Meetings are sitting.\""}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "des_winston" }, { "op": "set_screen", "screen": "phone" }]
+}

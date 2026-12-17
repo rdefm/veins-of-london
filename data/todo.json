@@ -4,7 +4,12 @@
     "tutorial": { "label": "Tutorial", "subtitle": "Learning the trade", "accent": "#c9a227", "doneFlag": "prologueDone" },
     "collective": { "label": "Collective", "subtitle": "The people who count calc", "accent": "#7a8fa6", "doneFlag": "colA1Complete" },
     "business_empire": { "label": "Business Empire", "subtitle": "Building something that lasts", "accent": "#5f9e78", "doneFlag": "bizA1Complete", "emptyText": "Nothing on the books yet." },
-    "dial": { "label": "Dial", "subtitle": "James's brass, your calc", "accent": "#4f9ea6", "doneFlag": "playerDialSeeded" }
+    "dial": { "label": "Dial", "subtitle": "James's brass, your calc", "accent": "#4f9ea6", "doneFlag": "playerDialSeeded" },
+    "leadership_collective": { "label": "Collective: leadership", "subtitle": "Who the Collective listens to", "accent": "#7a8fa6", "doneWhenAllDone": true },
+    "leadership_firm": { "label": "Firm: leadership", "subtitle": "Who holds the chair", "accent": "#a8705a", "doneWhenAllDone": true },
+    "leadership_guild": { "label": "Guild: leadership", "subtitle": "Who the Guild votes for", "accent": "#8a7fb0", "doneWhenAllDone": true },
+    "leadership_network": { "label": "Network: leadership", "subtitle": "Who runs the desk", "accent": "#5a8f8a", "doneWhenAllDone": true },
+    "leadership_conclave": { "label": "Conclave: leadership", "subtitle": "Who Whitehall calls", "accent": "#9a8a5a", "doneWhenAllDone": true }
   },
   "copy": { "locked": "Locked", "doneStamp": "DONE", "doneHeader": "Done", "ledgerHeader": "Ledger" },
   "act2": { "subtitle": "What the Board expects", "accent": "#9b6bb0" },

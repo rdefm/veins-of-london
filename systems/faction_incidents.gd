@@ -207,6 +207,13 @@ static func _fire(entry: Dictionary, hit: Dictionary) -> bool:
 	return true
 
 
+# Queues a quest offer's event (KeyMembers) behind a message from the offerer.
+# Not subject to queueCap or cooldowns: the player asked for it.
+static func send_job(contact_id: String, event_id: String, text: String) -> void:
+	_fire({ "id": event_id, "eventId": event_id, "notice": text },
+		{ "from": contact_id, "context": { "faction_id": KeyMembers.faction_of(contact_id), "contact_id": contact_id } })
+
+
 static func _queue(entry: Dictionary, hit: Dictionary) -> String:
 	var state := _state()
 	var queue_id := "i%d" % int(state["nextId"])

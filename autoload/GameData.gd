@@ -2543,6 +2543,7 @@ const VALID_EFFECT_OPS: Array[String] = [
 	# issue_recurring_offers is BusinessQuest.maybe_issue_recurring() (Beats 3, 6);
 	# set_contact_role is Contacts.set_role(contact, role) (Beat 1: Archie takes Sales).
 	"unlock_contact", "push_message", "recruit_contact", "accept_secret_offer", "activate_business",
+	"complete_leadership_step", "leadership_found_out",
 	"set_james_crafting_skill", "issue_recurring_offers", "set_contact_role",
 	# faction_relation is "relation"'s faction-facing twin (Factions.
 	# adjust_player_relation); log_method writes state.methodLog[key]=value.

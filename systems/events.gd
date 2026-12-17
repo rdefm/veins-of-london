@@ -2251,6 +2251,10 @@ static func _apply_one(effect: Dictionary, context: Dictionary = {}) -> void:
 		"accept_secret_offer":
 			var offerer: String = effect.get("contact", context.get("contact_id", _live_event_context().get("contact_id", "")))
 			KeyMembers.accept_offer(offerer)
+		"complete_leadership_step":
+			KeyMembers.complete_job(effect["job"])
+		"leadership_found_out":
+			KeyMembers.roll_found_out(effect["job"], float(effect.get("chance", -1.0)))
 		"activate_business":
 			Business.activate()
 		"set_james_crafting_skill":

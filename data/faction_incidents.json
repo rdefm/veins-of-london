@@ -35,6 +35,19 @@
     "fairweather": {"stakes": "\"There is nothing you need to do in return. We would simply think well of you, and rather better of me than of {leader}.\"", "tip": "\"The Conclave keeps certain stores at a certain address. It would be a pity if only the two of us knew it. Well. We do.\"", "goods": "\"Some surplus of ours has been deemed never to have existed. We thought you might give it a home.\"", "vein": "\"A vein of ours is to be reassigned. No minute will be taken. We hope you'll be very happy together.\""},
     "pryce": {"stakes": "\"Take it and you're on my list, the good one. A few more like this and Whitehall asks why {leader} is still in charge.\"", "tip": "\"You want the Conclave's stores. I want someone to worry them. Here's the address.\"", "goods": "\"I've signed out a share of our holdings for operational use. You're the operation.\"", "vein": "\"One of our veins. I'm giving it to you, and I want {leader} to be the last to find out how.\"", "veinIntel": "\"{vein}. I've thinned the cover for a few days. Raid it. I want to see who {leader} blames.\""}
   },
+  "questOffers": {
+    "des_winston": {
+      "offerer": "des",
+      "objective": "job_des_winston",
+      "eventId": "job_des_winston",
+      "reward": "goods",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"Winston cuts keys on Rye Lane. He found ground for us for twenty years, and then he stopped coming. Nadia says leave him be. I say you don't leave people. Take him something hot from me, and do it quietly.\"",
+      "message": "The flask is ready when you are. He shuts early most days, so don't leave it too long.",
+      "done": "Winston rang me. He hasn't rung anybody since spring. I said I wouldn't forget it, and I won't. Thank you, truly.",
+      "foundOutLine": "Somebody saw you on Rye Lane, and Nadia has heard I'm going round her. I'll take the blame. Some of it will land on you."
+    }
+  },
   "entries": {
     "inc_secret_offer": {
       "id": "inc_secret_offer",

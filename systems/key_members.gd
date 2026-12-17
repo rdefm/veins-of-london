@@ -378,6 +378,8 @@ static func inside_man_tick() -> void:
 # secretly hand over a prize, better as they get closer: a tip revealing the
 # faction's stockpile, a share of its ore and items, one of its veins, or (hawks)
 # word that a named vein is thinly watched. They stay in their faction; accepting shifts standing toward the offerer.
+# A quest offer (data `questOffers`) is a job instead: the prize and shifts come
+# only when its event is played through.
 
 const PRIZE_VEIN := "vein"
 const PRIZE_GOODS := "goods"
@@ -397,7 +399,9 @@ static func can_offer(contact_id: String) -> bool:
 		return false
 	if standing_of(contact_id) >= standing_of(leader):
 		return false
-	return offer_prize(contact_id) != ""
+	if active_job(contact_id) != "":
+		return false
+	return job_offer(contact_id) != "" or offer_prize(contact_id) != ""
 
 
 # The prize this member would hand over: the best of their `offerPrizes`
@@ -413,19 +417,21 @@ static func offer_prize(contact_id: String) -> String:
 	return ""
 
 
-# The offer card's event context: { offerer, pitch, stakes }. pitch and
-# stakes are "" when the member cannot offer.
+# The offer card's event context: { offerer, pitch, stakes, job }. pitch and
+# stakes are "" when the member cannot offer; job is true for a quest offer.
 static func offer_context(contact_id: String) -> Dictionary:
-	var out := { "offerer": Contacts.display_name(contact_id), "pitch": "", "stakes": "" }
+	var out := { "offerer": Contacts.display_name(contact_id), "pitch": "", "stakes": "", "job": false }
 	if not can_offer(contact_id):
 		return out
 	var lines: Dictionary = GameData.FACTION_INCIDENTS["offerLines"][contact_id]
+	var job := job_offer(contact_id)
 	var prize := offer_prize(contact_id)
 	var names := { "leader": Contacts.display_name(leader_of(faction_of(contact_id))), "vein": "" }
-	if prize == PRIZE_VEIN_INTEL:
+	if job == "" and prize == PRIZE_VEIN_INTEL:
 		var vein: Dictionary = Raiding.weaken_target(faction_of(contact_id))
 		names["vein"] = "%s, %s" % [vein["location"], GameData.DISTRICTS[vein["district"]]["name"]]
-	out["pitch"] = String(lines[prize]).format(names)
+	out["job"] = job != ""
+	out["pitch"] = String(_quests()[job]["pitch"] if job != "" else lines[prize]).format(names)
 	out["stakes"] = String(lines["stakes"]).format(names)
 	return out
 
@@ -455,28 +461,128 @@ static func _goods_qty(faction_id: String) -> int:
 	return total
 
 
-# Hands over the member's prize; raises the offerer's personal relation and
-# standing, lowers the leader's standing. False when they can't offer.
+# Takes the member's offer: a quest offer starts its job, any other hands over
+# the prize now. False when they can't offer.
 static func accept_offer(contact_id: String) -> bool:
 	if not can_offer(contact_id):
 		return false
+	var job := job_offer(contact_id)
+	if job != "":
+		_start_job(job)
+	else:
+		_give_prize(contact_id, offer_prize(contact_id))
+		_reward_help(contact_id)
+	EventBus.mark_changed()
+	return true
+
+
+static func _give_prize(contact_id: String, prize: String) -> void:
 	var faction_id := faction_of(contact_id)
-	var cfg := _pcfg()
-	match offer_prize(contact_id):
+	match prize:
 		PRIZE_VEIN:
 			var site: Dictionary = Sites.sites_with_faction_vein(faction_id)[0]
 			VeinTrade.transfer_from_faction(site["factionVein"]["id"], faction_id)
 		PRIZE_GOODS:
-			Raiding.transfer_holdings_share_to_player(faction_id, float(cfg["offerGoodsShare"]))
+			Raiding.transfer_holdings_share_to_player(faction_id, float(_pcfg()["offerGoodsShare"]))
 		PRIZE_VEIN_INTEL:
 			Raiding.weaken_vein(Raiding.weaken_target(faction_id))
 		PRIZE_TIP:
 			Intel.raise(Shares.PLAYER, faction_id, maxi(0, Intel.level_at(Intel.STOCKPILE_LOCATION) - Intel.meter(Shares.PLAYER, faction_id)))
+
+
+# The player helped contact_id: their personal relation and standing rise, the
+# leader's standing falls, and the gratitude is remembered.
+static func _reward_help(contact_id: String) -> void:
+	var faction_id := faction_of(contact_id)
+	var cfg := _pcfg()
 	Contacts.award_relation(contact_id, int(cfg["offerPersonalGain"]))
 	adjust_standing(contact_id, int(cfg["offerStandingGain"]))
-	adjust_standing(leader_of(faction_id), -int(cfg["offerLeaderLoss"]))
+	if leader_of(faction_id) != contact_id:
+		adjust_standing(leader_of(faction_id), -int(cfg["offerLeaderLoss"]))
 	var gratitude: Dictionary = GameState.state["factions"][faction_id]["gratitude"]
 	gratitude[contact_id] = float(gratitude.get(contact_id, 0.0)) + 1.0
+
+
+# ── Quest offers (R§3.10 "Key members") ────────────────────────────────
+# data `questOffers` = { id: { offerer, objective, eventId, reward, foundOut,
+# pitch, message, done, foundOutLine } }. The objective's activateFlag marks the
+# job taken and its completeFlag marks it done.
+
+static func _quests() -> Dictionary:
+	return GameData.FACTION_INCIDENTS["questOffers"]
+
+
+static func _job_flag(job_id: String, which: String) -> String:
+	return str(GameData.OBJECTIVES[_quests()[job_id]["objective"]][which])
+
+
+static func _job_taken(job_id: String) -> bool:
+	return bool(GameState.state["flags"].get(_job_flag(job_id, "activateFlag"), false))
+
+
+static func _job_done(job_id: String) -> bool:
+	return bool(GameState.state["flags"].get(_job_flag(job_id, "completeFlag"), false))
+
+
+# The first job contact_id has yet to give whose reward tier is unlocked and
+# whose reward the faction can currently supply, or "".
+static func job_offer(contact_id: String) -> String:
+	var faction_id := faction_of(contact_id)
+	for job_id in _quests():
+		var job: Dictionary = _quests()[job_id]
+		if job["offerer"] == contact_id and not _job_taken(job_id) \
+				and personal_relation(contact_id) >= int(_pcfg()["offerTiers"][job["reward"]]) \
+				and _prize_available(faction_id, job["reward"]):
+			return job_id
+	return ""
+
+
+# The job taken from contact_id and not yet done, or "".
+static func active_job(contact_id: String) -> String:
+	for job_id in _quests():
+		if _quests()[job_id]["offerer"] == contact_id and _job_taken(job_id) and not _job_done(job_id):
+			return job_id
+	return ""
+
+
+static func _start_job(job_id: String) -> void:
+	var job: Dictionary = _quests()[job_id]
+	GameState.state["flags"][_job_flag(job_id, "activateFlag")] = true
+	FactionIncidents.send_job(job["offerer"], job["eventId"], job["message"])
+
+
+# The job's reward, or the best lesser one if the faction cannot supply
+# it. No-op unless the job is under way.
+static func complete_job(job_id: String) -> void:
+	if not _quests().has(job_id) or not _job_taken(job_id) or _job_done(job_id):
+		return
+	var job: Dictionary = _quests()[job_id]
+	var contact_id: String = job["offerer"]
+	var faction_id := faction_of(contact_id)
+	var kinds: Array = member(contact_id)["offerPrizes"]
+	for i in range(kinds.find(job["reward"]), -1, -1):
+		if _prize_available(faction_id, kinds[i]):
+			_give_prize(contact_id, kinds[i])
+			break
+	_reward_help(contact_id)
+	GameState.state["flags"][_job_flag(job_id, "completeFlag")] = true
+	Messages.append(contact_id, "them", job["done"])
+	EventBus.mark_changed()
+
+
+# Rolls the job's found-out chance (chance < 0 = the data value). Caught: the
+# offerer loses standing and the faction's relation with the player drops.
+static func roll_found_out(job_id: String, chance: float = -1.0) -> bool:
+	if not _quests().has(job_id):
+		return false
+	var job: Dictionary = _quests()[job_id]
+	var found: Dictionary = job["foundOut"]
+	if not Rng.chance(chance if chance >= 0.0 else float(found["chance"])):
+		return false
+	var contact_id: String = job["offerer"]
+	adjust_standing(contact_id, -int(found["standingLoss"]))
+	Factions.adjust_player_relation(faction_of(contact_id), -int(found["relationLoss"]))
+	Messages.append(contact_id, "them", job["foundOutLine"])
 	EventBus.mark_changed()
 	return true
 

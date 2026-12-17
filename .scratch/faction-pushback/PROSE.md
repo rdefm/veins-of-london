@@ -156,3 +156,35 @@ Network Map vein sheet (`constants.json raidSecurity.weakened.mapLine`): "Thinly
 Raid opening card, appended (`openingNote`): "It's thinner than it ought to be. Someone has kept their word."
 
 ## 15–17 — Leadership questline and quest-style offers
+
+PROSE-REVIEW: all new.
+
+**Des — "Winston" (sample job)**
+
+- `questOffers.des_winston.pitch`: "Winston cuts keys on Rye Lane. He found ground for us for twenty years, and then he stopped coming. Nadia says leave him be. I say you don't leave people. Take him something hot from me, and do it quietly."
+- `questOffers.des_winston.message`: The flask is ready when you are. He shuts early most days, so don't leave it too long.
+- `questOffers.des_winston.done`: Winston rang me. He hasn't rung anybody since spring. I said I wouldn't forget it, and I won't. Thank you, truly.
+- `questOffers.des_winston.foundOutLine`: Somebody saw you on Rye Lane, and Nadia has heard I'm going round her. I'll take the blame. Some of it will land on you.
+- ToDo step (`objectives.json job_des_winston`): "Take Des's flask to Winston on Rye Lane. Check Contacts."
+- `job_des_winston` `c1` [{weekday} — Rye Lane]: Winston's kiosk is the width of a door, shutter half down. You have Des's flask in a Lidl bag. It is soup, and it is heavier than any soup should be.
+- `job_des_winston` `c2`: Across the road, a woman from Nadia's allotment rota is taking a very long time to choose one mango.
+- `job_des_winston` `c3`: If she sees you at the hatch, Nadia hears about it by teatime.
+  - option "Walk straight up": You cross with the bag held in front of you. Somewhere behind you, the shopping stops.
+  - option "Let her go": Most of an afternoon. She buys the first mango she picked up and leaves.
+- `job_des_winston` `c4` (Winston): He doesn't look up from the key he's filing. "If Desmond sent you, that's soup."
+- `job_des_winston` `c5` (Winston): "I stopped going when they started taking minutes. Twenty years we managed on who remembered what."
+- `job_des_winston` `c6`: He unscrews the flask. Under the lid, wrapped in cling film, is a measure of calc: his share from every month he missed. He looks at it for a long while.
+- `job_des_winston` `c7` (Winston): "He kept it back." He pulls the shutter the rest of the way down. "Tell him I'll stand with him. Stand, mind. Meetings are sitting."
+
+**Offer card (`inc_secret_offer` `c3_job`)**
+
+- options: "Take the job" / "Leave it"
+- take result: "They write nothing down. You're to expect a message."
+
+**ToDo leadership pages (`todo.json`)**
+
+- "Collective: leadership" / "Who the Collective listens to"
+- "Firm: leadership" / "Who holds the chair"
+- "Guild: leadership" / "Who the Guild votes for"
+- "Network: leadership" / "Who runs the desk"
+- "Conclave: leadership" / "Who Whitehall calls"
