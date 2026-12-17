@@ -46,6 +46,61 @@
       "message": "The flask is ready when you are. He shuts early most days, so don't leave it too long.",
       "done": "Winston rang me. He hasn't rung anybody since spring. I said I wouldn't forget it, and I won't. Thank you, truly.",
       "foundOutLine": "Somebody saw you on Rye Lane, and Nadia has heard I'm going round her. I'll take the blame. Some of it will land on you."
+    },
+    "des_marshes": {
+      "offerer": "des",
+      "objective": "job_des_marshes",
+      "eventId": "job_des_marshes",
+      "reward": "vein",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"There's ground out on Hackney Marshes I've had a feeling about since August. I can't go. Nadia has me on the rota, and she'd ask what for. Walk it for me, and do it quietly.\"",
+      "message": "Canes are by the second goalpost. Wear something you don't mind losing.",
+      "done": "Your notes came. It's good ground. Better than I told myself it was, and I told myself a lot. I'm grateful, truly.",
+      "foundOutLine": "One of Nadia's lot saw you on the marshes with my canes. She's asked me what else I'm not telling her. It's landed on both of us."
+    },
+    "mercer_weighbridge": {
+      "offerer": "mercer",
+      "objective": "job_mercer_weighbridge",
+      "eventId": "job_mercer_weighbridge",
+      "reward": "tip",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"There's a weighbridge on Creek Road that our lorries cross, and a clerk called Bev who keeps the carbons. I'd like to know whether what we weigh matches what {leader} tells us we weigh. I can't be the one who asks.\"",
+      "message": "Bev takes lunch at one. Ask for the pink copies, and don't call them evidence.",
+      "done": "The carbons add up to rather more than the books do. That's useful to me, and I won't forget who fetched them.",
+      "foundOutLine": "Somebody at the weighbridge described you to Lusk. I've said I've no idea who you are. Please be somebody I've no idea about for a while."
+    },
+    "mercer_solicitor": {
+      "offerer": "mercer",
+      "objective": "job_mercer_solicitor",
+      "eventId": "job_mercer_solicitor",
+      "reward": "vein",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"I want one part of the Firm that can be shown to a bank. There's a solicitor in Greenwich who is willing to look at it, on the understanding that nobody sees her looking. Take her the folder.\"",
+      "message": "Mrs Sandhu, the café by the Cutty Sark, the table away from the window. She'll have a lemon tea.",
+      "done": "She says it can be done. Nobody has ever told me that about anything of ours. Thank you. I mean it in a way I'd deny.",
+      "foundOutLine": "Lusk has heard I'm consulting lawyers, and heard what you look like. I'm calling it conveyancing. It won't hold for long."
+    },
+    "wren_reading_room": {
+      "offerer": "wren",
+      "objective": "job_wren_reading_room",
+      "eventId": "job_wren_reading_room",
+      "reward": "tip",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"The Guild lodged a charter draft with the London Archives in 1908 and has since lost its own copy. I need clause seven. If I request it, the request goes in my ledger, and {leader} reads my ledger.\"",
+      "message": "Box 41, Clerkenwell. Pencils only. Copy clause seven exactly, including the errors.",
+      "done": "Clause seven says what I hoped. The Guild was meant to have a vote on this sort of thing. I've entered a note in your favour.",
+      "foundOutLine": "The reading room has a visitors' book and a Guild member who browses it. Ingram knows you were in Box 41. I've been asked why."
+    },
+    "wren_proxy": {
+      "offerer": "wren",
+      "objective": "job_wren_proxy",
+      "eventId": "job_wren_proxy",
+      "reward": "goods",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"Mrs Pettifer has been a full member of this Guild for fifty-one years and hasn't attended for nine. Her vote still counts. Take her this letter, bring back her proxy, and don't mention it at the Hall.\"",
+      "message": "Highgate. She'll offer you sherry. Accept it, and don't finish it.",
+      "done": "Signed, dated and witnessed by a neighbour. It's the tidiest thing to reach me this year. I'm obliged to you.",
+      "foundOutLine": "Ingram's clerk was posting a summons on Mrs Pettifer's street. They know who called. It's in their ledger now, which is worse than mine."
     }
   },
   "entries": {

@@ -611,7 +611,52 @@
 			"choiceCards": {},
 			"observations": {}
 		},
+		"job_des_marshes": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
 		"job_des_winston": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_mercer_solicitor": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_mercer_weighbridge": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_wren_proxy": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_wren_reading_room": {
 			"choiceCards": {
 				"c3": [
 					"",
@@ -2062,6 +2107,7 @@
 				"file": "tests/test_key_members.gd",
 				"keys": [
 					"c3",
+					"c5",
 					"c7"
 				],
 				"kind": "tests",
@@ -4628,10 +4674,30 @@
 		"objectives.dial_seed.active",
 		"objectives.dial_seed.complete",
 		"objectives.dial_seed.progress",
+		"objectives.job_des_marshes",
+		"objectives.job_des_marshes.active",
+		"objectives.job_des_marshes.complete",
+		"objectives.job_des_marshes.progress",
 		"objectives.job_des_winston",
 		"objectives.job_des_winston.active",
 		"objectives.job_des_winston.complete",
 		"objectives.job_des_winston.progress",
+		"objectives.job_mercer_solicitor",
+		"objectives.job_mercer_solicitor.active",
+		"objectives.job_mercer_solicitor.complete",
+		"objectives.job_mercer_solicitor.progress",
+		"objectives.job_mercer_weighbridge",
+		"objectives.job_mercer_weighbridge.active",
+		"objectives.job_mercer_weighbridge.complete",
+		"objectives.job_mercer_weighbridge.progress",
+		"objectives.job_wren_proxy",
+		"objectives.job_wren_proxy.active",
+		"objectives.job_wren_proxy.complete",
+		"objectives.job_wren_proxy.progress",
+		"objectives.job_wren_reading_room",
+		"objectives.job_wren_reading_room.active",
+		"objectives.job_wren_reading_room.complete",
+		"objectives.job_wren_reading_room.progress",
 		"objectives.pro_cold_open",
 		"objectives.pro_cold_open.active",
 		"objectives.pro_cold_open.complete",

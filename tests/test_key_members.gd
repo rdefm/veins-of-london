@@ -328,7 +328,7 @@ func run() -> void:
 		var at := int(GameData.FACTION_INCIDENTS["personal"]["offerTiers"]["vein"])
 		GameState.state["factions"]["firm"]["holdings"] = { "ore": {}, "items": {} }
 		GameState.state["factions"]["firm"]["stockpile"]["district"] = ""
-		_seed_firm_vein()
+		_seed_vein()
 		GameState.state["contacts"]["mercer"]["unlocked"] = true
 		GameState.state["contacts"]["mercer"]["relation"] = at
 		GameState.state["factions"]["firm"]["standing"]["mercer"] = 30
@@ -353,7 +353,8 @@ func run() -> void:
 	run_case("accepting_an_offer_hands_over_a_vein_and_shifts_standing_not_faction_relation", func():
 		GameState.reset()
 		var cfg: Dictionary = GameData.FACTION_INCIDENTS["personal"]
-		_seed_firm_vein()
+		_seed_vein()
+		_finish_all_jobs()
 		GameState.state["contacts"]["mercer"]["unlocked"] = true
 		GameState.state["contacts"]["mercer"]["relation"] = 80
 		GameState.state["factions"]["firm"]["relation"] = 0
@@ -370,7 +371,8 @@ func run() -> void:
 
 	run_case("offer_incident_fires_per_cooldown_and_accepting_plays_the_event_op", func():
 		GameState.reset()
-		_seed_firm_vein()
+		_seed_vein()
+		_finish_all_jobs()
 		GameState.state["contacts"]["mercer"]["unlocked"] = true
 		GameState.state["contacts"]["mercer"]["relation"] = 100
 		GameState.state["factions"]["firm"]["standing"]["mercer"] = 30
@@ -389,7 +391,7 @@ func run() -> void:
 
 	run_case("offer_prize_follows_member_data_and_falls_back_when_unavailable", func():
 		GameState.reset()
-		_seed_firm_vein()
+		_seed_vein()
 		GameState.state["contacts"]["des"]["relation"] = 100
 		GameState.state["factions"]["collective"]["stockpile"]["district"] = ""
 		assert_eq(KeyMembers.offer_prize("des"), "goods", "no vein; goods next")
@@ -414,7 +416,7 @@ func run() -> void:
 	run_case("offer_tier_follows_personal_relation", func():
 		GameState.reset()
 		var tiers: Dictionary = GameData.FACTION_INCIDENTS["personal"]["offerTiers"]
-		_seed_firm_vein()
+		_seed_vein()
 		GameState.state["factions"]["firm"]["standing"]["mercer"] = 10
 		GameState.state["factions"]["firm"]["stockpile"]["district"] = "shoreditch"
 		GameState.state["factions"]["firm"]["holdings"] = { "ore": { "life": 40 }, "items": {} }
@@ -428,7 +430,7 @@ func run() -> void:
 
 	run_case("hawk_offers_named_vein_intel_and_accepting_weakens_it", func():
 		GameState.reset()
-		_seed_firm_vein()
+		_seed_vein()
 		var vein: Dictionary = GameState.state["world"]["sites"][0]["factionVein"]
 		vein["location"] = "Test Arches"
 		GameState.state["contacts"]["lusk"]["unlocked"] = true
@@ -500,7 +502,7 @@ func run() -> void:
 
 	run_case("grateful_leader_tempers_aggression_stacks_decays_and_hostile_acts_cancel", func():
 		GameState.reset()
-		_seed_firm_vein()
+		_seed_vein()
 		var f: Dictionary = GameState.state["factions"]["firm"]
 		f["gratitude"] = { "mercer": 1.0 }
 		assert_eq(KeyMembers.gratitude_scale("firm"), 1.0, "not leading: no effect")
@@ -582,6 +584,9 @@ func run() -> void:
 		assert_eq(KeyMembers.job_offer("des"), "", "a job is given once")
 	)
 
+	for job_id in ["des_marshes", "mercer_weighbridge", "mercer_solicitor", "wren_reading_room", "wren_proxy"]:
+		run_case("%s_plays_from_accept_to_complete" % job_id, _play_job.bind(job_id))
+
 	run_case("found_out_costs_standing_and_faction_relation_only_when_it_fires", func():
 		_open_job()
 		var found: Dictionary = GameData.FACTION_INCIDENTS["questOffers"]["des_winston"]["foundOut"]
@@ -601,6 +606,33 @@ func run() -> void:
 		assert_eq(KeyMembers.standing_of("des"), standing)
 		assert_true(not GameState.state["flags"].get("jobDesWinstonDone", false))
 	)
+
+
+# Accepts job_id from its offerer (their other jobs already done) and plays its
+# event to the end by card key.
+func _play_job(job_id: String) -> void:
+	GameState.reset()
+	var job: Dictionary = GameData.FACTION_INCIDENTS["questOffers"][job_id]
+	var contact_id: String = job["offerer"]
+	var faction_id := KeyMembers.faction_of(contact_id)
+	_open_offer(contact_id)
+	_clear_job(job_id)
+	GameState.state["factions"][faction_id]["stockpile"]["district"] = "hackney"
+	GameState.state["factions"][faction_id]["holdings"] = { "ore": { "life": 40 }, "items": {} }
+	_seed_vein(faction_id)
+
+	assert_true(KeyMembers.accept_offer(contact_id), "accepted")
+	assert_eq(KeyMembers.active_job(contact_id), job_id)
+	var queued := FactionIncidents.queued().filter(func(q): return q["eventId"] == job["eventId"])
+	assert_true(FactionIncidents.start(queued[0]["queueId"]))
+	_walk_to("c3")
+	Events.choose(1)
+	_walk_to("c5")
+	Events.advance()
+
+	var done_flag: String = _job_objective(job_id)["completeFlag"]
+	assert_true(bool(GameState.state["flags"].get(done_flag, false)), "completed")
+	assert_true(GameState.state["messages"][contact_id].any(func(m): return m["text"] == job["done"]), "done message")
 
 
 # Des close enough for the goods job, with goods to hand over.
@@ -627,10 +659,10 @@ func _walk_to(key: String) -> void:
 	assert_eq(Events.current_card_key(), key)
 
 
-# One firm vein on a single fixture site.
-static func _seed_firm_vein() -> void:
+# One faction vein on a single fixture site.
+static func _seed_vein(faction_id: String = "firm") -> void:
 	var vein := {
-		"id": "fv_test", "factionId": "firm", "oreType": "physics", "growth": 10,
+		"id": "fv_test", "factionId": faction_id, "oreType": "physics", "growth": 10,
 		"rampantDays": 0, "security": "none", "alarmUpgrades": [], "claimedOnDay": 1,
 		"district": "shoreditch", "siteId": "test_site", "level": 3, "developmentStreak": 0,
 		"hospitability": { "tier": "fair", "bonuses": [] },
@@ -638,11 +670,27 @@ static func _seed_firm_vein() -> void:
 	GameState.state["world"]["sites"] = [Fixtures.site_with_vein("test_site", vein)]
 
 
-# A plain hand-over offer: the sample job is marked already done.
+static func _job_objective(job_id: String) -> Dictionary:
+	return GameData.OBJECTIVES[GameData.FACTION_INCIDENTS["questOffers"][job_id]["objective"]]
+
+
+static func _clear_job(job_id: String) -> void:
+	var objective := _job_objective(job_id)
+	GameState.state["flags"].erase(objective["activateFlag"])
+	GameState.state["flags"].erase(objective["completeFlag"])
+
+
+# A plain hand-over offer: every quest job is marked already done.
 static func _open_offer(contact_id: String) -> void:
-	GameState.state["flags"]["jobDesWinstonTaken"] = true
-	GameState.state["flags"]["jobDesWinstonDone"] = true
+	_finish_all_jobs()
 	GameState.state["contacts"][contact_id]["unlocked"] = true
 	GameState.state["contacts"][contact_id]["relation"] = 100
 	var faction_id := KeyMembers.faction_of(contact_id)
 	GameState.state["factions"][faction_id]["standing"][contact_id] = 10
+
+
+static func _finish_all_jobs() -> void:
+	for job_id in GameData.FACTION_INCIDENTS["questOffers"]:
+		var objective := _job_objective(job_id)
+		GameState.state["flags"][objective["activateFlag"]] = true
+		GameState.state["flags"][objective["completeFlag"]] = true

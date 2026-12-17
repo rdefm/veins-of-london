@@ -1,0 +1,12 @@
+{
+  "id": "job_wren_proxy",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Highgate", "speaker": null, "text": "Mrs Pettifer lives behind a Highgate hedge that has been allowed to make its own decisions. The letter in your pocket is sealed with the Registrar's stamp, slightly crooked."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "A young man with a Guild satchel is working down the street, checking house numbers against a list."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "He is three doors off and in no hurry.", "choices": [{"label": "Ring the bell", "effects": [{"op": "leadership_found_out", "job": "wren_proxy"}], "result_text": "The bell plays most of a hymn. The satchel turns round well before the end."}, {"label": "Walk the block", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "wren_proxy", "chance": 0.1}], "result_text": "You do the block until he's gone. The block is uphill in both directions."}]},
+    {"key": "c4", "type": "speaker", "label": null, "speaker": "Mrs Pettifer", "text": "\"Wren.\" She holds the letter at arm's length. \"Still counting, is Wren. Somebody ought to. Sherry?\""},
+    {"key": "c5", "type": "speaker", "label": null, "speaker": "Mrs Pettifer", "text": "She signs with a fountain pen that has been waiting. \"I stopped going when they locked the stores from the members. Tell Wren I remember where the key was.\""}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "wren_proxy" }, { "op": "set_screen", "screen": "phone" }]
+}

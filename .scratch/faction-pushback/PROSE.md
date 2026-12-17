@@ -188,3 +188,78 @@ PROSE-REVIEW: all new.
 - "Guild: leadership" / "Who the Guild votes for"
 - "Network: leadership" / "Who runs the desk"
 - "Conclave: leadership" / "Who Whitehall calls"
+
+**Des — "Marsh Ground"**
+
+- `questOffers.des_marshes.pitch`: "There's ground out on Hackney Marshes I've had a feeling about since August. I can't go. Nadia has me on the rota, and she'd ask what for. Walk it for me, and do it quietly."
+- `questOffers.des_marshes.message`: Canes are by the second goalpost. Wear something you don't mind losing.
+- `questOffers.des_marshes.done`: Your notes came. It's good ground. Better than I told myself it was, and I told myself a lot. I'm grateful, truly.
+- `questOffers.des_marshes.foundOutLine`: One of Nadia's lot saw you on the marshes with my canes. She's asked me what else I'm not telling her. It's landed on both of us.
+- ToDo step (`objectives.json job_des_marshes`): "Walk Des's ground on Hackney Marshes. Check Contacts."
+- `job_des_marshes` `c1` [{weekday} — Hackney Marshes]: Hackney Marshes is a great many football pitches and one man's opinion about what's under them. You have four of Des's bamboo canes and a hand-drawn map with a coffee ring where the north should be.
+- `job_des_marshes` `c2`: A woman in a Collective hi-vis is litter-picking along the river path. She has been on the same crisp packet for some time.
+- `job_des_marshes` `c3`: The ground Des marked is in full view of the path.
+  - option "Pace it now": You walk it out, cane by cane. The litter-picking stops altogether.
+  - option "Wait for dusk": Most of the afternoon on a damp bench. The crisp packet is eventually collected.
+- `job_des_marshes` `c4`: At the third cane your fillings ache, which Des's map records as "the good sign". At the fourth, a goalpost is very slightly warm.
+- `job_des_marshes` `c5`: You note both, photograph nothing, and pull the canes. On the way out a referee asks if you're with the council. You say yes. It seems to disappoint him.
+
+**Mercer — "Weigh Tickets"**
+
+- `questOffers.mercer_weighbridge.pitch`: "There's a weighbridge on Creek Road that our lorries cross, and a clerk called Bev who keeps the carbons. I'd like to know whether what we weigh matches what {leader} tells us we weigh. I can't be the one who asks."
+- `questOffers.mercer_weighbridge.message`: Bev takes lunch at one. Ask for the pink copies, and don't call them evidence.
+- `questOffers.mercer_weighbridge.done`: The carbons add up to rather more than the books do. That's useful to me, and I won't forget who fetched them.
+- `questOffers.mercer_weighbridge.foundOutLine`: Somebody at the weighbridge described you to Lusk. I've said I've no idea who you are. Please be somebody I've no idea about for a while.
+- ToDo step (`objectives.json job_mercer_weighbridge`): "Get Mercer's weigh tickets from Creek Road. Check Contacts."
+- `job_mercer_weighbridge` `c1` [{weekday} — Creek Road]: The weighbridge on Creek Road is a steel plate, a Portakabin and a sign about engines. Bev has a two-bar heater and a box file for every month since decimalisation, or it looks that way.
+- `job_mercer_weighbridge` `c2` (Bev): "Pink copies." She doesn't get up. "Mercer's, or someone pretending to be Mercer's? Only I get both."
+- `job_mercer_weighbridge` `c3`: A Firm flatbed is backing onto the plate. The driver knows faces.
+  - option "Take them now": You stand at the hatch with an armful of pink paper while the driver reads you at his leisure.
+  - option "Let him weigh": He weighs, argues about it, weighs again. An afternoon goes into the heater.
+- `job_mercer_weighbridge` `c4`: Every ticket has a time, a registration and a weight. Three a week are for a lorry that the Firm sold two years ago.
+- `job_mercer_weighbridge` `c5` (Bev): "I did wonder," says Bev, and hands you a carrier bag for them. "Nobody asked. You don't, do you?"
+
+**Mercer — "Clean Paper"**
+
+- `questOffers.mercer_solicitor.pitch`: "I want one part of the Firm that can be shown to a bank. There's a solicitor in Greenwich who is willing to look at it, on the understanding that nobody sees her looking. Take her the folder."
+- `questOffers.mercer_solicitor.message`: Mrs Sandhu, the café by the Cutty Sark, the table away from the window. She'll have a lemon tea.
+- `questOffers.mercer_solicitor.done`: She says it can be done. Nobody has ever told me that about anything of ours. Thank you. I mean it in a way I'd deny.
+- `questOffers.mercer_solicitor.foundOutLine`: Lusk has heard I'm consulting lawyers, and heard what you look like. I'm calling it conveyancing. It won't hold for long.
+- ToDo step (`objectives.json job_mercer_solicitor`): "Take Mercer's folder to the solicitor in Greenwich. Check Contacts."
+- `job_mercer_solicitor` `c1` [{weekday} — Greenwich]: The folder is thick, blue and labelled MISC in Mercer's careful capitals. It is the least miscellaneous thing you've ever carried.
+- `job_mercer_solicitor` `c2`: Two men in Firm work jackets are eating chips on the bench outside the café. They may be there for the ship.
+- `job_mercer_solicitor` `c3`: Mrs Sandhu is inside with her lemon tea, at the table away from the window.
+  - option "Walk straight in": You go past the bench with MISC under your arm. One chip stops halfway.
+  - option "Try the back": You go in through the kitchen, after a long negotiation with the man who runs it.
+- `job_mercer_solicitor` `c4` (Mrs Sandhu): She reads for a long while, turning pages by the corners. "Whoever kept these has been hoping somebody would ask."
+- `job_mercer_solicitor` `c5` (Mrs Sandhu): "Tell your friend it can be made lawful. Tell them it will be expensive, and that some of their colleagues are on page nine."
+
+**Wren — "Box 41"**
+
+- `questOffers.wren_reading_room.pitch`: "The Guild lodged a charter draft with the London Archives in 1908 and has since lost its own copy. I need clause seven. If I request it, the request goes in my ledger, and {leader} reads my ledger."
+- `questOffers.wren_reading_room.message`: Box 41, Clerkenwell. Pencils only. Copy clause seven exactly, including the errors.
+- `questOffers.wren_reading_room.done`: Clause seven says what I hoped. The Guild was meant to have a vote on this sort of thing. I've entered a note in your favour.
+- `questOffers.wren_reading_room.foundOutLine`: The reading room has a visitors' book and a Guild member who browses it. Ingram knows you were in Box 41. I've been asked why.
+- ToDo step (`objectives.json job_wren_reading_room`): "Copy clause seven for Wren at the London Archives. Check Contacts."
+- `job_wren_reading_room` `c1` [{weekday} — Clerkenwell]: The reading room in Clerkenwell is warm, silent and run by people who can hear a biro. Box 41 arrives on a trolley with a foam wedge to rest it on.
+- `job_wren_reading_room` `c2`: At the next desk a man with a Guild lapel pin is researching drains, or has a drains box open in front of him.
+- `job_wren_reading_room` `c3`: The draft is on top. It has a wax seal the size of a jam lid.
+  - option "Open it now": The seal thumps the desk. The man looks up from the drains and keeps looking.
+  - option "Outlast him": You read a ratepayers' list until he gives up and goes for a sandwich. It's late by then.
+- `job_wren_reading_room` `c4`: Clause seven is four lines in a clerk's hand. It says no Warden may sit without the Registrar's count of the members, and spells Registrar two ways.
+- `job_wren_reading_room` `c5`: You copy both spellings. The archivist collects the box and tells you it was last requested by a Dr Ingram, who asked whether pages could be removed.
+
+**Wren — "The Proxy"**
+
+- `questOffers.wren_proxy.pitch`: "Mrs Pettifer has been a full member of this Guild for fifty-one years and hasn't attended for nine. Her vote still counts. Take her this letter, bring back her proxy, and don't mention it at the Hall."
+- `questOffers.wren_proxy.message`: Highgate. She'll offer you sherry. Accept it, and don't finish it.
+- `questOffers.wren_proxy.done`: Signed, dated and witnessed by a neighbour. It's the tidiest thing to reach me this year. I'm obliged to you.
+- `questOffers.wren_proxy.foundOutLine`: Ingram's clerk was posting a summons on Mrs Pettifer's street. They know who called. It's in their ledger now, which is worse than mine.
+- ToDo step (`objectives.json job_wren_proxy`): "Fetch Mrs Pettifer's proxy from Highgate for Wren. Check Contacts."
+- `job_wren_proxy` `c1` [{weekday} — Highgate]: Mrs Pettifer lives behind a Highgate hedge that has been allowed to make its own decisions. The letter in your pocket is sealed with the Registrar's stamp, slightly crooked.
+- `job_wren_proxy` `c2`: A young man with a Guild satchel is working down the street, checking house numbers against a list.
+- `job_wren_proxy` `c3`: He is three doors off and in no hurry.
+  - option "Ring the bell": The bell plays most of a hymn. The satchel turns round well before the end.
+  - option "Walk the block": You do the block until he's gone. The block is uphill in both directions.
+- `job_wren_proxy` `c4` (Mrs Pettifer): "Wren." She holds the letter at arm's length. "Still counting, is Wren. Somebody ought to. Sherry?"
+- `job_wren_proxy` `c5` (Mrs Pettifer): She signs with a fountain pen that has been waiting. "I stopped going when they locked the stores from the members. Tell Wren I remember where the key was."

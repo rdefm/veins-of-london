@@ -1,0 +1,12 @@
+{
+  "id": "job_des_marshes",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Hackney Marshes", "speaker": null, "text": "Hackney Marshes is a great many football pitches and one man's opinion about what's under them. You have four of Des's bamboo canes and a hand-drawn map with a coffee ring where the north should be."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "A woman in a Collective hi-vis is litter-picking along the river path. She has been on the same crisp packet for some time."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "The ground Des marked is in full view of the path.", "choices": [{"label": "Pace it now", "effects": [{"op": "leadership_found_out", "job": "des_marshes"}], "result_text": "You walk it out, cane by cane. The litter-picking stops altogether."}, {"label": "Wait for dusk", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "des_marshes", "chance": 0.1}], "result_text": "Most of the afternoon on a damp bench. The crisp packet is eventually collected."}]},
+    {"key": "c4", "type": "narration", "label": null, "speaker": null, "text": "At the third cane your fillings ache, which Des's map records as \"the good sign\". At the fourth, a goalpost is very slightly warm."},
+    {"key": "c5", "type": "narration", "label": null, "speaker": null, "text": "You note both, photograph nothing, and pull the canes. On the way out a referee asks if you're with the council. You say yes. It seems to disappoint him."}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "des_marshes" }, { "op": "set_screen", "screen": "phone" }]
+}

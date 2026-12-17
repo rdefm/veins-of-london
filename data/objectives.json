@@ -345,6 +345,61 @@
     "completeFlag": "playerDialSeeded",
     "questline": "dial"
   },
+  "job_des_marshes": {
+    "id": "job_des_marshes",
+    "briefAction": { "to": "thread", "contactId": "des" },
+    "title": "Walk Des's ground on Hackney Marshes. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobDesMarshesTaken",
+    "completeFlag": "jobDesMarshesDone",
+    "questline": "leadership_collective"
+  },
+  "job_mercer_weighbridge": {
+    "id": "job_mercer_weighbridge",
+    "briefAction": { "to": "thread", "contactId": "mercer" },
+    "title": "Get Mercer's weigh tickets from Creek Road. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobMercerWeighbridgeTaken",
+    "completeFlag": "jobMercerWeighbridgeDone",
+    "questline": "leadership_firm"
+  },
+  "job_mercer_solicitor": {
+    "id": "job_mercer_solicitor",
+    "briefAction": { "to": "thread", "contactId": "mercer" },
+    "title": "Take Mercer's folder to the solicitor in Greenwich. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobMercerSolicitorTaken",
+    "completeFlag": "jobMercerSolicitorDone",
+    "questline": "leadership_firm"
+  },
+  "job_wren_reading_room": {
+    "id": "job_wren_reading_room",
+    "briefAction": { "to": "thread", "contactId": "wren" },
+    "title": "Copy clause seven for Wren at the London Archives. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobWrenReadingRoomTaken",
+    "completeFlag": "jobWrenReadingRoomDone",
+    "questline": "leadership_guild"
+  },
+  "job_wren_proxy": {
+    "id": "job_wren_proxy",
+    "briefAction": { "to": "thread", "contactId": "wren" },
+    "title": "Fetch Mrs Pettifer's proxy from Highgate for Wren. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobWrenProxyTaken",
+    "completeFlag": "jobWrenProxyDone",
+    "questline": "leadership_guild"
+  },
   "job_des_winston": {
     "id": "job_des_winston",
     "briefAction": { "to": "thread", "contactId": "des" },

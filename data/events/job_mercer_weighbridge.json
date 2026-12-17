@@ -1,0 +1,12 @@
+{
+  "id": "job_mercer_weighbridge",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Creek Road", "speaker": null, "text": "The weighbridge on Creek Road is a steel plate, a Portakabin and a sign about engines. Bev has a two-bar heater and a box file for every month since decimalisation, or it looks that way."},
+    {"key": "c2", "type": "speaker", "label": null, "speaker": "Bev", "text": "\"Pink copies.\" She doesn't get up. \"Mercer's, or someone pretending to be Mercer's? Only I get both.\""},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "A Firm flatbed is backing onto the plate. The driver knows faces.", "choices": [{"label": "Take them now", "effects": [{"op": "leadership_found_out", "job": "mercer_weighbridge"}], "result_text": "You stand at the hatch with an armful of pink paper while the driver reads you at his leisure."}, {"label": "Let him weigh", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "mercer_weighbridge", "chance": 0.1}], "result_text": "He weighs, argues about it, weighs again. An afternoon goes into the heater."}]},
+    {"key": "c4", "type": "narration", "label": null, "speaker": null, "text": "Every ticket has a time, a registration and a weight. Three a week are for a lorry that the Firm sold two years ago."},
+    {"key": "c5", "type": "speaker", "label": null, "speaker": "Bev", "text": "\"I did wonder,\" says Bev, and hands you a carrier bag for them. \"Nobody asked. You don't, do you?\""}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "mercer_weighbridge" }, { "op": "set_screen", "screen": "phone" }]
+}

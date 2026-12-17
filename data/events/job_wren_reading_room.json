@@ -1,0 +1,12 @@
+{
+  "id": "job_wren_reading_room",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Clerkenwell", "speaker": null, "text": "The reading room in Clerkenwell is warm, silent and run by people who can hear a biro. Box 41 arrives on a trolley with a foam wedge to rest it on."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "At the next desk a man with a Guild lapel pin is researching drains, or has a drains box open in front of him."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "The draft is on top. It has a wax seal the size of a jam lid.", "choices": [{"label": "Open it now", "effects": [{"op": "leadership_found_out", "job": "wren_reading_room"}], "result_text": "The seal thumps the desk. The man looks up from the drains and keeps looking."}, {"label": "Outlast him", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "wren_reading_room", "chance": 0.1}], "result_text": "You read a ratepayers' list until he gives up and goes for a sandwich. It's late by then."}]},
+    {"key": "c4", "type": "narration", "label": null, "speaker": null, "text": "Clause seven is four lines in a clerk's hand. It says no Warden may sit without the Registrar's count of the members, and spells Registrar two ways."},
+    {"key": "c5", "type": "narration", "label": null, "speaker": null, "text": "You copy both spellings. The archivist collects the box and tells you it was last requested by a Dr Ingram, who asked whether pages could be removed."}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "wren_reading_room" }, { "op": "set_screen", "screen": "phone" }]
+}

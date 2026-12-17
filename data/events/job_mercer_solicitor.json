@@ -1,0 +1,12 @@
+{
+  "id": "job_mercer_solicitor",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Greenwich", "speaker": null, "text": "The folder is thick, blue and labelled MISC in Mercer's careful capitals. It is the least miscellaneous thing you've ever carried."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "Two men in Firm work jackets are eating chips on the bench outside the café. They may be there for the ship."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "Mrs Sandhu is inside with her lemon tea, at the table away from the window.", "choices": [{"label": "Walk straight in", "effects": [{"op": "leadership_found_out", "job": "mercer_solicitor"}], "result_text": "You go past the bench with MISC under your arm. One chip stops halfway."}, {"label": "Try the back", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "mercer_solicitor", "chance": 0.1}], "result_text": "You go in through the kitchen, after a long negotiation with the man who runs it."}]},
+    {"key": "c4", "type": "speaker", "label": null, "speaker": "Mrs Sandhu", "text": "She reads for a long while, turning pages by the corners. \"Whoever kept these has been hoping somebody would ask.\""},
+    {"key": "c5", "type": "speaker", "label": null, "speaker": "Mrs Sandhu", "text": "\"Tell your friend it can be made lawful. Tell them it will be expensive, and that some of their colleagues are on page nine.\""}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "mercer_solicitor" }, { "op": "set_screen", "screen": "phone" }]
+}
