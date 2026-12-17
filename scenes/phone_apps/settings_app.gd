@@ -30,3 +30,25 @@ func build(content: VBoxContainer) -> void:
 	quick.button_pressed = CombatPacing.pacing_mode() == "quick"
 	quick.toggled.connect(func(on: bool): CombatPacing.set_pacing_mode("quick" if on else "normal"))
 	content.add_child(quick)
+	if TimingLog.enabled():
+		content.add_child(_build_rollover_timing_card())
+
+
+func _build_rollover_timing_card() -> Control:
+	var c := UI.card()
+	var toggle := CheckButton.new()
+	toggle.text = "Time day rollover"
+	toggle.button_pressed = TimingLog.rollover_on
+	toggle.toggled.connect(func(on: bool): TimingLog.rollover_on = on)
+	c["content"].add_child(toggle)
+	c["content"].add_child(UI.muted_label("%d rollovers timed." % TimingLog.rollovers.size()))
+	c["content"].add_child(UI.button("Copy", func(): DisplayServer.clipboard_set(TimingLog.rollover_report())))
+	c["content"].add_child(UI.button("Clear", func():
+		TimingLog.rollovers.clear()
+		refresh()
+	))
+	for run in TimingLog.rollovers:
+		var line := UI.muted_label(TimingLog.rollover_text(run))
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c["content"].add_child(line)
+	return c["panel"]

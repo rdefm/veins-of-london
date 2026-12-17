@@ -47,6 +47,28 @@ func run() -> void:
 		TimingLog.clear()
 	)
 
+	run_case("rollover_is_timed_only_when_switched_on_and_a_tick_runs", func():
+		GameState.reset()
+		TimingLog.rollovers.clear()
+		TimeSystem.do_rest()
+		assert_eq(TimingLog.rollovers.size(), 0, "off by default")
+
+		TimingLog.rollover_on = true
+		TimeSystem.advance_time_block()
+		assert_eq(TimingLog.rollovers.size(), 0, "mid-day block not recorded")
+		TimeSystem.do_rest()
+		assert_eq(TimingLog.rollovers.size(), 1, "rollover recorded")
+		var entry: Dictionary = TimingLog.rollovers[0]
+		assert_eq(entry["source"], "rest", "source")
+		var labels: Array = entry["laps"].map(func(l): return l[0])
+		assert_true(labels.has("⑤g3 trade") and labels.has("autosave"), "steps lapped")
+		TimingLog.rollover_frame_drawn()
+		assert_true(TimingLog.rollover_report().contains("to drawn frame"), "report text")
+
+		TimingLog.rollover_on = false
+		TimingLog.rollovers.clear()
+	)
+
 	run_case("state_tree_holds_no_timing_data_and_csv_has_total", func():
 		GameState.reset()
 		TimingLog.clear()

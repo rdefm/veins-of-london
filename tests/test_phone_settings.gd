@@ -10,7 +10,7 @@ func run() -> void:
 		var phone := PhoneScreen.new()
 		phone._ready()
 		var checks := phone.find_children("", "CheckButton", true, false)
-		assert_eq(checks.size(), 3, "Settings has the two existing preferences plus combat pacing")
+		assert_eq(checks.size(), 4, "two preferences, combat pacing and the debug-build rollover timing toggle")
 		assert_eq((checks[0] as CheckButton).text, GameData.DAILY_CYCLE["reducedMotionLabel"])
 		assert_eq((checks[1] as CheckButton).text, "Vibrate for alarms")
 		(checks[0] as CheckButton).toggled.emit(true)

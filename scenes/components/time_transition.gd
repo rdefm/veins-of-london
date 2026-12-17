@@ -42,6 +42,9 @@ func _capture(source: Dictionary, target: Dictionary) -> void:
 	pending.append({ "source": source.duplicate(), "destination": target.duplicate() })
 	safe_elapsed = 0.0
 	set_process(true)
+	if TimingLog.rollover_awaiting_frame():
+		await RenderingServer.frame_post_draw
+		TimingLog.rollover_frame_drawn()
 
 
 func _sync_session() -> void:
