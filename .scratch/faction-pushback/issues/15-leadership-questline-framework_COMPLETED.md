@@ -8,8 +8,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Data shape for quest-style offers (offerer, event id, reward, found-out values) documented in REFERENCE
-- [ ] Accept → ToDo step under the faction's leadership section; complete → reward + offerer "done" message
-- [ ] Found-out effect: offerer standing −10, faction relation −10 (data)
-- [ ] Sample Des offer playable end to end (test by card keys, capped walk)
-- [ ] Prose in PROSE.md §15–17
+- [x] Data shape for quest-style offers (offerer, event id, reward, found-out values) documented in REFERENCE
+- [x] Accept → ToDo step under the faction's leadership section; complete → reward + offerer "done" message
+- [x] Found-out effect: offerer standing −10, faction relation −10 (data)
+- [x] Sample Des offer playable end to end (test by card keys, capped walk)
+- [x] Prose in PROSE.md §15–17
