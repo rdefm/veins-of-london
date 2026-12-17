@@ -193,9 +193,10 @@ const PRODUCT_BOOST := "boost"
 const PRODUCT_PRIVACY := "privacy"
 const PRODUCT_DISINFORMATION := "disinformation"
 const PRODUCT_REDUCTION := "reduction"
+const PRODUCT_DIRT := "dirt"
 const PRODUCTS: Array[String] = [
 	PRODUCT_RAID_INTEL, PRODUCT_RAID_WARNINGS, PRODUCT_MARKET_INTEL, PRODUCT_BOOST,
-	PRODUCT_PRIVACY, PRODUCT_DISINFORMATION, PRODUCT_REDUCTION,
+	PRODUCT_PRIVACY, PRODUCT_DISINFORMATION, PRODUCT_REDUCTION, PRODUCT_DIRT,
 ]
 
 
@@ -360,6 +361,48 @@ static func buy_intel_reduction(faction_id: String) -> Dictionary:
 	Intel.raise(faction_id, Shares.PLAYER, -int(_product(PRODUCT_REDUCTION)["amount"]))
 	_send(_line("reduction") % _faction_name(faction_id))
 	return result
+
+
+# ── Dirt on a leader ────────────────────────────────────────────────────
+# state.factions[id].dirt = [contactId] of unleaked dirt (absent = none). It
+# stays on the person it names, whoever leads by the time it's leaked.
+
+static func held_dirt(faction_id: String) -> Array:
+	return GameState.state["factions"][faction_id].get("dirt", [])
+
+
+static func buy_dirt(faction_id: String) -> Dictionary:
+	var leader := KeyMembers.leader_of(faction_id) if intel_targets().has(faction_id) else ""
+	if leader == "":
+		return { "ok": false, "reason": "Unknown order." }
+	if held_dirt(faction_id).has(leader):
+		return { "ok": false, "reason": _menu()["dirtHeldReason"] }
+	var result := _buy_product(PRODUCT_DIRT)
+	if not result["ok"]:
+		return result
+	GameState.state["factions"][faction_id]["dirt"] = held_dirt(faction_id) + [leader]
+	_send(_line("dirt") % Contacts.display_name(leader))
+	return result
+
+
+static func dirt_button_text(contact_id: String) -> String:
+	return _line("dirtButton") % Contacts.display_name(contact_id)
+
+
+# Uses up the dirt on contact_id and lowers their standing; a traced leak
+# also costs relation with their faction. { ok, traced } or { ok: false }.
+static func leak_dirt(contact_id: String) -> Dictionary:
+	var faction_id := KeyMembers.faction_of(contact_id)
+	if faction_id == "" or not held_dirt(faction_id).has(contact_id):
+		return { "ok": false }
+	var cfg := _product(PRODUCT_DIRT)
+	GameState.state["factions"][faction_id]["dirt"] = held_dirt(faction_id).filter(func(id: String) -> bool: return id != contact_id)
+	KeyMembers.adjust_standing(contact_id, -int(cfg["standingHit"]))
+	var traced := Rng.chance(float(cfg["traceChance"]))
+	if traced:
+		Factions.adjust_player_relation(faction_id, -int(cfg["relationHit"]), "leak")
+	_send(_line("dirtTraced" if traced else "dirtLeaked") % Contacts.display_name(contact_id))
+	return { "ok": true, "traced": traced }
 
 
 static func _plan_report(head: String, none: String, plans: Array, market: bool) -> String:

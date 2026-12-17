@@ -54,6 +54,16 @@ static func _move_ready(faction_id: String, relation: int) -> void:
 	FactionAI._target_entry(faction_id, "player")["warnedBand"] = FactionAI.band(faction_id, "player")
 
 
+# Seeds Rng so the next trace roll comes out as `traced`.
+static func _seed_trace(traced: bool) -> void:
+	var odds := float(_product(NetworkHandler.PRODUCT_DIRT)["traceChance"])
+	for seed_value in 200:
+		Rng.set_seed(seed_value)
+		if (Rng.randf() < odds) == traced:
+			Rng.set_seed(seed_value)
+			return
+
+
 # Asserts the purchase went through at the price quoted beforehand.
 func _assert_charged(result: Dictionary, price: int) -> void:
 	assert_true(result["ok"], "purchase goes through: %s" % result.get("reason", ""))
@@ -265,4 +275,42 @@ func run() -> void:
 		GameState.state["world"]["day"] = Intel.privacy_until(Shares.PLAYER) + 1
 		Intel.expire_timers()
 		assert_eq(GameState.state["intelTimers"], Intel.new_timers())
+	)
+
+	run_case("bought_dirt_is_held_until_leaked_and_lowers_that_leader", func():
+		_fresh()
+		_network_relation(50)
+		var leader := KeyMembers.leader_of("firm")
+		var price := NetworkHandler.product_price(NetworkHandler.PRODUCT_DIRT)
+		_assert_charged(NetworkHandler.buy_dirt("firm"), price)
+		assert_eq(NetworkHandler.held_dirt("firm"), [leader])
+		assert_true(not NetworkHandler.buy_dirt("firm")["ok"], "one per leader")
+		assert_eq(int(GameState.state["player"]["cash"]), 100000 - price, "no second charge")
+		var standing := KeyMembers.standing_of(leader)
+		assert_true(NetworkHandler.leak_dirt(leader)["ok"])
+		assert_eq(KeyMembers.standing_of(leader), standing - int(_product("dirt")["standingHit"]))
+		assert_eq(NetworkHandler.held_dirt("firm"), [], "consumed")
+		assert_true(not NetworkHandler.leak_dirt(leader)["ok"], "nothing left to leak")
+	)
+
+	run_case("a_traced_leak_costs_relation_and_an_untraced_one_does_not", func():
+		for traced in [true, false]:
+			_fresh()
+			_network_relation(50)
+			var leader := KeyMembers.leader_of("firm")
+			assert_true(NetworkHandler.buy_dirt("firm")["ok"])
+			var relation := _player_relation("firm")
+			_seed_trace(traced)
+			assert_eq(NetworkHandler.leak_dirt(leader)["traced"], traced)
+			var hit := int(_product("dirt")["relationHit"]) if traced else 0
+			assert_eq(_player_relation("firm"), relation - hit)
+			assert_eq(_last_handler_text(), _line("dirtTraced" if traced else "dirtLeaked") % Contacts.display_name(leader))
+	)
+
+	run_case("the_networks_own_leader_has_no_dirt_for_sale", func():
+		_fresh()
+		_network_relation(50)
+		assert_true(not NetworkHandler.buy_dirt("network")["ok"])
+		assert_eq(int(GameState.state["player"]["cash"]), 100000, "nothing charged")
+		assert_eq(NetworkHandler.held_dirt("network"), [])
 	)

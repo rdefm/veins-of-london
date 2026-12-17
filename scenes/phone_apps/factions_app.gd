@@ -834,6 +834,8 @@ func _build_available(faction_id: String) -> Control:
 	for m in KeyMembers.contenders(faction_id):
 		if KeyMembers.backable(m["contactId"]):
 			box.add_child(_build_back_action(m["contactId"]))
+	for contact_id in NetworkHandler.held_dirt(faction_id):
+		box.add_child(_action(NetworkHandler.dirt_button_text(contact_id), func(): NetworkHandler.leak_dirt(contact_id), false))
 	box.add_child(_action("Move against →", func(): Modal.open("player_moves", { "factionId": faction_id }), true))
 	for action in ContactCards.build_membership_actions(faction_id):
 		_restyle_buttons(action)

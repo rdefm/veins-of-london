@@ -34,6 +34,7 @@ static func build(container: VBoxContainer, _data: Dictionary) -> void:
 		NetworkHandler.PRODUCT_PRIVACY: func() -> Dictionary: return NetworkHandler.buy_privacy(),
 		NetworkHandler.PRODUCT_DISINFORMATION: func() -> Dictionary: return NetworkHandler.buy_disinformation(picked.call(), modes[mode_pick.selected]),
 		NetworkHandler.PRODUCT_REDUCTION: func() -> Dictionary: return NetworkHandler.buy_intel_reduction(picked.call()),
+		NetworkHandler.PRODUCT_DIRT: func() -> Dictionary: return NetworkHandler.buy_dirt(picked.call()),
 	}
 	for product_id in NetworkHandler.PRODUCTS:
 		var open := NetworkHandler.product_open(product_id)

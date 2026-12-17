@@ -251,6 +251,7 @@
         "owedFavour": "Favour ignored",
         "talks": "Peace talks failed",
         "secretOffer": "Took a quiet offer",
+        "leak": "Leak traced to you",
         "poach": "Poached their staff",
         "brokenTruce": "You broke a truce",
         "truce": "Truce",
@@ -718,13 +719,15 @@
       "boost": { "name": "Intel on a faction", "price": 600, "minRelation": -100, "amount": 20 },
       "privacy": { "name": "Privacy", "price": 1500, "minRelation": 10, "days": 14 },
       "disinformation": { "name": "Disinformation", "price": 2000, "minRelation": 25, "days": 10 },
-      "reduction": { "name": "Intel reduction", "price": 800, "minRelation": 0, "amount": 20 }
+      "reduction": { "name": "Intel reduction", "price": 800, "minRelation": 0, "amount": 20 },
+      "dirt": { "name": "Dirt on a leader", "price": 1800, "minRelation": 10, "standingHit": 20, "traceChance": 0.35, "relationHit": 12 }
     },
     "disinformationModes": {
       "inverted": "They go for your strongest veins",
       "overestimate": "They think you're better guarded"
     },
     "gatedReason": "The handler won't sell you that yet.",
+    "dirtHeldReason": "You already hold that one.",
     "lines": {
       "raidIntel": "\"Here's who has you on their list this week.\"",
       "raidIntelNone": "\"Nobody's planning anything against you this week. Ask again next week.\"",
@@ -741,7 +744,11 @@
       "privacy": "\"Nobody buys anything on you from us for %d days. After that, they can.\"",
       "inverted": "\"%s now think your strongest veins are your softest. For %d days.\"",
       "overestimate": "\"%s now think you're better guarded than you are. For %d days.\"",
-      "reduction": "\"%s know less about you than they did yesterday.\""
+      "reduction": "\"%s know less about you than they did yesterday.\"",
+      "dirt": "\"Something on %s. It's in their file. Use it when it suits you.\"",
+      "dirtLeaked": "\"It's out. %s is having a long day. Your name isn't on it.\"",
+      "dirtTraced": "\"It's out. %s is having a long day, and they know who sent it.\"",
+      "dirtButton": "Leak dirt: %s"
     },
     "moveLabels": {
       "warning": "a warning",

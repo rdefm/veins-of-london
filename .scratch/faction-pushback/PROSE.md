@@ -60,6 +60,16 @@ Every new line of player-facing prose written for this batch lands here, grouped
 - short of cash: "Not enough cash."
 - bank ledger line: "Backed {name}'s campaign"
 
+12, `constants.json` `networkMenu` (handler texts, menu, dossier):
+
+- product: "Dirt on a leader"
+- on buying: "Something on {name}. It's in their file. Use it when it suits you."
+- leaked clean: "It's out. {name} is having a long day. Your name isn't on it."
+- leaked and traced: "It's out. {name} is having a long day, and they know who sent it."
+- dossier button: "Leak dirt: {name}"
+- already held: "You already hold that one."
+- relation breakdown label (`factionPressure.breakdown`): "Leak traced to you"
+
 ## 13 — Secret offers (per prize tier, per offerer)
 
 ## 14 — Hawk vein-intel offer
