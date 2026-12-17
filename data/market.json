@@ -20,6 +20,7 @@
     "unlockFlag": "sohoUnlocked",
     "sellMargin": 0.03,
     "sellFloor": 0.08,
+    "veinSaleRate": 0.7,
     "sellRungs": [
       { "from": 0, "reduction": 0.0 },
       { "from": 300, "reduction": 0.08 },

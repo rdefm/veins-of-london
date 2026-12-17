@@ -22,6 +22,11 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 ## 05 — Soho vein sale
 
+- `sell_vein_quote_modal.gd` (buyer row): "Soho, no names — £{price}"
+- `vein_trade.gd` (disabled row, every faction at war): "No buyers today."
+- `vein_trade.gd` (bank ledger line): "Sold vein through Soho"
+- `vein_trade.gd` (refusal, Soho locked; not reachable from the UI): "Soho is closed to you."
+
 ## 06 / 18 — Register relation breakdown and levers (labels, hints)
 
 ## 07–09 — Conclave war notices

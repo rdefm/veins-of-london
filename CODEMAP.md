@@ -139,7 +139,7 @@ Data file per system: see `data/*.json` below.
 | travel.gd | District travel (free) |
 | vein_list.gd | Vein-portfolio list decision layer (row actions incl. Apply item…) |
 | vein_list_nav.gd | Vein list screen nav state |
-| vein_trade.gd | Selling a vein to any non-warring faction at its ore-matched quote (also a forced handback price, or a faction's named price), buying one back, and a no-price handover from a faction (truce vein swap) |
+| vein_trade.gd | Selling a vein to any non-warring faction at its ore-matched quote (also a forced handback price, or a faction's named price), an anonymous cut-price sale through Soho, buying one back, and a no-price handover from a faction (truce vein swap) |
 
 ## scenes/screens/*.gd — UI screens
 
@@ -259,7 +259,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | network_targets_modal.gd | Handler Targets picker: faction veins, soft/freeze questions |
 | network_sourcing_modal.gd | Handler Sourcing order: ore type + minimum tier |
 | network_intel_modal.gd | Handler intel menu: product rows at relation price, gate lock, faction/disinformation pickers, running timers |
-| sell_vein_quote_modal.gd | Single-vein sale card: every faction's offer, pick a buyer, confirm |
+| sell_vein_quote_modal.gd | Single-vein sale card: every faction's offer plus Soho's once unlocked, pick a buyer, confirm |
 | apply_vein_item_modal.gd | Bag-stack picker for Root Feed / Good Year / Deadweight on one vein |
 | craft_components_menu_modal.gd | Dial component crafting, tabbed Movement \| Lens: Movement rows show highest level crafted and hand off to movement_craft; Lens rows craft via `Dial.attempt_craft_lens` |
 | movement_craft_modal.gd | Shows a Movement's five-ore cost and a row per level (chance, Craft, lock reason); Craft attempts that level and pushes success/fail notices |
@@ -338,7 +338,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | floorplans.json | GameData.gd + floorplan_view.gd (per-tier plan asset, size, slot rects) |
 | hq_visuals.json | hq_diorama.gd, hq*.gd screens |
 | map_layout.json | map_layout.gd, map_hit_test.gd |
-| market.json | market_insight.gd (`insightNotableMove`); soho.gd (`soho` ladders, margin, floor, unlock flag); market.gd (constants, sim start, priceLot, ore conversion rate, annotation/delivery caps, Independents shares + buy cover, per-good stock/demand, storyRises); auto_sell.gd (`autoSell` moods, defaultMood, salesXp, offMarketPerSalesLevel); shares.gd (via Market.independents_share) |
+| market.json | market_insight.gd (`insightNotableMove`); soho.gd (`soho` ladders, margin, floor, unlock flag); vein_trade.gd (`soho.veinSaleRate`); market.gd (constants, sim start, priceLot, ore conversion rate, annotation/delivery caps, Independents shares + buy cover, per-good stock/demand, storyRises); auto_sell.gd (`autoSell` moods, defaultMood, salesXp, offMarketPerSalesLevel); shares.gd (via Market.independents_share) |
 | map_palette.json | GameData.gd (validated) + map_palette.gd (Map tab light/dark colour tokens, zone-tint strength, faction/ore/zoneTint dark overrides) + map_controls.gd (`darkModeLabel`) |
 | todo.json | todo.gd (per-questline label, subtitle, accent, doneFlag, emptyText; act2/board page style, copy strings) |
 | objectives.json | objectives.gd, todo.gd, daily_brief.gd (optional briefAction / earlyBriefAction + note: Story-row destination), collective.gd, business_quest.gd |

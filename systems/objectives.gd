@@ -457,7 +457,7 @@ static func record_alarm_defend_win(vein_id: String) -> void:
 # claimed on/after activation -- same claimedOnDay-vs-activatedDay shape as
 # _eval_vein_sold_to_faction, generalised to a count. No soldByPlayer filter
 # (unlike vein_sold_to_faction): any new vein of that faction counts, player
-# sale or NPC claim alike, matching the type's literal contract.
+# sale or NPC claim alike; only an anonymous Soho sale is skipped (R§3.13).
 static func _eval_faction_vein_seeded_count(params: Dictionary, progress: Dictionary) -> bool:
 	var activated_day: int = progress.get("activatedDay", 0)
 	var count := 0
@@ -466,6 +466,8 @@ static func _eval_faction_vein_seeded_count(params: Dictionary, progress: Dictio
 		if vein == null:
 			continue
 		if vein["factionId"] != params["factionId"]:
+			continue
+		if vein.get("anonymousSale", false):
 			continue
 		if vein["claimedOnDay"] < activated_day:
 			continue

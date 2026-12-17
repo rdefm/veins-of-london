@@ -30,6 +30,16 @@ static func _faction_seed_vein(growth: int, tier: String, ore_type: String = "li
 	return vein
 
 
+static func _modal_texts() -> String:
+	var container := VBoxContainer.new()
+	SellVeinQuoteModal.build(container, { "veinId": "v1", "factionId": "" })
+	var texts := ""
+	for button in container.find_children("*", "Button", true, false):
+		texts += button.text + "\n"
+	container.free()
+	return texts
+
+
 func run() -> void:
 	# ── quote() — life calc (basePrice £88/10): 88 × 1400/10 × terroir × growth/50 ─
 
@@ -574,6 +584,88 @@ func run() -> void:
 		assert_eq(GameState.state["player"]["veins"].size(), 1)
 		for offer in VeinTrade.buyer_quotes(vein):
 			assert_eq(offer["canBuy"], offer["factionId"] != "firm")
+	)
+
+	run_case("soho_pays_the_cut_rate_with_no_relation_or_trade_progress", func():
+		GameState.reset()
+		GameState.state["flags"]["sohoUnlocked"] = true
+		var vein := _seed_tiered_vein(50, "rich")
+		var price := VeinTrade.soho_quote(vein)
+		assert_eq(price, GameState.round_epsilon(VeinTrade.quote(vein) * 0.7))
+		var cash: int = GameState.state["player"]["cash"]
+		var factions: Dictionary = GameState.deep_copy(GameState.state["factions"])
+
+		var result := VeinTrade.sell_through_soho("v1")
+
+		assert_true(result["ok"])
+		assert_true(not result.has("factionId"), "the buyer is never reported")
+		assert_eq(GameState.state["player"]["cash"], cash + price)
+		assert_eq(GameState.state["player"]["veins"].size(), 0)
+		assert_eq(GameState.state["factions"], factions)
+		assert_true(not Sites.find_site("s1")["factionVein"]["soldByPlayer"])
+	)
+
+	run_case("soho_buyer_is_the_highest_willing_quote_ties_to_data_order", func():
+		GameState.reset()
+		GameState.state["flags"]["sohoUnlocked"] = true
+		var vein := _seed_tiered_vein(50, "rich")
+		var expected := ""
+		for faction_id in GameData.FACTIONS:
+			if expected == "" or VeinTrade.quote(vein, faction_id) > VeinTrade.quote(vein, expected):
+				expected = faction_id
+
+		assert_eq(VeinTrade.soho_buyer(vein), expected)
+		FactionAI.enter_war("player", expected)
+		var next := VeinTrade.soho_buyer(vein)
+		assert_true(next != expected)
+		assert_eq(VeinTrade.quote(vein, next), VeinTrade.best_offer(vein))
+		assert_true(VeinTrade.sell_through_soho("v1")["ok"])
+		assert_eq(Sites.find_site("s1")["factionVein"]["factionId"], next)
+	)
+
+	run_case("soho_tie_goes_to_the_first_willing_faction_in_data_order", func():
+		GameState.reset()
+		var vein := _seed_tiered_vein(50, "rich")
+		var tied: Array = []
+		for faction_id in GameData.FACTIONS:
+			if VeinTrade.buyer_mult(faction_id, "life") == 1.0:
+				tied.append(faction_id)
+			else:
+				FactionAI.enter_war("player", faction_id)
+
+		assert_true(tied.size() > 1)
+		assert_eq(VeinTrade.soho_buyer(vein), tied[0])
+	)
+
+	run_case("soho_sale_never_counts_as_seeding_a_vein_for_the_buyer", func():
+		GameState.reset()
+		GameState.state["flags"]["sohoUnlocked"] = true
+		var vein := _seed_tiered_vein(50, "rich")
+		var params := { "factionId": VeinTrade.soho_buyer(vein), "minCount": 1 }
+
+		assert_true(VeinTrade.sell_through_soho("v1")["ok"])
+
+		assert_true(not Objectives._eval_faction_vein_seeded_count(params, {}))
+	)
+
+	run_case("soho_refuses_when_locked_or_nobody_will_buy", func():
+		GameState.reset()
+		var vein := _seed_tiered_vein(50, "rich")
+		assert_true(not VeinTrade.sell_through_soho("v1")["ok"])
+		GameState.state["flags"]["sohoUnlocked"] = true
+		for faction_id in GameData.FACTIONS:
+			FactionAI.enter_war("player", faction_id)
+		assert_eq(VeinTrade.soho_buyer(vein), "")
+		assert_true(not VeinTrade.sell_through_soho("v1")["ok"])
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("quote_modal_offers_soho_only_once_unlocked", func():
+		GameState.reset()
+		_seed_tiered_vein(50, "rich")
+		assert_true(not _modal_texts().contains("Soho"))
+		GameState.state["flags"]["sohoUnlocked"] = true
+		assert_true(_modal_texts().contains("Soho"))
 	)
 
 	run_case("buying_back_costs_what_that_faction_paid", func():

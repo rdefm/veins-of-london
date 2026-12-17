@@ -8,6 +8,7 @@ extends RefCounted
 
 const SELL_FACTION_ID := "collective"
 const AT_WAR_REASON := "At war with you."
+const SOHO_NO_BUYER_REASON := "No buyers today."
 
 
 # The ore's 2-day average London price (R§3.13) for veinSaleBaseUnits units,
@@ -59,6 +60,45 @@ static func best_offer(vein: Dictionary) -> int:
 	return best
 
 
+# Soho's instant anonymous offer: a cut of the base quote (R§3.13 "Vein sale").
+static func soho_quote(vein: Dictionary) -> int:
+	return GameState.round_epsilon(quote(vein) * float(GameData.MARKET["soho"]["veinSaleRate"]))
+
+
+# The faction behind a Soho sale: highest ore-matched quote among those not at
+# war with the player, ties to data order; "" when none will buy. Never shown.
+static func soho_buyer(vein: Dictionary) -> String:
+	var buyer := ""
+	var best := -1
+	for offer in buyer_quotes(vein):
+		if offer["canBuy"] and offer["price"] > best:
+			buyer = offer["factionId"]
+			best = offer["price"]
+	return buyer
+
+
+# Sells a vein through Soho: cash at soho_quote(), no relation or contact
+# accrual, and not stamped `soldByPlayer` -- an objective must not reveal the buyer.
+static func sell_through_soho(vein_id: String) -> Dictionary:
+	if not Soho.is_unlocked():
+		return { "ok": false, "reason": "Soho is closed to you." }
+	var vein: Variant = Cultivating.find_vein(vein_id)
+	if vein == null:
+		return { "ok": false, "reason": "No such vein." }
+	var buyer := soho_buyer(vein)
+	if buyer == "":
+		return { "ok": false, "reason": SOHO_NO_BUYER_REASON }
+	var price := soho_quote(vein)
+	var result := transfer_to_faction(vein_id, buyer, price, false, "", true)
+	if not result.get("ok", false):
+		return result
+
+	Bank.credit(price, "Sold vein through Soho")
+	BusinessStats.record_sale(price)
+	EventBus.mark_changed()
+	return { "ok": true, "price": price }
+
+
 # Removes the vein from state.player.veins and re-creates it on its own site as
 # site.factionVein via Factions.create_faction_vein(). Stamps `soldByPlayer` so
 # Objectives' vein_sold_to_faction evaluator can tell a player sale apart from a
@@ -96,8 +136,10 @@ static func _sell(vein_id: String, faction_id: String, price: int, count_as_play
 # Archie's cut-and-risk lane (Economy.execute_sale) can move the vein
 # immediately while cash stays contingent on the mugging roll, settled later
 # by Economy.complete_mugged_sale(); sell_to_faction() is just this plus an
-# unconditional payout for risk-free lanes.
-static func transfer_to_faction(vein_id: String, faction_id: String, price: int, count_as_player_sale: bool, contact_id: String = "") -> Dictionary:
+# unconditional payout for risk-free lanes. `anonymous` (a Soho sale): no
+# relation accrual, and the faction vein is stamped `anonymousSale` so no
+# objective counts it and so names the buyer.
+static func transfer_to_faction(vein_id: String, faction_id: String, price: int, count_as_player_sale: bool, contact_id: String = "", anonymous: bool = false) -> Dictionary:
 	var vein: Variant = Cultivating.find_vein(vein_id)
 	if vein == null:
 		return { "ok": false, "reason": "No such vein." }
@@ -113,6 +155,8 @@ static func transfer_to_faction(vein_id: String, faction_id: String, price: int,
 
 	var faction_vein: Dictionary = Factions.create_faction_vein(faction_id, site, vein["growth"])
 	faction_vein["soldByPlayer"] = count_as_player_sale
+	if anonymous:
+		faction_vein["anonymousSale"] = true
 	if vein.has("boosts"):
 		faction_vein["boosts"] = GameState.deep_copy(vein["boosts"])
 	site["claimed"] = false
@@ -124,7 +168,8 @@ static func transfer_to_faction(vein_id: String, faction_id: String, price: int,
 	# like any other trade -- a no-op at price 0 (Hakim's handback). Relation
 	# reflects the trade that happened, not what lands in pocket once a
 	# mugging roll settles.
-	RelationAccrual.accrue_faction(faction_id, price)
+	if not anonymous:
+		RelationAccrual.accrue_faction(faction_id, price)
 	# Same "a trade is a trade" reasoning, for whichever vendor's door this
 	# sale went through ("" -- every non-vendor-door caller -- is a no-op).
 	if contact_id != "":
