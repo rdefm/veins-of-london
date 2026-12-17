@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Establishment doctrine overrides in data
-- [ ] Veins taken from the Conclave are prioritised as retake targets within the configured delay (test)
-- [ ] Conclave war-raid cadence tighter than baseline over N days at war (test, capped loop)
-- [ ] REFERENCE updated
+- [x] Establishment doctrine overrides in data
+- [x] Veins taken from the Conclave are prioritised as retake targets within the configured delay (test)
+- [x] Conclave war-raid cadence tighter than baseline over N days at war (test, capped loop)
+- [x] REFERENCE updated
