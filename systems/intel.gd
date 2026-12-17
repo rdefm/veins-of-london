@@ -428,6 +428,9 @@ static func weekly_scouts() -> Dictionary:
 # Combat.event_fight_kit).
 static func security_facts(vein: Dictionary) -> Dictionary:
 	var profile := Raiding.security_profile(vein)
+	if Raiding.is_weakened(vein):
+		profile["guards"] = int(profile["guards"]) - Raiding.weakened_guards_cut(vein)
+		profile["cameras"] = 0
 	var kit := {}
 	var allocation: Dictionary = vein.get("kit", {})
 	var stock: Dictionary = GameState.state["factions"][String(vein["factionId"])]["holdings"]["items"]

@@ -143,4 +143,16 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 ## 14 — Hawk vein-intel offer
 
+Pitch lines (`faction_incidents.json` `offerLines.<id>.veinIntel`; stakes line reused from §13). `{vein}` = location, district.
+
+- Nadia: "{vein}. I've had a word with whoever does the rota. It'll be thinly watched for a few days, roughly. Don't make me regret it."
+- Lusk: "{vein}. For a few days it will be less attentively minded than usual. One visit. Don't waste it."
+- Ingram: "The vein at {vein} is due an inspection. Its security stands down for a few days. You will not be on the schedule."
+- Courier: "{vein}. Half the usual cover's on another job. Few days, tops. Go once, go quick."
+- Pryce: "{vein}. I've thinned the cover for a few days. Raid it. I want to see who {leader} blames."
+
+Network Map vein sheet (`constants.json raidSecurity.weakened.mapLine`): "Thinly watched: security stood down. One raid, up to the end of {date}."
+
+Raid opening card, appended (`openingNote`): "It's thinner than it ought to be. Someone has kept their word."
+
 ## 15–17 — Leadership questline and quest-style offers

@@ -267,6 +267,48 @@ func run() -> void:
 		assert_eq(GameState.state["event"]["context"]["site_id"], vein["siteId"], "the pressed vein's own site id is carried into the event's context")
 	)
 
+	# ── weakened veins ───────────────────────────────────────────────────
+
+	var weakened_vein := func() -> Dictionary:
+		GameState.reset()
+		var vein := _faction_vein_of_growth(30, "physics", "warded", "firm")
+		vein["guards"] = FactionSim.stockpile_counts(3)
+		vein["features"] = { "cameras": 2 }
+		GameState.state["world"]["sites"] = [Fixtures.site_with_vein(vein["siteId"], vein)]
+		Raiding.weaken_vein(vein)
+		return vein
+
+	run_case("raid_on_a_weakened_vein_fields_fewer_guards_with_cameras_off_and_spends_the_weakening", func():
+		var vein: Dictionary = weakened_vein.call()
+		var cut := int(GameData.RAID_SECURITY["weakened"]["guardsCut"])
+		assert_eq(int(Intel.security_facts(vein)[Intel.FACT_GUARD_COUNT]), 3 - cut, "scouting agrees")
+
+		Raiding.begin_raid(vein)
+		assert_true(String(Events.revealed_cards()[0]["text"]).ends_with(String(GameData.RAID_SECURITY["weakened"]["openingNote"])))
+
+		assert_eq(int(Events.security_profile()["guards"]), 3 - cut)
+		assert_eq(int(Events.security_profile()["cameras"]), 0)
+		assert_true(not Raiding.is_weakened(vein), "one raid only")
+		Events._start_raid_combat({ "guards": "vein", "template": "veinGuard" })
+		assert_eq(GameState.state["combat"]["enemies"].size() + GameState.state["combat"]["enemyQueue"].size(), 3 - cut)
+		assert_eq(Cultivating.vein_guard_count(vein), 3, "posted guards untouched")
+	)
+
+	run_case("weakening_lapses_after_its_days_or_a_change_of_owner", func():
+		var vein: Dictionary = weakened_vein.call()
+		var day := int(GameState.state["world"]["day"])
+		var days := int(GameData.RAID_SECURITY["weakened"]["days"])
+		GameState.state["world"]["day"] = day + days - 1
+		assert_true(Raiding.is_weakened(vein))
+		vein["factionId"] = "guild"
+		assert_true(not Raiding.is_weakened(vein))
+		vein["factionId"] = "firm"
+		GameState.state["world"]["day"] = day + days
+		assert_true(not Raiding.is_weakened(vein))
+		Raiding.begin_raid(vein)
+		assert_eq(int(Events.security_profile()["cameras"]), 2)
+	)
+
 	# ── per-site observation memory ──────────────────────────────────────
 
 	var raid_site := func(site_id: String) -> Dictionary:

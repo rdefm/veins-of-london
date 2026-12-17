@@ -376,12 +376,13 @@ static func inside_man_tick() -> void:
 # ── Secret offers (R§3.10 "Key members") ────────────────────────────────
 # A contender close to the player who trails their faction's leader may
 # secretly hand over a prize, better as they get closer: a tip revealing the
-# faction's stockpile, a share of its ore and items, or one of its veins. They
-# stay in their faction; accepting shifts standing toward the offerer.
+# faction's stockpile, a share of its ore and items, one of its veins, or (hawks)
+# word that a named vein is thinly watched. They stay in their faction; accepting shifts standing toward the offerer.
 
 const PRIZE_VEIN := "vein"
 const PRIZE_GOODS := "goods"
 const PRIZE_TIP := "tip"
+const PRIZE_VEIN_INTEL := "veinIntel"
 
 
 # Offerer is a met, non-leading contender, standing below the leader's, with a
@@ -419,8 +420,12 @@ static func offer_context(contact_id: String) -> Dictionary:
 	if not can_offer(contact_id):
 		return out
 	var lines: Dictionary = GameData.FACTION_INCIDENTS["offerLines"][contact_id]
-	var names := { "leader": Contacts.display_name(leader_of(faction_of(contact_id))) }
-	out["pitch"] = String(lines[offer_prize(contact_id)]).format(names)
+	var prize := offer_prize(contact_id)
+	var names := { "leader": Contacts.display_name(leader_of(faction_of(contact_id))), "vein": "" }
+	if prize == PRIZE_VEIN_INTEL:
+		var vein: Dictionary = Raiding.weaken_target(faction_of(contact_id))
+		names["vein"] = "%s, %s" % [vein["location"], GameData.DISTRICTS[vein["district"]]["name"]]
+	out["pitch"] = String(lines[prize]).format(names)
 	out["stakes"] = String(lines["stakes"]).format(names)
 	return out
 
@@ -433,6 +438,8 @@ static func _prize_available(faction_id: String, kind: String) -> bool:
 			return _goods_qty(faction_id) > 0
 		PRIZE_TIP:
 			return Raiding.stockpile_district(faction_id) != "" and not Raiding.can_raid_stockpile(faction_id)
+		PRIZE_VEIN_INTEL:
+			return not Raiding.weaken_target(faction_id).is_empty()
 	return false
 
 
@@ -461,6 +468,8 @@ static func accept_offer(contact_id: String) -> bool:
 			VeinTrade.transfer_from_faction(site["factionVein"]["id"], faction_id)
 		PRIZE_GOODS:
 			Raiding.transfer_holdings_share_to_player(faction_id, float(cfg["offerGoodsShare"]))
+		PRIZE_VEIN_INTEL:
+			Raiding.weaken_vein(Raiding.weaken_target(faction_id))
 		PRIZE_TIP:
 			Intel.raise(Shares.PLAYER, faction_id, maxi(0, Intel.level_at(Intel.STOCKPILE_LOCATION) - Intel.meter(Shares.PLAYER, faction_id)))
 	Contacts.award_relation(contact_id, int(cfg["offerPersonalGain"]))

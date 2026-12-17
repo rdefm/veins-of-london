@@ -74,6 +74,7 @@ static func claim_vein(site_id: String) -> void:
 		reserve[i] = int(reserve[i]) + int(posted[i])
 	player_vein.erase("kit")
 	player_vein.erase("features")
+	player_vein.erase("weakened")
 	player_vein["guardKit"] = {}
 	GameState.state["player"]["veins"].append(player_vein)
 
@@ -176,6 +177,50 @@ static func back_out(site_id: String, alert: int) -> void:
 	EventBus.mark_changed()
 
 
+# ── weakened veins (R§3.12 "Weakened veins") ─────────────────────────────
+# A faction vein may carry `weakened` { factionId, expiresDay }: inside help has
+# thinned its guards and switched its cameras off. It lasts until expiresDay or
+# the player's next raid on it, and is void once the vein changes hands.
+
+static func is_weakened(vein: Dictionary) -> bool:
+	var record: Dictionary = vein.get("weakened", {})
+	return not record.is_empty() and record["factionId"] == vein.get("factionId", "") \
+		and int(GameState.state["world"]["day"]) < int(record["expiresDay"])
+
+
+# The last day the weakening holds.
+static func weakened_until(vein: Dictionary) -> int:
+	return int(vein["weakened"]["expiresDay"]) - 1
+
+
+# Guards a raid on this vein would find missing, 0 when not weakened.
+static func weakened_guards_cut(vein: Dictionary) -> int:
+	if not is_weakened(vein):
+		return 0
+	return mini(int(GameData.RAID_SECURITY["weakened"]["guardsCut"]), Cultivating.vein_guard_count(vein))
+
+
+# faction_id's vein with the most to weaken (guards + cameras, site order on
+# ties), {} when none has any.
+static func weaken_target(faction_id: String) -> Dictionary:
+	var best := {}
+	var best_score := 0
+	for site in Sites.sites_with_faction_vein(faction_id):
+		var vein: Dictionary = site["factionVein"]
+		if is_weakened(vein) or Collective.is_quest_locked_vein(vein["id"]):
+			continue
+		var score := Cultivating.vein_guard_count(vein) + int(vein.get("features", {}).get("cameras", 0))
+		if score > best_score:
+			best = vein
+			best_score = score
+	return best
+
+
+static func weaken_vein(vein: Dictionary) -> void:
+	vein["weakened"] = { "factionId": vein["factionId"], "expiresDay": int(GameState.state["world"]["day"]) + int(GameData.RAID_SECURITY["weakened"]["days"]) }
+	EventBus.mark_changed()
+
+
 # Standard travel/time-block gating, then hands off to the event engine.
 # ally_ids carries the raid-initiation UI's chosen allies into the event
 # context for Combat.start_raid() to gather later.
@@ -191,6 +236,11 @@ static func begin_raid(vein: Dictionary, ally_ids: Array = [], muscle: bool = fa
 	var context := { "site_id": vein["siteId"], "ally_ids": ally_ids, "securityProfile": security_profile(vein), "raidOre": raid_ore(vein), "guard_ids": guard_ids }
 	if is_wary(String(vein["siteId"])):
 		context["startAlert"] = int(GameData.RAID_SECURITY["wary"]["startAlert"])
+	if is_weakened(vein):
+		context["guardsDown"] = weakened_guards_cut(vein)
+		context["securityProfile"]["cameras"] = 0
+		context["openingNote"] = String(GameData.RAID_SECURITY["weakened"]["openingNote"])
+		vein.erase("weakened")
 	Events.start_event(raid_event_id(vein), _with_muscle(context, muscle))
 	return { "ok": true }
 

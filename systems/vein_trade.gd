@@ -237,6 +237,7 @@ static func transfer_from_faction(vein_id: String, faction_id: String) -> Dictio
 static func _take_from_faction(site: Dictionary) -> void:
 	var faction_vein: Dictionary = site["factionVein"]
 	var player_vein: Dictionary = GameState.deep_copy(faction_vein)
+	player_vein.erase("weakened")
 	player_vein.erase("factionId")
 	player_vein.erase("kit")
 	player_vein["guardKit"] = {}

@@ -426,12 +426,34 @@ func run() -> void:
 		assert_eq(KeyMembers.offer_prize("mercer"), "vein")
 	)
 
+	run_case("hawk_offers_named_vein_intel_and_accepting_weakens_it", func():
+		GameState.reset()
+		_seed_firm_vein()
+		var vein: Dictionary = GameState.state["world"]["sites"][0]["factionVein"]
+		vein["location"] = "Test Arches"
+		GameState.state["contacts"]["lusk"]["unlocked"] = true
+		GameState.state["contacts"]["lusk"]["relation"] = int(GameData.FACTION_INCIDENTS["personal"]["offerTiers"]["veinIntel"])
+		GameState.state["factions"]["firm"]["leader"] = "mercer"
+		GameState.state["factions"]["firm"]["standing"]["lusk"] = 10
+		assert_eq(KeyMembers.offer_prize("lusk"), "vein", "nothing to weaken: the plain vein")
+		vein["guards"] = FactionSim.stockpile_counts(3)
+		assert_eq(KeyMembers.offer_prize("lusk"), "veinIntel")
+		assert_true(String(KeyMembers.offer_context("lusk")["pitch"]).contains("Test Arches"), "names the vein")
+		assert_true(KeyMembers.accept_offer("lusk"))
+		assert_true(Raiding.is_weakened(vein))
+		assert_eq(vein["factionId"], "firm", "not handed over")
+		assert_eq(KeyMembers.offer_prize("lusk"), "vein", "already weakened")
+	)
+
 	run_case("every_contender_has_tiered_prizes_and_lines", func():
 		for faction_id in GameData.FACTIONS.keys():
 			for m in KeyMembers.contenders(faction_id):
-				assert_eq(m["offerPrizes"], ["tip", "goods", "vein"], m["contactId"])
+				var expected := ["tip", "goods", "vein"]
+				if m["outlook"] == "hawk":
+					expected.append("veinIntel")
+				assert_eq(m["offerPrizes"], expected, m["contactId"])
 				var lines: Dictionary = GameData.FACTION_INCIDENTS["offerLines"].get(m["contactId"], {})
-				for key in ["stakes", "tip", "goods", "vein"]:
+				for key in ["stakes"] + expected:
 					assert_true(String(lines.get(key, "")) != "", "%s %s" % [m["contactId"], key])
 	)
 
