@@ -53,6 +53,13 @@ Every new line of player-facing prose written for this batch lands here, grouped
 - counting down: "{rival} leads by {gap} · {left} days to take over" / "{rival} leads by {gap} · 1 day to take over"
 - rule line: "A takeover needs a lead of {margin}, held {needed} days. Held so far: {held}."
 
+11, `faction_incidents.json` `succession.backing` (Register dossier, "Available now"):
+
+- button: "Back {name}'s campaign · £{cost}"
+- cooling down: "Your money is still at work. Again {date}."
+- short of cash: "Not enough cash."
+- bank ledger line: "Backed {name}'s campaign"
+
 ## 13 — Secret offers (per prize tier, per offerer)
 
 ## 14 — Hawk vein-intel offer

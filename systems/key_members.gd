@@ -185,6 +185,49 @@ static func _decay_gratitude(faction_id: String) -> void:
 			gratitude.erase(contact_id)
 
 
+# ── Backing a challenger (R§3.10 "Key members") ────────────────────────
+# The player funds a met, non-leading contender's campaign. One cooldown per
+# faction: state.factions[id].backedDay, absent until first backed.
+
+static func _bcfg() -> Dictionary:
+	return _scfg()["backing"]
+
+
+# A met contender who isn't leading.
+static func backable(contact_id: String) -> bool:
+	var faction_id := faction_of(contact_id)
+	return faction_id != "" and contact_id != leader_of(faction_id) and _met(contact_id) \
+		and contenders(faction_id).any(func(m): return m["contactId"] == contact_id)
+
+
+# { ok, reason }; reason is player-facing, "" when the member isn't backable.
+static func can_back(contact_id: String) -> Dictionary:
+	if not backable(contact_id):
+		return { "ok": false, "reason": "" }
+	var cfg := _bcfg()
+	var last := int(GameState.state["factions"][faction_of(contact_id)].get("backedDay", -1))
+	var ready := last + int(cfg["cooldownDays"])
+	if last >= 0 and int(GameState.state["world"]["day"]) < ready:
+		return { "ok": false, "reason": String(cfg["cooldown"]).format({ "date": Calendar.format_day(ready) }) }
+	if int(GameState.state["player"]["cash"]) < int(cfg["cost"]):
+		return { "ok": false, "reason": str(cfg["noCash"]) }
+	return { "ok": true, "reason": "" }
+
+
+# Pays the cost and raises the contender's standing. The faction's relation
+# with the player is untouched.
+static func back_challenger(contact_id: String) -> Dictionary:
+	var check := can_back(contact_id)
+	if not check["ok"]:
+		return check
+	var cfg := _bcfg()
+	Bank.debit(int(cfg["cost"]), String(cfg["bankLabel"]).format({ "name": Contacts.display_name(contact_id) }))
+	adjust_standing(contact_id, int(cfg["standingGain"]))
+	GameState.state["factions"][faction_of(contact_id)]["backedDay"] = int(GameState.state["world"]["day"])
+	EventBus.mark_changed()
+	return check
+
+
 # The non-leader contender with the highest standing (data order on ties), or "".
 static func _top_rival(faction_id: String) -> String:
 	var leader := leader_of(faction_id)

@@ -831,11 +831,23 @@ func _build_available(faction_id: String) -> Control:
 		var check := FactionAI.can_open_talks(faction_id)
 		box.add_child(_action("Negotiate peace", func(): ContactCards.open_talks(faction_id), false, not check["ok"], check.get("reason", "")))
 	box.add_child(_action("Gift →", func(): Modal.open("gift", { "factionId": faction_id }), true))
+	for m in KeyMembers.contenders(faction_id):
+		if KeyMembers.backable(m["contactId"]):
+			box.add_child(_build_back_action(m["contactId"]))
 	box.add_child(_action("Move against →", func(): Modal.open("player_moves", { "factionId": faction_id }), true))
 	for action in ContactCards.build_membership_actions(faction_id):
 		_restyle_buttons(action)
 		box.add_child(action)
 	return box
+
+
+# Funds a trailing contender's campaign (R§3.10 "Key members"); disabled with
+# its reason while cooling down or unaffordable.
+func _build_back_action(contact_id: String) -> Control:
+	var cfg: Dictionary = GameData.FACTION_INCIDENTS["succession"]["backing"]
+	var check := KeyMembers.can_back(contact_id)
+	var label := String(cfg["button"]).format({ "name": Contacts.display_name(contact_id), "cost": int(cfg["cost"]) })
+	return _action(label, func(): KeyMembers.back_challenger(contact_id), true, not check["ok"], check["reason"])
 
 
 # With an inside man (R§3.10 "Key members"): a standing bar per contender and

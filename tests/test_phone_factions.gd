@@ -129,6 +129,26 @@ func run() -> void:
 		phone.free()
 	)
 
+	run_case("dossier_backs_a_met_challenger_and_shows_the_cooldown", func():
+		GameState.reset()
+		var cfg: Dictionary = GameData.FACTION_INCIDENTS["succession"]["backing"]
+		var label := String(cfg["button"]).format({ "name": "Mercer", "cost": int(cfg["cost"]) })
+		var phone := _open_dossier("firm")
+		assert_true(_button_with_text(phone, label) == null, "hidden until met")
+		phone.free()
+		GameState.state["contacts"]["mercer"]["unlocked"] = true
+		GameState.state["player"]["cash"] = int(cfg["cost"])
+		phone = _open_dossier("firm")
+		var button := _button_with_text(phone, label)
+		assert_true(button != null and not button.disabled, "offered")
+		button.pressed.emit()
+		phone.free()
+		assert_eq(GameState.state["player"]["cash"], 0, "paid")
+		phone = _open_dossier("firm")
+		assert_true(_button_with_text(phone, label).disabled, "cooling down")
+		phone.free()
+	)
+
 	run_case("dossier_shows_benefits_ladder_open_with_current_tier_marker", func():
 		GameState.reset()
 		GameState.state["factions"]["guild"]["relation"] = 30

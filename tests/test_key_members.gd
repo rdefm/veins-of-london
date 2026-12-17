@@ -289,6 +289,40 @@ func run() -> void:
 		assert_eq(Intel.meter(Shares.PLAYER, "firm"), before, "no leak without an inside man")
 	)
 
+	run_case("backing_a_challenger_pays_and_raises_standing_but_not_relation", func():
+		GameState.reset()
+		var cfg: Dictionary = GameData.FACTION_INCIDENTS["succession"]["backing"]
+		GameState.state["contacts"]["mercer"]["unlocked"] = true
+		GameState.state["player"]["cash"] = int(cfg["cost"]) * 3
+		var relation: int = GameState.state["factions"]["firm"]["relation"]
+		var before := KeyMembers.standing_of("mercer")
+		assert_true(KeyMembers.back_challenger("mercer")["ok"])
+		assert_eq(GameState.state["player"]["cash"], int(cfg["cost"]) * 2)
+		assert_eq(KeyMembers.standing_of("mercer"), before + int(cfg["standingGain"]))
+		assert_eq(GameState.state["factions"]["firm"]["relation"], relation, "relation untouched")
+
+		GameState.state["world"]["day"] += int(cfg["cooldownDays"]) - 1
+		assert_true(not KeyMembers.back_challenger("mercer")["ok"], "cooling down")
+		assert_eq(GameState.state["player"]["cash"], int(cfg["cost"]) * 2, "refusal takes nothing")
+		GameState.state["world"]["day"] += 1
+		assert_true(KeyMembers.back_challenger("mercer")["ok"], "cooldown run")
+	)
+
+	run_case("backing_refuses_short_cash_the_leader_and_the_unmet", func():
+		GameState.reset()
+		var cost := int(GameData.FACTION_INCIDENTS["succession"]["backing"]["cost"])
+		GameState.state["player"]["cash"] = cost
+		assert_true(not KeyMembers.back_challenger("mercer")["ok"], "not met")
+		GameState.state["contacts"]["mercer"]["unlocked"] = true
+		GameState.state["contacts"]["lusk"]["unlocked"] = true
+		assert_true(not KeyMembers.back_challenger("lusk")["ok"], "leader")
+		GameState.state["player"]["cash"] = cost - 1
+		var before := KeyMembers.standing_of("mercer")
+		assert_true(not KeyMembers.back_challenger("mercer")["ok"], "short of cash")
+		assert_eq(GameState.state["player"]["cash"], cost - 1)
+		assert_eq(KeyMembers.standing_of("mercer"), before)
+	)
+
 	run_case("offer_needs_closeness_a_trailing_contender_and_a_faction_vein", func():
 		GameState.reset()
 		var at := int(GameData.FACTION_INCIDENTS["personal"]["offerAt"])
