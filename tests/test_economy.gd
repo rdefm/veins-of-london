@@ -732,7 +732,7 @@ func run() -> void:
 		GameState.state["player"]["orichalchum"]["time"] = 100
 		Economy.set_sell_qty("ore_time", 30, 100)
 		var vein := Fixtures.seed_vein("v1", 1)
-		var vein_price: int = VeinTrade.quote(vein)
+		var vein_price: int = VeinTrade.quote(vein, "collective")
 		assert_true(vein_price < 500, "sanity: keep this test under the personal-lane rate")
 		Economy.toggle_sell_vein("v1")
 
@@ -787,7 +787,7 @@ func run() -> void:
 	run_case("sell_to_faction_from_sell_state_sells_a_toggled_vein_at_its_quote_price", func():
 		GameState.reset()
 		var vein := Fixtures.seed_vein("v1", 50)
-		var price: int = VeinTrade.quote(vein)
+		var price: int = VeinTrade.quote(vein, "collective")
 		var cash_before: int = GameState.state["player"]["cash"]
 		Economy.toggle_sell_vein("v1")
 
@@ -805,7 +805,7 @@ func run() -> void:
 		GameState.state["player"]["orichalchum"]["time"] = 100
 		Economy.set_sell_qty("ore_time", 30, 100)
 		var vein := Fixtures.seed_vein("v1", 50)
-		var vein_price: int = VeinTrade.quote(vein)
+		var vein_price: int = VeinTrade.quote(vein, "collective")
 		Economy.toggle_sell_vein("v1")
 
 		var result := Economy.sell_to_faction_from_sell_state("collective")
@@ -833,7 +833,7 @@ func run() -> void:
 	run_case("sell_to_faction_from_sell_state_buys_a_toggled_faction_vein_at_its_quote_price", func():
 		GameState.reset()
 		var faction_vein := Fixtures.seed_faction_vein("fv1", 50)
-		var price: int = VeinTrade.quote(faction_vein)
+		var price: int = VeinTrade.quote(faction_vein, "collective")
 		GameState.state["player"]["cash"] = 100000
 		var cash_before: int = GameState.state["player"]["cash"]
 		Economy.toggle_buy_vein("fv1")
@@ -850,9 +850,9 @@ func run() -> void:
 	run_case("sell_to_faction_from_sell_state_nets_a_sell_and_a_buy_into_one_earned_total", func():
 		GameState.reset()
 		var sell_vein := Fixtures.seed_vein("v1", 50)
-		var sell_price: int = VeinTrade.quote(sell_vein)
+		var sell_price: int = VeinTrade.quote(sell_vein, "collective")
 		var faction_vein := Fixtures.seed_faction_vein("fv1", 50)
-		var buy_price: int = VeinTrade.quote(faction_vein)
+		var buy_price: int = VeinTrade.quote(faction_vein, "collective")
 		GameState.state["player"]["cash"] = 100000
 		Economy.toggle_sell_vein("v1")
 		Economy.toggle_buy_vein("fv1")

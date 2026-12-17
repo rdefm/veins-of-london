@@ -114,7 +114,7 @@ func run() -> void:
 		GameState.reset()
 		var vein := _seed_tiered_vein(50, "rich")
 		var cash_before: int = GameState.state["player"]["cash"]
-		var price: int = VeinTrade.quote(vein)
+		var price: int = VeinTrade.quote(vein, "collective")
 
 		var result := VeinTrade.sell_to_faction("v1", "collective")
 
@@ -344,7 +344,7 @@ func run() -> void:
 	run_case("sell_to_faction_still_pays_cash_immediately_on_top_of_the_transfer", func():
 		GameState.reset()
 		var vein := _seed_tiered_vein(50, "rich")
-		var price: int = VeinTrade.quote(vein)
+		var price: int = VeinTrade.quote(vein, "collective")
 		var cash_before: int = GameState.state["player"]["cash"]
 
 		var result := VeinTrade.sell_to_faction("v1", "collective")
@@ -356,7 +356,7 @@ func run() -> void:
 	run_case("sell_to_faction_passes_its_own_contact_id_through_to_the_transfer", func():
 		GameState.reset()
 		_seed_tiered_vein(1, "fair")
-		var price: int = VeinTrade.quote(GameState.state["player"]["veins"][0])
+		var price: int = VeinTrade.quote(GameState.state["player"]["veins"][0], "collective")
 		assert_true(price < 500, "sanity: keep this test under the personal-lane rate")
 
 		VeinTrade.sell_to_faction("v1", "collective", null, "des")
@@ -426,7 +426,7 @@ func run() -> void:
 		var faction_vein := _faction_seed_vein(50, "rich")
 		GameState.state["player"]["cash"] = 100000
 		var cash_before: int = GameState.state["player"]["cash"]
-		var price: int = VeinTrade.quote(faction_vein)
+		var price: int = VeinTrade.quote(faction_vein, "collective")
 
 		var result := VeinTrade.buy_from_faction(faction_vein["id"], "collective")
 
@@ -481,7 +481,7 @@ func run() -> void:
 		# own low-price choice for the same reason).
 		var faction_vein := _faction_seed_vein(1, "fair")
 		GameState.state["player"]["cash"] = 100000
-		var price: int = VeinTrade.quote(faction_vein)
+		var price: int = VeinTrade.quote(faction_vein, "collective")
 		assert_true(price < 350, "sanity: keep this test under the accrual rate")
 
 		VeinTrade.buy_from_faction(faction_vein["id"], "collective")
@@ -493,7 +493,7 @@ func run() -> void:
 		GameState.reset()
 		var faction_vein := _faction_seed_vein(1, "fair")
 		GameState.state["player"]["cash"] = 100000
-		var price: int = VeinTrade.quote(faction_vein)
+		var price: int = VeinTrade.quote(faction_vein, "collective")
 		assert_true(price < 500, "sanity: keep this test under the personal-lane rate")
 
 		VeinTrade.buy_from_faction(faction_vein["id"], "collective", "hakim")
@@ -537,6 +537,57 @@ func run() -> void:
 		assert_true(site["factionVein"] != null, "a rejected purchase must leave the faction vein in place")
 	)
 
+	# ── any faction buys, priced by its interest in the ore ────────────────
+	# life is the Collective's primary ore, the Firm's secondary, nobody else's.
+
+	run_case("buyer_quote_orders_primary_over_secondary_over_other", func():
+		GameState.reset()
+		var vein := _seed_tiered_vein(50, "rich")
+		var primary := VeinTrade.quote(vein, "collective")
+		var secondary := VeinTrade.quote(vein, "firm")
+		var other := VeinTrade.quote(vein, "guild")
+		assert_true(primary > secondary and secondary > other)
+		assert_eq(other, VeinTrade.quote(vein), "any other ore is the base quote")
+		assert_eq(VeinTrade.buyer_quotes(vein).size(), GameData.FACTIONS.size())
+	)
+
+	run_case("sell_to_non_collective_faction_transfers_the_vein_and_credits_its_price", func():
+		GameState.reset()
+		var vein := _seed_tiered_vein(50, "rich")
+		var price := VeinTrade.quote(vein, "firm")
+		var cash: int = GameState.state["player"]["cash"]
+
+		assert_true(VeinTrade.sell_to_faction("v1", "firm")["ok"])
+
+		assert_eq(GameState.state["player"]["cash"], cash + price)
+		assert_eq(GameState.state["player"]["veins"].size(), 0)
+		assert_eq(Sites.find_site("s1")["factionVein"]["factionId"], "firm")
+	)
+
+	run_case("faction_at_war_with_the_player_refuses_to_buy", func():
+		GameState.reset()
+		var vein := _seed_tiered_vein(50, "rich")
+		FactionAI.enter_war("player", "firm")
+
+		assert_true(not VeinTrade.sell_to_faction("v1", "firm")["ok"])
+
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+		for offer in VeinTrade.buyer_quotes(vein):
+			assert_eq(offer["canBuy"], offer["factionId"] != "firm")
+	)
+
+	run_case("buying_back_costs_what_that_faction_paid", func():
+		GameState.reset()
+		_seed_tiered_vein(50, "rich")
+		var cash: int = GameState.state["player"]["cash"]
+		assert_true(VeinTrade.sell_to_faction("v1", "collective")["ok"])
+		var faction_vein_id: String = Sites.find_site("s1")["factionVein"]["id"]
+
+		assert_true(VeinTrade.buy_from_faction(faction_vein_id, "collective")["ok"])
+
+		assert_eq(GameState.state["player"]["cash"], cash, "a round trip makes nothing")
+	)
+
 	run_case("vein_list_apply_option_sell_opens_the_quote_modal_without_selling_yet", func():
 		GameState.reset()
 		GameState.state["flags"]["veinSaleUnlocked"] = true
@@ -548,5 +599,5 @@ func run() -> void:
 		assert_eq(GameState.state["player"]["veins"].size(), 1, "opening the confirm modal must not itself sell the vein")
 		assert_eq(GameState.state["modal"]["type"], "sell_vein_quote")
 		assert_eq(GameState.state["modal"]["data"]["veinId"], "v1")
-		assert_eq(GameState.state["modal"]["data"]["factionId"], "collective")
+		assert_eq(GameState.state["modal"]["data"]["factionId"], "", "no buyer preselected")
 	)

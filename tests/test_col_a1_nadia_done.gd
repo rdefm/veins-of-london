@@ -139,9 +139,9 @@ func run() -> void:
 	run_case("vein_list_quote_confirm_starts_the_event_once_the_quote_modal_closes", func():
 		GameState.reset()
 		_seed_qualifying_vein()
-		Modal.open("sell_vein_quote", { "veinId": "v1", "price": 1, "factionId": "collective" })
+		Modal.open("sell_vein_quote", { "veinId": "v1", "factionId": "collective" })
 
-		SellVeinQuoteModal._confirm("v1")
+		SellVeinQuoteModal._confirm("v1", "collective")
 
 		assert_eq(GameState.state["modal"], null)
 		assert_eq(GameState.state["event"]["eventId"], "col_a1_nadia_done")

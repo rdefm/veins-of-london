@@ -133,8 +133,9 @@ func _build_action_button(vein: Dictionary, gate: Dictionary) -> Control:
 		VeinList.PRUNE_HARD_ID:
 			return _build_prune_button("Prune (hard)", vein, GameData.VEIN_GROWTH["pruneHardDepth"], gate)
 		VeinList.SELL_ID:
-			var price: int = VeinTrade.quote(vein)
-			return MapCardStyle.style_button(UI.button("Sell — £%d" % price, func(): VeinList.apply_option(option_id, vein_id)))
+			var best := VeinTrade.best_offer(vein)
+			var text := "Sell — up to £%d" % best if best > 0 else "Sell…"
+			return MapCardStyle.style_button(UI.button(text, func(): VeinList.apply_option(option_id, vein_id)))
 		VeinList.APPLY_ITEM_ID:
 			return MapCardStyle.action_button("Apply item…", func(): VeinList.apply_option(option_id, vein_id), gate["disabled"], gate["reason"])
 		_:  # MANAGE_ID

@@ -6,7 +6,7 @@ extends RefCounted
 const MUG_BASE_CHANCE := 0.20
 
 # DRAFT, flagged for human review.
-const ARCHIE_VEIN_MARKUP := 1.35  # keeps a vein sale genuinely better than the faction lane's no-cut/no-risk sale
+const ARCHIE_VEIN_MARKUP := 1.35  # on the base quote; an ore-matched faction buyer can beat it after his cut
 const MUG_BASE_CHANCE_VEIN := 0.12  # lower than MUG_BASE_CHANCE; offset by a harder mugger roster (Combat.start_mugging)
 
 # Smaller than James's +5/job (sales are more frequent); adds to, not

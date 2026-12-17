@@ -139,7 +139,7 @@ Data file per system: see `data/*.json` below.
 | travel.gd | District travel (free) |
 | vein_list.gd | Vein-portfolio list decision layer (row actions incl. Apply item…) |
 | vein_list_nav.gd | Vein list screen nav state |
-| vein_trade.gd | Selling a vein outright to a faction (at quote, a forced handback price, or a faction's named price), buying one back, and a no-price handover from a faction (truce vein swap) |
+| vein_trade.gd | Selling a vein to any non-warring faction at its ore-matched quote (also a forced handback price, or a faction's named price), buying one back, and a no-price handover from a faction (truce vein swap) |
 
 ## scenes/screens/*.gd — UI screens
 
@@ -259,7 +259,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | network_targets_modal.gd | Handler Targets picker: faction veins, soft/freeze questions |
 | network_sourcing_modal.gd | Handler Sourcing order: ore type + minimum tier |
 | network_intel_modal.gd | Handler intel menu: product rows at relation price, gate lock, faction/disinformation pickers, running timers |
-| sell_vein_quote_modal.gd | Single-vein sale confirmation card |
+| sell_vein_quote_modal.gd | Single-vein sale card: every faction's offer, pick a buyer, confirm |
 | apply_vein_item_modal.gd | Bag-stack picker for Root Feed / Good Year / Deadweight on one vein |
 | craft_components_menu_modal.gd | Dial component crafting, tabbed Movement \| Lens: Movement rows show highest level crafted and hand off to movement_craft; Lens rows craft via `Dial.attempt_craft_lens` |
 | movement_craft_modal.gd | Shows a Movement's five-ore cost and a row per level (chance, Craft, lock reason); Craft attempts that level and pushes success/fail notices |

@@ -7,18 +7,56 @@ extends RefCounted
 # elsewhere. sell_to_faction() stays generic on faction_id; Hakim's handback reuses it at a forced price of 0.
 
 const SELL_FACTION_ID := "collective"
+const AT_WAR_REASON := "At war with you."
 
 
 # The ore's 2-day average London price (R§3.13) for veinSaleBaseUnits units,
 # times terroir, scaled by how far above/below neutral the vein's growth
 # sits. A fresh seed (growth 20) prices at 0.4x: 560 calc-worth x terroir at
-# veinSaleBaseUnits 1400; no same-day-sale rule guards seed-and-flip.
-static func quote(vein: Dictionary) -> int:
+# veinSaleBaseUnits 1400; no same-day-sale rule guards seed-and-flip. A
+# faction_id prices it for that buyer (buyer_mult); "" is the base quote.
+static func quote(vein: Dictionary, faction_id: String = "") -> int:
 	var ore_price: int = Market.quote_avg2("ore", vein["oreType"])
 	var terroir: float = Cultivating.terroir_yield_mult(vein)
 	var growth_factor: float = float(vein["growth"]) / float(GameData.VEIN_GROWTH["neutral"])
 	var units: float = float(GameData.VEIN_GROWTH["veinSaleBaseUnits"]) / Market.price_lot("ore")
-	return GameState.round_epsilon(ore_price * terroir * units * growth_factor)
+	return GameState.round_epsilon(ore_price * terroir * units * growth_factor * buyer_mult(faction_id, vein["oreType"]))
+
+
+# A faction's interest in a vein's ore (R§1.2 "Vein sale price"). The same
+# multiplier applies when it sells the vein back, so a round trip makes nothing.
+static func buyer_mult(faction_id: String, ore_type: String) -> float:
+	if faction_id == "":
+		return 1.0
+	var faction: Dictionary = GameData.FACTIONS[faction_id]
+	var mults: Dictionary = GameData.VEIN_GROWTH["veinSaleBuyerMults"]
+	if faction.get("primaryOre", "") == ore_type:
+		return mults["primary"]
+	if faction.get("secondaryOre", "") == ore_type:
+		return mults["secondary"]
+	return mults["other"]
+
+
+# Factions at war with the player never buy their veins.
+static func can_buy(faction_id: String) -> bool:
+	return not FactionAI.at_war("player", faction_id)
+
+
+# Every faction's offer for this vein, in data order: { factionId, price, canBuy }.
+static func buyer_quotes(vein: Dictionary) -> Array:
+	var offers: Array = []
+	for faction_id in GameData.FACTIONS:
+		offers.append({ "factionId": faction_id, "price": quote(vein, faction_id), "canBuy": can_buy(faction_id) })
+	return offers
+
+
+# The highest price any willing buyer offers; 0 when nobody will buy.
+static func best_offer(vein: Dictionary) -> int:
+	var best := 0
+	for offer in buyer_quotes(vein):
+		if offer["canBuy"]:
+			best = maxi(best, offer["price"])
+	return best
 
 
 # Removes the vein from state.player.veins and re-creates it on its own site as
@@ -30,8 +68,10 @@ static func quote(vein: Dictionary) -> int:
 # silently satisfy col_a1_nadia_vein over a vein Nadia never touched).
 static func sell_to_faction(vein_id: String, faction_id: String, price_override: Variant = null, contact_id: String = "") -> Dictionary:
 	var is_handback: bool = price_override != null
+	if not is_handback and not can_buy(faction_id):
+		return { "ok": false, "reason": AT_WAR_REASON }
 	var vein: Variant = Cultivating.find_vein(vein_id)
-	var price: int = price_override if is_handback else (quote(vein) if vein != null else 0)
+	var price: int = price_override if is_handback else (quote(vein, faction_id) if vein != null else 0)
 	return _sell(vein_id, faction_id, price, not is_handback, contact_id)
 
 
@@ -101,7 +141,7 @@ static func transfer_to_faction(vein_id: String, faction_id: String, price: int,
 
 
 # Exact inverse of sell_to_faction(): a faction's site vein stops being theirs
-# and re-enters state.player.veins at the same quote() price, no cut, no
+# and re-enters state.player.veins at that faction's quote(), no cut, no
 # mugging roll. Mirrors transfer_to_faction()'s bookkeeping in reverse --
 # deep_copy the faction vein wholesale, erase factionId, site["claimed"]
 # flips true and site["factionVein"] to null. Collective.maybe_trigger_
@@ -113,7 +153,7 @@ static func buy_from_faction(vein_id: String, faction_id: String, contact_id: St
 		return { "ok": false, "reason": "No such vein." }
 
 	var faction_vein: Dictionary = site["factionVein"]
-	var price: int = quote(faction_vein)
+	var price: int = quote(faction_vein, faction_id)
 	var player: Dictionary = GameState.state["player"]
 	if player["cash"] < price:
 		return { "ok": false, "reason": "Not enough cash." }

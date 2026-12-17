@@ -114,12 +114,12 @@ func run() -> void:
 			"rampantDays": 0,
 		}]
 
-		# fresh seed (growth 20), fair life -> quote £4928.
-		var price: int = VeinTrade.quote(GameState.state["player"]["veins"][0])
-		assert_eq(price, 4928)
+		# fresh seed (growth 20), fair life -> base £4928, x1.25 for the Collective's primary ore.
+		var price: int = VeinTrade.quote(GameState.state["player"]["veins"][0], "collective")
+		assert_eq(price, 6160)
 		VeinTrade.sell_to_faction("v1", "collective")
 
-		# £4928 crosses the £350 rate 14 times, but the daily cap stops it at 5 (1750) -- +5 relation, £3178 banked into tradeProgress.
+		# £6160 crosses the £350 rate 17 times, but the daily cap stops it at 5 (1750) -- +5 relation, £4410 banked into tradeProgress.
 		assert_eq(GameState.state["factions"]["collective"]["relation"], 5, "the vein's sale price accrues relation exactly like an ordinary trade")
 		assert_eq(GameState.state["factions"]["collective"]["tradeProgress"], price - 1750, "the remainder past the rate is banked, not dropped")
 	)

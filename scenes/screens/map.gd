@@ -513,9 +513,9 @@ func _build_site_row(site: Dictionary) -> Control:
 	c["content"].add_child(actions)
 	return c["panel"]
 func _build_buy_vein_button(faction_vein: Dictionary) -> Button:
-	var price: int = VeinTrade.quote(faction_vein)
 	var vein_id: String = faction_vein["id"]
 	var faction_id: String = faction_vein["factionId"]
+	var price: int = VeinTrade.quote(faction_vein, faction_id)
 	var button := UI.button("Buy — £%d" % price, func(): VeinTrade.buy_from_faction(vein_id, faction_id))
 	button.disabled = GameState.state["player"]["cash"] < price
 	return MapCardStyle.style_button(button)

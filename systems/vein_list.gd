@@ -90,12 +90,11 @@ static func apply_option(option_id: String, vein_id: String) -> Dictionary:
 			Nav.go_to("map")
 			return { "ok": true }
 		SELL_ID:
-			var vein: Variant = Cultivating.find_vein(vein_id)
-			if vein == null:
+			if Cultivating.find_vein(vein_id) == null:
 				return { "ok": false }
 			# Quote, then confirm (spec §5.6: "losing a vein must never be
 			# one tap") -- the sale itself fires from the modal's Confirm button.
-			Modal.open("sell_vein_quote", { "veinId": vein_id, "price": VeinTrade.quote(vein), "factionId": VeinTrade.SELL_FACTION_ID })
+			Modal.open("sell_vein_quote", { "veinId": vein_id, "factionId": "" })
 			return { "ok": true }
 		APPLY_ITEM_ID:
 			if Cultivating.find_vein(vein_id) == null:

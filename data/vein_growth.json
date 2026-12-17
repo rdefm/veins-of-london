@@ -63,5 +63,6 @@
   },
   "seedOreCost": 150,
   "cultivatingXpLevels": [0, 0, 80, 220, 500, 1000],
-  "veinSaleBaseUnits": 1400
+  "veinSaleBaseUnits": 1400,
+  "veinSaleBuyerMults": { "primary": 1.25, "secondary": 1.1, "other": 1.0 }
 }

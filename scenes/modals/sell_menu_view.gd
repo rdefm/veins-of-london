@@ -793,8 +793,9 @@ func _entries() -> Array:
 				buy_item["recipeKey"] = recipe_key
 				entries.append(buy_item)
 	if _veins_unlocked():
-		for vein in player["veins"]:
-			var price := VeinTrade.quote(vein) if _is_faction() else Economy.get_archie_vein_price(vein)
+		var sellable: Array = player["veins"] if not _is_faction() or VeinTrade.can_buy(faction_id) else []
+		for vein in sellable:
+			var price := VeinTrade.quote(vein, faction_id) if _is_faction() else Economy.get_archie_vein_price(vein)
 			var key := "vein_%s" % vein["id"]
 			var name := "%s · %s" % [GameData.DISTRICTS[vein["district"]]["name"], GameData.ORE_TYPES[vein["oreType"]]["name"]]
 			var entry := _entry("sell", "veins", "vein", key, name, vein["oreType"], "", price, 1, 1, sell_state.get(key, 0))
@@ -806,7 +807,7 @@ func _entries() -> Array:
 				var vein: Dictionary = site["factionVein"]
 				var key := "buyVein_%s" % vein["id"]
 				var name := "%s · %s" % [GameData.DISTRICTS[vein["district"]]["name"], GameData.ORE_TYPES[vein["oreType"]]["name"]]
-				var entry := _entry("buy", "veins", "vein", key, name, vein["oreType"], "", VeinTrade.quote(vein), 1, 1, sell_state.get(key, 0))
+				var entry := _entry("buy", "veins", "vein", key, name, vein["oreType"], "", VeinTrade.quote(vein, faction_id), 1, 1, sell_state.get(key, 0))
 				entry["veinId"] = vein["id"]
 				entry["level"] = int(vein.get("level", 1))
 				entries.append(entry)

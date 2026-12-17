@@ -85,7 +85,7 @@ func run() -> void:
 	run_case("buy_retake_pays_the_firm_then_ruins_the_site", func():
 		GameState.reset()
 		var vein := _seed_firm_held_hakim_vein()
-		var price := VeinTrade.quote(vein)
+		var price := VeinTrade.quote(vein, "firm")
 		GameState.state["player"]["cash"] = price + 100
 
 		EventPlay.play_event_with_choices("col_a2_hakim_retake", [1])
