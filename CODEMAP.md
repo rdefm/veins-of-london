@@ -328,7 +328,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | player_moves.json | player_moves.gd (moves: cost, intel gate, duration, sell mult, leak strength; relation hits) |
 | faction_incidents.json | faction_incidents.gd (entries: trigger, eventId, cooldownDays, conditions, notice; queueCap; succession, personal) |
 | faction_harassment.json | harassment.gd (entries, escalation cadence, kind labels), faction_ai.gd (menu ids) |
-| factions.json | factions.gd, sites.gd, raiding.gd, debug_start.gd, key_members.gd (`keyMembers`, `speaker`), diplomacy.gd (`sampleFavours`, `giftPrefs`), faction_ai.gd (`aggressionPersonality`, `weariness`, `warDoctrine`), factions.gd (`warDoctrine` `fortify`/`prep`), muscle.gd (`muscleOdds`, `guardWageMult`) |
+| factions.json | factions.gd, sites.gd, raiding.gd, debug_start.gd, key_members.gd (`keyMembers`, `speaker`), diplomacy.gd (`sampleFavours`, `giftPrefs`), faction_ai.gd (`aggressionPersonality`, `weariness`, `warDoctrine`), factions.gd (`warDoctrine` `fortify`/`prep`), muscle.gd (`muscleOdds`, `guardWageMult`, `establishment`) |
 | factions.json (sim keys) | faction_sim.gd (`startingHoldings`, `stockpilePlaces`, `stockpileGuards`, `cultivateSkill`, `fieldwork`, `craftSkill`, `craftTargets`, `raidKits`, `warTargets`, `consumes`, `trading`, `industryIncome`) |
 | wards.json | GameData.gd (`WARDS`), factions.gd (`ward_type_for`, `sync_ward`), events.gd (`live_ward`, `trigger_ward`): ward types by faction primaryOre (name, effect, freezeRounds, onTrigger, fightStart, counters), R§3.12 "Wards" |
 | lodedinnit.json | GameData.gd (`LODEDINNIT_*`), lodedinnit_feed.gd: feed cap/likes/author weights, per-candidate post voices (trait variants), shared canned comments, hire-status templates |

@@ -2233,11 +2233,17 @@ static func war_enemy(war: Dictionary, party: String) -> String:
 
 
 static func accept_peace_at(faction_id: String) -> int:
-	return int(GameData.FACTIONS[faction_id]["weariness"]["acceptPeace"])
+	return _peace_line(faction_id, "acceptPeace")
 
 
 static func offer_peace_at(faction_id: String) -> int:
-	return int(GameData.FACTIONS[faction_id]["weariness"]["offerPeace"])
+	return _peace_line(faction_id, "offerPeace")
+
+
+# factions.json `weariness[key]`, or the establishment profile's override.
+static func _peace_line(faction_id: String, key: String) -> int:
+	var overrides: Dictionary = Muscle.establishment(faction_id).get("weariness", {})
+	return int(overrides.get(key, GameData.FACTIONS[faction_id]["weariness"][key]))
 
 
 static func _war_live(party_a: String, party_b: String, day: int) -> bool:

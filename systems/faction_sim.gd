@@ -1102,7 +1102,8 @@ static func home_districts(faction_id: String) -> Array:
 # Where a faction keeps its holdings (spec §Stockpile location): a home
 # district plus a factions.json `stockpilePlaces` name, both drawn from the
 # seeded Rng once per save. revealedTo lists observer ids who know the spot.
-# A fresh stockpile starts at its full guard target (stockpile_guard_target), all level 1.
+# A fresh stockpile starts at its full guard target (stockpile_guard_target), all at the
+# faction's starting level (level 1, raised by any establishment bonus).
 static func pick_stockpile(faction_id: String) -> Dictionary:
 	var homes := home_districts(faction_id)
 	var places: Array = GameData.FACTIONS[faction_id].get("stockpilePlaces", [])
@@ -1110,19 +1111,20 @@ static func pick_stockpile(faction_id: String) -> Dictionary:
 		"district": Rng.rand_from(homes) if not homes.is_empty() else "",
 		"place": Rng.rand_from(places) if not places.is_empty() else "",
 		"revealedTo": [],
-		"guards": stockpile_counts(stockpile_guard_target(faction_id)),
+		"guards": stockpile_counts(stockpile_guard_target(faction_id), Muscle.faction_raised_level(faction_id, 1)),
 	}
 
 
-# factions.json `stockpileGuards`: the guards a faction keeps on its stockpile.
+# The guards a faction keeps on its stockpile: factions.json `stockpileGuards`,
+# scaled by any establishment multiplier.
 static func stockpile_guard_target(faction_id: String) -> int:
-	return int(GameData.FACTIONS[faction_id].get("stockpileGuards", 0))
+	return Muscle.faction_scaled_guards(faction_id, int(GameData.FACTIONS[faction_id].get("stockpileGuards", 0)))
 
 
-# Level counts for `count` level-1 guards.
-static func stockpile_counts(count: int) -> Array:
+# Level counts for `count` guards of `level`.
+static func stockpile_counts(count: int, level: int = 1) -> Array:
 	var counts := Muscle.empty_counts()
-	counts[0] = maxi(0, count)
+	counts[level - 1] = maxi(0, count)
 	return counts
 
 

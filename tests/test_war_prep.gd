@@ -79,7 +79,64 @@ func test_faction_guard_pay() -> void:
 	assert_true(Muscle.faction_roll_level("guild") >= 4, "mercenaries")
 
 
+# Fills the faction's vein and stockpile with every hire it will make, all hires rolling level 1.
+static func _garrison(faction_id: String) -> Dictionary:
+	var vein := _at_war(faction_id, 2, false)
+	Muscle.faction_reserve(faction_id)[0] = 0
+	GameState.state["factions"][faction_id]["stockpile"] = FactionSim.pick_stockpile(faction_id)
+	for i in 40:
+		Factions._hire_guard(faction_id, [vein])
+	return {
+		"vein": Muscle.faction_guards_at(vein).duplicate(),
+		"stockpile": Muscle.faction_guards_at(GameState.state["factions"][faction_id]["stockpile"]).duplicate(),
+	}
+
+
+func test_establishment_fields_more_and_better_guards() -> void:
+	var data: Dictionary = GameData.FACTIONS["conclave"]
+	var authored: Dictionary = data.duplicate(true)
+	data["muscleOdds"] = [100, 0, 0, 0, 0]
+	var established := _garrison("conclave")
+	data.erase("establishment")
+	var plain := _garrison("conclave")
+	data.merge(authored, true)
+	for place in ["vein", "stockpile"]:
+		assert_true(Muscle.counts_total(established[place]) > Muscle.counts_total(plain[place]), "more guards on the %s" % place)
+		assert_eq(int(plain[place][0]), Muscle.counts_total(plain[place]), "plain %s is level 1" % place)
+		assert_eq(int(established[place][1]), Muscle.counts_total(established[place]), "established %s is level 2" % place)
+
+
+func test_establishment_raises_peace_lines() -> void:
+	var lines: Dictionary = GameData.FACTIONS["conclave"]["establishment"]["weariness"]
+	assert_eq(FactionAI.accept_peace_at("conclave"), int(lines["acceptPeace"]))
+	assert_eq(FactionAI.offer_peace_at("conclave"), int(lines["offerPeace"]))
+	for faction_id in GameData.FACTIONS:
+		if faction_id != "conclave":
+			assert_true(FactionAI.accept_peace_at("conclave") > FactionAI.accept_peace_at(faction_id), "harder to accept than %s" % faction_id)
+			assert_true(FactionAI.offer_peace_at("conclave") > FactionAI.offer_peace_at(faction_id), "slower to offer than %s" % faction_id)
+
+	_at_war("conclave", 20)
+	var war: Dictionary = FactionAI._war()["wars"][0]
+	war["weariness"]["conclave"] = float(lines["acceptPeace"]) - 1.0
+	FactionAI._offer_player_peace()
+	assert_true(GameState.state["pendingMessages"].filter(func(e: Dictionary) -> bool: return e["kind"] == FactionAI.PEACE_OFFER_KIND).is_empty(), "no offer below the line")
+	assert_true(FactionAI.open_talks("conclave")["ok"])
+	assert_eq(FactionAI.propose_terms()["result"], "refused", "no peace below the line")
+
+	_at_war("conclave", 20)
+	FactionAI._war()["wars"][0]["weariness"]["conclave"] = float(lines["acceptPeace"])
+	assert_true(FactionAI.open_talks("conclave")["ok"])
+	assert_true(FactionAI.propose_terms()["result"] != "refused", "hears terms at the line")
+
+	_at_war("conclave", 20)
+	FactionAI._war()["wars"][0]["weariness"]["conclave"] = float(lines["offerPeace"])
+	FactionAI._offer_player_peace()
+	assert_eq(GameState.state["pendingMessages"].filter(func(e: Dictionary) -> bool: return e["kind"] == FactionAI.PEACE_OFFER_KIND).size(), 1, "offers at the line")
+
+
 func run() -> void:
+	run_case("establishment_fields_more_and_better_guards", test_establishment_fields_more_and_better_guards)
+	run_case("establishment_raises_peace_lines", test_establishment_raises_peace_lines)
 	run_case("conclave_prep_buys_up_its_holdings", test_conclave_prep_buys_up_its_holdings)
 	run_case("conclave_prep_window_raises_guards_and_stock", test_conclave_prep_window_raises_guards_and_stock)
 	run_case("fortify_buys_alarm_then_guard_at_war", test_fortify_buys_alarm_then_guard_at_war)

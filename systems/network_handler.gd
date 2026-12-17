@@ -64,7 +64,7 @@ static func is_vulnerable(site_id: String, effect: String) -> bool:
 		return false
 	var security: String = site["factionVein"]["security"]
 	if effect == EFFECT_SECURITY_FREEZE:
-		return Cultivating.next_security_tier_id(security) != null 			or Cultivating.vein_guard_count(site["factionVein"]) < int(GameData.MUSCLE["postCaps"]["vein"])
+		return Cultivating.next_security_tier_id(security) != null 			or Cultivating.vein_guard_count(site["factionVein"]) < Muscle.faction_vein_cap(site["factionVein"]["factionId"])
 	var order: Array = Cultivating.VEIN_SECURITY_ORDER
 	return order.find(security) < order.find(SOFT_SECURITY_CEILING)
 

@@ -242,8 +242,8 @@ static func apply_passive_income() -> void:
 # ── Daily security-upgrade spend ─────────────────────────────────────────
 # A faction with spare resources (£, after today's trading and Monday wages) quietly hardens one held vein
 # each tick (spec §Faction guard upkeep, Hiring). Buy order: lock, then ward rune (table price,
-# highest vein_value() vein first); then fill vein posts to the post cap (highest-value vein first),
-# the stockpile to its stockpileGuards target, the Reserve to reserveGuards. Each hire rolls the
+# highest vein_value() vein first); then fill vein posts to Muscle.faction_vein_cap (highest-value vein first),
+# the stockpile to its stockpile_guard_target, the Reserve to reserveGuards. Each hire rolls the
 # faction's muscleOdds and needs the wage reserve (GuardUpkeep.faction_can_hire).
 # Frozen veins are skipped; nothing eligible is a no-op. A warDoctrine.fortify
 # faction at war buys vein alarms, then vein guards, before the rest. At war
@@ -307,7 +307,7 @@ static func _fortify(faction_id: String, veins: Array) -> bool:
 		features["alarm"] = true
 		vein["features"] = features
 		return true
-	var cap := int(GameData.MUSCLE["postCaps"]["vein"])
+	var cap := Muscle.faction_vein_cap(faction_id)
 	var open := veins.any(func(v: Dictionary) -> bool: return _vein_headcount(faction_id, v) < cap)
 	return open and _hire_guard(faction_id, veins)
 
@@ -332,10 +332,10 @@ static func _vein_headcount(faction_id: String, vein: Dictionary) -> int:
 
 
 # The count array of the first place short of guards: vein posts (highest vein_value first, to the
-# post cap), stockpile (to stockpileGuards), Reserve (to reserveGuards, raised at war); [] when all
+# post cap), stockpile (to stockpile_guard_target), Reserve (to reserveGuards, raised at war); [] when all
 # are full. Guards out on a raid still fill their place.
 static func _next_hire_place(faction_id: String, veins: Array) -> Array:
-	var cap := int(GameData.MUSCLE["postCaps"]["vein"])
+	var cap := Muscle.faction_vein_cap(faction_id)
 	var ordered := veins.duplicate()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var value_a := vein_value(a)

@@ -1135,7 +1135,28 @@ static func faction_veins_low_to_high(faction_id: String) -> Array:
 	return veins
 
 
-# A level drawn by the faction's `muscleOdds`; a level with 0 odds never comes up.
+# factions.json `establishment` (R§1.8 "Establishment profile"); {} when the faction has none.
+static func establishment(faction_id: String) -> Dictionary:
+	return GameData.FACTIONS[faction_id].get("establishment", {})
+
+
+# A faction guard level raised by the establishment guardLevelBonus, up to the top level.
+static func faction_raised_level(faction_id: String, level: int) -> int:
+	return mini(level + int(establishment(faction_id).get("guardLevelBonus", 0)), empty_counts().size())
+
+
+# `count` guards scaled by the establishment guardCountMult.
+static func faction_scaled_guards(faction_id: String, count: int) -> int:
+	return roundi(count * float(establishment(faction_id).get("guardCountMult", 1.0)))
+
+
+# The most guards a faction posts on one of its veins.
+static func faction_vein_cap(faction_id: String) -> int:
+	return faction_scaled_guards(faction_id, int(GameData.MUSCLE["postCaps"]["vein"]))
+
+
+# A level drawn by the faction's `muscleOdds` (a level with 0 odds never comes
+# up), raised by faction_raised_level().
 static func faction_roll_level(faction_id: String) -> int:
 	var odds: Array = GameData.FACTIONS[faction_id]["muscleOdds"]
 	var total := 0
@@ -1145,8 +1166,8 @@ static func faction_roll_level(faction_id: String) -> int:
 	for i in odds.size():
 		roll -= int(odds[i])
 		if roll <= 0 and int(odds[i]) > 0:
-			return i + 1
-	return 1
+			return faction_raised_level(faction_id, i + 1)
+	return faction_raised_level(faction_id, 1)
 
 
 # Adds a guard to `counts` (a vein, stockpile or Reserve count array) at
