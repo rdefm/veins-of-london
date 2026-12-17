@@ -100,7 +100,7 @@ Two parties (two factions, or the player and a faction) are at war while their s
 How worn down a side is by its wars, 0–100. It rises each day at war: most from losses (veins, stock, fights), then extra wars at once and, for a faction, each day it loses money; least from days at war. It eases out of war. A faction's thresholds say when it will accept peace and when it will offer it; the player's meter makes Archie and James nag, and at the extreme the next peace offer binds.
 
 **Establishment profile**:
-What marks a faction as the establishment (only the Conclave): more and better guards on its veins and stockpile, and far more weariness needed before it will make peace.
+What marks a faction as the establishment (only the Conclave): more and better guards on its veins and stockpile, and far more weariness needed before it will make peace. When a war with the player turns against it, it calls its partners in (they turn Hostile at once, skipping the usual few days) and hires extra guards.
 
 **Truce**:
 A signed ceasefire between two parties for a set number of days: no moves between them, their relation reset to just above Hostile, and a small relation boost each day it holds. Moving against a truce partner breaks it and costs the breaker relation with every faction. Factions at war sign truces with each other once both are weary enough; a signed faction truce is a Ticker headline.

@@ -251,11 +251,7 @@ static func apply_passive_income() -> void:
 # its war prep window makes extra hires (R§3.1 "War raiders", "War prep").
 static func apply_security_upgrades() -> void:
 	for faction_id in GameState.state["factions"].keys():
-		var veins: Array = []
-		for site in GameState.state["world"]["sites"]:
-			var vein: Variant = site["factionVein"]
-			if vein != null and vein["factionId"] == faction_id and not NetworkHandler.is_security_frozen(site["id"]):
-				veins.append(vein)
+		var veins := _guardable_veins(faction_id)
 		var at_war := not FactionAI.wars_of(faction_id).is_empty()
 		var guards_before := Muscle.counts_total(Muscle.faction_all_counts(faction_id))
 		var fortified: bool = at_war and FactionAI.war_doctrine(faction_id).get("fortify", false) \
@@ -270,6 +266,29 @@ static func apply_security_upgrades() -> void:
 			for i in int(FactionAI.war_doctrine(faction_id)["prep"]["extraHiresPerDay"]):
 				_hire_guard(faction_id, veins)
 		_free_guard(faction_id, veins)
+
+
+# The faction's site veins whose security isn't frozen.
+static func _guardable_veins(faction_id: String) -> Array:
+	var veins: Array = []
+	for site in GameState.state["world"]["sites"]:
+		var vein: Variant = site["factionVein"]
+		if vein != null and vein["factionId"] == faction_id and not NetworkHandler.is_security_frozen(site["id"]):
+			veins.append(vein)
+	return veins
+
+
+# Up to `count` paid hires outside the daily spend: vein posts to their cap,
+# then the stockpile, past its target if need be. Returns how many were hired.
+static func hire_extra_guards(faction_id: String, count: int) -> int:
+	var veins := _guardable_veins(faction_id)
+	for i in count:
+		var counts := _next_hire_place(faction_id, veins)
+		if counts.is_empty() or is_same(counts, Muscle.faction_reserve(faction_id)):
+			counts = Muscle.faction_guards_at(GameState.state["factions"][faction_id]["stockpile"])
+		if not _hire_into(faction_id, counts):
+			return i
+	return count
 
 
 # A faction with factions.json `freeGuardsPerWeek` gets up to that many level-1
@@ -315,7 +334,12 @@ static func _fortify(faction_id: String, veins: Array) -> bool:
 # One guard toward the first unfilled place in buy order; true if hired.
 static func _hire_guard(faction_id: String, veins: Array) -> bool:
 	var counts := _next_hire_place(faction_id, veins)
-	if counts.is_empty() or not GuardUpkeep.faction_can_hire(faction_id):
+	return not counts.is_empty() and _hire_into(faction_id, counts)
+
+
+# One paid hire into `counts`, under the wage reserve; true if hired.
+static func _hire_into(faction_id: String, counts: Array) -> bool:
+	if not GuardUpkeep.faction_can_hire(faction_id):
 		return false
 	var level := Muscle.faction_roll_level(faction_id)
 	if not GuardUpkeep.faction_can_hire(faction_id, level):

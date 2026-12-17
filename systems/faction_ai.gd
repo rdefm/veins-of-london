@@ -2187,7 +2187,7 @@ static func _wcfg() -> Dictionary:
 
 
 # state.factionWar: { wars: [ { parties: [a, b], startDay, lastHostileDay,
-# weariness: { party: float } } ], lastHostile: { warKey: day }, hits:
+# weariness: { party: float }, escalated? } ], lastHostile: { warKey: day }, hits:
 # { party: { enemy: weariness points } }, cashMark: { factionId: £ at the
 # last war update }, weariness: { party: float },
 # nagLevel, explained, truces: [ { parties: [a, b], startDay, endDay,
@@ -2330,6 +2330,7 @@ static func update_wars() -> void:
 	state["hits"] = {}
 	_mark_cash()
 	_curb_wars()
+	_escalate_establishment_wars()
 	_make_faction_peace()
 	_offer_player_peace()
 	_check_nags()
@@ -2366,6 +2367,47 @@ static func enter_war(party_a: String, party_b: String) -> void:
 	_war()["lastHostile"][war_key(party_a, party_b)] = day
 	if _find_war(war_key(party_a, party_b)).is_empty():
 		_start_war(party_a, party_b, day)
+
+
+# R§3.1 "Establishment escalation": once per war, a faction with an
+# establishment `escalation` block whose war weariness against the player
+# reaches atPeaceFraction of its accept-peace line brings its partners into
+# the war and hires extra guards.
+static func _escalate_establishment_wars() -> void:
+	for war in wars_of(Shares.PLAYER):
+		var faction_id := war_enemy(war, Shares.PLAYER)
+		var cfg: Dictionary = Muscle.establishment(faction_id).get("escalation", {})
+		if cfg.is_empty() or war.get("escalated", false):
+			continue
+		if float(war["weariness"].get(faction_id, 0.0)) < float(cfg["atPeaceFraction"]) * accept_peace_at(faction_id):
+			continue
+		war["escalated"] = true
+		var joined := _call_in_partners(faction_id)
+		Factions.hire_extra_guards(faction_id, int(cfg["extraGuards"]))
+		KeyMembers.send(faction_id, cfg["notice" if joined > 0 else "noticeAlone"])
+
+
+# Every partner of faction_id joins the war on the player: their relation and
+# stance drop to Hostile so the normal war rules hold them in it. Partners in
+# a truce with the player, already at war, or fixed neutral stay out. Returns
+# how many joined.
+static func _call_in_partners(faction_id: String) -> int:
+	var joined := 0
+	var hostile_line := int(_cfg()["hostileAtOrBelow"])
+	for partner_id in GameData.FACTIONS.keys():
+		if partner_id == faction_id or pair_stance(faction_id, partner_id) != PARTNER:
+			continue
+		if at_war(Shares.PLAYER, partner_id) or in_truce(Shares.PLAYER, partner_id):
+			continue
+		if _player_band(partner_id, hostile_line, player_overlaps(partner_id), GameState.state["flags"]) != HOSTILE:
+			continue
+		var relation := int(GameState.state["factions"][partner_id]["relation"])
+		if relation > hostile_line:
+			Factions.adjust_player_relation(partner_id, hostile_line - relation)
+		GameState.state["factionStances"]["player"][partner_id] = _entry(HOSTILE)
+		enter_war(Shares.PLAYER, partner_id)
+		joined += 1
+	return joined
 
 
 static func _drop_war(war: Dictionary) -> void:

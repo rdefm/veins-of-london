@@ -37,6 +37,9 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 ## 07–09 — Conclave war notices
 
+- `factions.json` `conclave.establishment.escalation.notice` (Conclave speaker, partners joined): "We have asked some friends to take an interest, and taken on a few more people at the door. There is nothing you need to do."
+- same, `noticeAlone` (no partner to call): "We have taken on a few more people at the door. There is nothing you need to do."
+
 ## 10–12 — Succession display, backing a challenger, dirt on the leader
 
 ## 13 — Secret offers (per prize tier, per offerer)
