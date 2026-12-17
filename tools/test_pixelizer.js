@@ -22,8 +22,8 @@ class ImageData {
     else { this.data = a; this.width = b; this.height = c; }
   }
 }
-const names = "cellEdges, gridLock, kopfDownscale,kuwahara, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON";
-const { cellEdges, gridLock, kopfDownscale,kuwahara, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON } =
+const names = "cellEdges, gridLock, kopfDownscale,kuwahara, unsharp, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON";
+const { cellEdges, gridLock, kopfDownscale,kuwahara, unsharp, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON } =
   new Function("ImageData", section + "\nreturn { " + names + " };")(ImageData);
 
 let passed = 0;
@@ -217,6 +217,28 @@ test("Kuwahara cuts texture noise while keeping a hard edge", () => {
   const row = 10;
   assert(Math.abs(px(out, 17, row)[0] - 60) < 15, "dark side stays dark");
   assert(Math.abs(px(out, 22, row)[0] - 200) < 15, "light side stays light");
+});
+
+test("unsharp leaves a flat colour unchanged", () => {
+  const img = fill(new ImageData(20, 12), () => [90, 140, 60]);
+  assert.deepStrictEqual(Array.from(unsharp(img, 4, 2).data), Array.from(img.data));
+});
+
+test("unsharp steepens a soft ramp between two colours, clamped to 0-255", () => {
+  const lerp = (x) => Math.min(1, Math.max(0, (x - 16) / 8));
+  const img = fill(new ImageData(40, 4), (x) => [5 + 245 * lerp(x), 250 - 245 * lerp(x), 60 + 120 * lerp(x)]);
+  const out = unsharp(img, 4, 2);
+  const across = (im, c) => Math.abs(px(im, 23, 2)[c] - px(im, 17, 2)[c]);
+  for (let c = 0; c < 3; c++) assert(across(out, c) > across(img, c), "more contrast across the edge, channel " + c);
+  assert.strictEqual(px(out, 16, 2)[0], 0, "undershoot clamps to 0");
+  assert.strictEqual(px(out, 24, 2)[0], 255, "overshoot clamps to 255");
+});
+
+test("unsharp keeps alpha and ignores transparent pixels' colour", () => {
+  const img = fill(new ImageData(20, 10), () => [100, 100, 100]);
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) img.data.set([255, 0, 0, 0], (y * 20 + x) * 4);
+  img.data[(5 * 20 + 15) * 4 + 3] = 128;
+  assert.deepStrictEqual(Array.from(unsharp(img, 3, 1.5).data), Array.from(img.data));
 });
 
 test("palette JSON parse finds every #rrggbb in data/palette.json", () => {

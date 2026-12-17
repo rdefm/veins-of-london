@@ -111,6 +111,12 @@
       <input type="range" id="radRange" min="1" max="8" step="1" value="2" style="width:100%">
     </div>
     <p class="hint">Flattening keeps hard edges but removes fine texture, so cells vote between clean areas. Try strength ≈ half the cell size.</p>
+    <label>Sharpen</label>
+    <label for="sharpRadRange">Radius: <span id="sharpRadOut">2</span> px</label>
+    <input type="range" id="sharpRadRange" min="1" max="16" step="1" value="2" style="width:100%">
+    <label for="sharpRange">Strength: <span id="sharpOut">off</span></label>
+    <input type="range" id="sharpRange" min="0" max="200" step="10" value="0" style="width:100%">
+    <p class="hint">Hardens soft AI-render edges before the grid. Radius starts at about half the cell size; high strength leaves halos.</p>
   </fieldset>
 
   <fieldset>
@@ -236,6 +242,7 @@ const S = {
   colours: "off", n: 32, palette: null, paletteName: "",
   view: "both", grid: true, zoom: 1,
   contrast: 0, sat: 0, smooth: "off", radius: 2, showClean: true,
+  sharp: 0, sharpRadius: 2, sharpRadiusSet: false,   // sharp: unsharp strength % (0 = off)
   follow: false, followShift: 3, prof: null, profSrc: null,   // prof: edgeProfile of S.src
   outShare: 0, outDark: 70, lightShare: 0, outLight: 200, stray: false, strayProtect: 60, jag: false, thin: false,
   pre: null, preKey: "",  // cleaned source + the settings it was made with
@@ -670,6 +677,45 @@ function adjustColour(img, contrast, sat) {
 }
 
 /**
+ * Unsharp mask: adds `amount` × (source − Gaussian blur) back to each channel; `radius` is the blur's reach
+ * in px. The blur is alpha-weighted so transparent pixels don't bleed their colour; alpha is untouched.
+ */
+function unsharp(img, radius, amount) {
+  const w = img.width, h = img.height, d = img.data, r = Math.max(1, Math.round(radius));
+  const out = new ImageData(new Uint8ClampedArray(d), w, h), o = out.data;
+  if (!amount) return out;
+  const k = [];
+  for (let t = -r; t <= r; t++) k.push(Math.exp(-2 * t * t / (r * r)));   // sigma = r / 2
+  const pre = new Float32Array(d.length), mid = new Float32Array(d.length);
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    pre[i] = d[i] * a; pre[i + 1] = d[i + 1] * a; pre[i + 2] = d[i + 2] * a; pre[i + 3] = a;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let cr = 0, cg = 0, cb = 0, ca = 0;
+    for (let t = -r; t <= r; t++) {
+      const j = (y * w + Math.min(w - 1, Math.max(0, x + t))) * 4, f = k[t + r];
+      cr += pre[j] * f; cg += pre[j + 1] * f; cb += pre[j + 2] * f; ca += pre[j + 3] * f;
+    }
+    const i = (y * w + x) * 4;
+    mid[i] = cr; mid[i + 1] = cg; mid[i + 2] = cb; mid[i + 3] = ca;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (!d[i + 3]) continue;
+    let cr = 0, cg = 0, cb = 0, ca = 0;
+    for (let t = -r; t <= r; t++) {
+      const j = (Math.min(h - 1, Math.max(0, y + t)) * w + x) * 4, f = k[t + r];
+      cr += mid[j] * f; cg += mid[j + 1] * f; cb += mid[j + 2] * f; ca += mid[j + 3] * f;
+    }
+    o[i] = d[i] + amount * (d[i] - cr / ca);
+    o[i + 1] = d[i + 1] + amount * (d[i + 1] - cg / ca);
+    o[i + 2] = d[i + 2] + amount * (d[i + 2] - cb / ca);
+  }
+  return out;
+}
+
+/**
  * Kuwahara filter, radius r: each pixel takes the mean colour of whichever of its four
  * (r+1)² quadrants has the lowest luminance variance. Flattens texture, keeps hard edges.
  * Summed-area tables make it O(pixels) whatever the radius.
@@ -1001,13 +1047,14 @@ function thinOutlines(img, dark) {
 
 // ---------- pipeline ----------
 
-/** Source after clean-up (contrast/saturation, then smoothing); cached until those settings change. */
+/** Source after clean-up (contrast/saturation, smoothing, then sharpen); cached until those settings change. */
 function cleaned() {
-  const key = [S.contrast, S.sat, S.smooth, S.radius].join();
+  const key = [S.contrast, S.sat, S.smooth, S.radius, S.sharp, S.sharp && S.sharpRadius].join();
   if (S.preKey === key && S.pre) return S.pre;
   let img = S.src;
   if (S.contrast || S.sat) img = adjustColour(img, S.contrast, S.sat);
   if (S.smooth === "kuwahara") img = kuwahara(img, S.radius);
+  if (S.sharp) img = unsharp(img, S.sharpRadius, S.sharp / 100);
   S.pre = img; S.preKey = key;
   showBefore();
   return img;
@@ -1238,10 +1285,10 @@ $("itersRange").addEventListener("change", (e) => { S.kopfIters = +e.target.valu
 const slider = (id, key, out, fmt = (v) => v) => $(id).addEventListener("input", (e) => {
   S[key] = +e.target.value; $(out).textContent = fmt(S[key]); schedule();
 });
-// clean-up sliders: with smoothing on (~1s on a large image) they apply on release, not while dragging
+// clean-up sliders: with smoothing or sharpen on (~1s on a large image) they apply on release, not while dragging
 const cleanupSlider = (id, key, out) => {
   const el = $(id);
-  el.addEventListener("input", () => { $(out).textContent = el.value; if (S.smooth === "off") { S[key] = +el.value; schedule(); } });
+  el.addEventListener("input", () => { $(out).textContent = el.value; if (S.smooth === "off" && !S.sharp) { S[key] = +el.value; schedule(); } });
   el.addEventListener("change", () => { S[key] = +el.value; scheduleHeavy(); });
 };
 function scheduleHeavy() {
@@ -1251,6 +1298,24 @@ function scheduleHeavy() {
 cleanupSlider("conRange", "contrast", "conOut");
 cleanupSlider("satRange", "sat", "satOut");
 cleanupSlider("radRange", "radius", "radOut");
+
+// Sharpen: applies on release. Until the radius is set by hand, switching sharpen on picks half the cell size.
+function sharpenUI() {
+  $("sharpRadRange").value = S.sharpRadius; $("sharpRadOut").textContent = S.sharpRadius;
+  $("sharpRange").value = S.sharp; $("sharpOut").textContent = S.sharp ? S.sharp + "%" : "off";
+}
+const saveSharpen = () => store.set("sharpen", { strength: S.sharp, radius: S.sharpRadius, manual: S.sharpRadiusSet });
+$("sharpRange").addEventListener("input", (e) => { $("sharpOut").textContent = +e.target.value ? e.target.value + "%" : "off"; });
+$("sharpRange").addEventListener("change", (e) => {
+  if (!S.sharp && !S.sharpRadiusSet) S.sharpRadius = Math.min(16, Math.max(1, Math.round(S.cell / 2)));
+  S.sharp = +e.target.value;
+  sharpenUI(); saveSharpen(); scheduleHeavy();
+});
+$("sharpRadRange").addEventListener("input", (e) => { $("sharpRadOut").textContent = e.target.value; });
+$("sharpRadRange").addEventListener("change", (e) => {
+  S.sharpRadius = +e.target.value; S.sharpRadiusSet = true;
+  saveSharpen(); if (S.sharp) scheduleHeavy();
+});
 slider("shareRange", "outShare", "shareOut", (v) => (v ? v + "%" : "off"));
 slider("darkRange", "outDark", "darkOut");
 slider("lShareRange", "lightShare", "lShareOut", (v) => (v ? v + "%" : "off"));
@@ -1479,6 +1544,11 @@ document.addEventListener("keydown", (e) => {
   if (["dominant", "mean", "detail"].includes(mode)) S.mode = mode;
   if (Number.isFinite(iters) && iters >= 5 && iters <= 100) { S.kopfIters = iters; $("itersRange").value = iters; $("itersOut").textContent = iters; }
   modeUI();
+  const sh = store.get("sharpen");
+  if (sh && sh.strength >= 0 && sh.strength <= 200 && sh.radius >= 1 && sh.radius <= 16) {
+    S.sharp = sh.strength; S.sharpRadius = sh.radius; S.sharpRadiusSet = !!sh.manual;
+    sharpenUI();
+  }
   window.addEventListener("resize", () => { if (S.src) drawGrid(); });
 })();
 </script>
