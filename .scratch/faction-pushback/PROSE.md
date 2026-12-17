@@ -11,6 +11,15 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 ## 03 — Sneak-claim guard confrontation
 
+- `vein_raid` `y_claim_confront` (narration): "You reach for the vein and stop. The guards never clocked you, and they are still on shift. Walk off now and they will have it back before your bus comes. It needs to be clear whose this is."
+- `raid_arches` `a_claim_confront` (narration): "The guards are still about, none the wiser. Leave now and they will have the vein back before the next train. Somebody has to tell them it has changed hands."
+- `raid_shop` `s_claim_confront` (narration): "The guards are still down here, under the impression this is theirs. It will be again as soon as you are up the stairs, unless somebody puts them straight."
+- all three `*_claim_confront` option: "Fight them off" → "You don't wait for them to work it out."
+- all three `*_claim_confront` option: "Tell them it's yours now"; check mod labels "A read", "A sharp read", "Who's tired"
+- all three, talk success: "You tell them the vein is under new management, and they can walk out in one piece to report it. They check behind you for the rest of your lot. Then they go."
+- all three, talk fail: "You tell them the vein is under new management. They look past you for the rest of your lot, find nobody, and cheer up."
+- all three `*_claim_taken` (narration): "That's them dealt with. The vein is still warm." (claim result text reused from each event's `*_claim`)
+
 ## 05 — Soho vein sale
 
 ## 06 / 18 — Register relation breakdown and levers (labels, hints)

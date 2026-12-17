@@ -863,10 +863,18 @@
 				],
 				"a_claim": [
 					"",
+					"",
 					""
 				],
 				"a_claim_a": [
 					"",
+					""
+				],
+				"a_claim_confront": [
+					"",
+					""
+				],
+				"a_claim_taken": [
 					""
 				],
 				"a_crawl": [
@@ -1188,10 +1196,18 @@
 				],
 				"s_claim": [
 					"",
+					"",
 					""
 				],
 				"s_claim_a": [
 					"",
+					""
+				],
+				"s_claim_confront": [
+					"",
+					""
+				],
+				"s_claim_taken": [
 					""
 				],
 				"s_door": [
@@ -1520,10 +1536,18 @@
 				],
 				"y_claim": [
 					"",
+					"",
 					""
 				],
 				"y_claim_a": [
 					"",
+					""
+				],
+				"y_claim_confront": [
+					"",
+					""
+				],
+				"y_claim_taken": [
 					""
 				],
 				"y_climb": [
@@ -2275,6 +2299,8 @@
 					"a_bench",
 					"a_cam",
 					"a_claim",
+					"a_claim_confront",
+					"a_claim_taken",
 					"a_crawl",
 					"a_front",
 					"a_front3",
@@ -2321,7 +2347,9 @@
 					"s_cellar",
 					"s_claim",
 					"s_claim_a",
+					"s_claim_confront",
 					"s_claim_route",
+					"s_claim_taken",
 					"s_door",
 					"s_door2",
 					"s_final",

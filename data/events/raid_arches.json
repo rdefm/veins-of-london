@@ -2607,6 +2607,14 @@
       "choices": [
         {
           "label": "Claim it",
+          "requires": { "raidGuards": { "atLeast": 1 }, "display": "hide" },
+          "effects": [],
+          "result_text": "",
+          "goto": "a_claim_confront"
+        },
+        {
+          "label": "Claim it",
+          "requires": { "raidGuards": { "atMost": 0 }, "display": "hide" },
           "effects": [{ "op": "claim_raid_vein" }],
           "result_text": "You take it outright. Word gets round fast — it always does — and the relationship with whoever ran this patch takes the hit that comes with being seen to do it."
         },
@@ -2690,7 +2698,50 @@
         }
       ]
     },
-    { "key": "a_out", "type": "tension", "label": null, "speaker": null, "end": true, "text": "PLACEHOLDER: you walk away, and nobody ever knows you were here" }
+    { "key": "a_out", "type": "tension", "label": null, "speaker": null, "end": true, "text": "PLACEHOLDER: you walk away, and nobody ever knows you were here" },
+    {
+      "key": "a_claim_confront", "type": "choice", "label": null, "speaker": null, "text": "The guards are still about, none the wiser. Leave now and they will have the vein back before the next train. Somebody has to tell them it has changed hands.", "end": true,
+      "choices": [
+        {
+          "label": "Fight them off",
+          "effects": [{ "op": "start_raid_combat", "preset": "veinGuards" }],
+          "result_text": "You don't wait for them to work it out.",
+          "goto": "a_claim_taken"
+        },
+        {
+          "label": "Tell them it's yours now",
+          "check": {
+            "base": 0.1,
+            "max": 0.25,
+            "tags": ["social"],
+            "mods": [
+              { "observed": { "id": "raid", "ore": "emotion", "atLeast": 1 }, "add": 0.05, "label": "A read" },
+              { "observed": { "id": "raid", "ore": "emotion", "atLeast": 2 }, "add": 0.05, "label": "A sharp read" },
+              { "observed": { "id": "raid", "ore": "life", "atLeast": 1 }, "add": 0.05, "label": "Who's tired" }
+            ]
+          },
+          "success": {
+            "result_text": "You tell them the vein is under new management, and they can walk out in one piece to report it. They check behind you for the rest of your lot. Then they go.",
+            "effects": [{ "op": "claim_raid_vein" }]
+          },
+          "fail": {
+            "result_text": "You tell them the vein is under new management. They look past you for the rest of your lot, find nobody, and cheer up.",
+            "effects": [{ "op": "start_raid_combat", "preset": "veinGuards" }],
+            "goto": "a_claim_taken"
+          }
+        }
+      ]
+    },
+    {
+      "key": "a_claim_taken", "type": "choice", "label": null, "speaker": null, "text": "That's them dealt with. The vein is still warm.", "end": true,
+      "choices": [
+        {
+          "label": "Claim it",
+          "effects": [{ "op": "claim_raid_vein" }],
+          "result_text": "You take it outright. Word gets round fast — it always does — and the relationship with whoever ran this patch takes the hit that comes with being seen to do it."
+        }
+      ]
+    }
   ],
   "on_complete": [
     { "op": "set_flag", "flag": "aReinfOpen", "value": false },

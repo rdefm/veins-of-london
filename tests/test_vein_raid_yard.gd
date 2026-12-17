@@ -60,6 +60,20 @@ static func _shown(label: String) -> bool:
 	return i >= 0 and Events.option_gate(i)["display"] == "show"
 
 
+static func _shown_index(label: String) -> int:
+	var choices: Array = Events.current_card()["choices"]
+	for i in choices.size():
+		if choices[i]["label"] == label and Events.option_gate(i)["display"] == "show":
+			return i
+	return -1
+
+
+static func _win_the_fight() -> void:
+	GameState.state["combat"]["outcome"] = "win"
+	Combat.exit_combat()
+	Events.advance()
+
+
 func run() -> void:
 	run_case("front_route_clean_run_reaches_claim_loot", func():
 		var vein := _start()
@@ -336,6 +350,7 @@ func run() -> void:
 
 	run_case("claim_takes_the_vein_and_costs_relation_even_when_clean", func():
 		_start()
+		GameState.state["world"]["sites"][0]["factionVein"]["guards"] = FactionSim.stockpile_counts(0)
 		var ok := _force_checks(1.0)
 		_settle()
 		_pick("Talk your way through the gate")
@@ -343,7 +358,97 @@ func run() -> void:
 		_pick("Hope it isn't locked")
 		_pick("Walk to the vein")
 		ok.call()
-		Events.choose(0)  # Claim it
+		Events.choose(_shown_index("Claim it"))
 		assert_eq(GameState.state["world"]["sites"][0]["factionVein"], null)
 		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("sneak_claim_on_a_guarded_vein_reaches_the_confrontation", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_pick("Talk your way through the gate")
+		_pick("Walk like you belong")
+		_pick("Hope it isn't locked")
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		assert_eq(_key(), "y_claim_confront")
+		assert_eq(GameState.state["player"]["veins"].size(), 0, "nothing claimed yet")
+	)
+
+	run_case("sneak_claim_talk_success_claims_the_vein", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_pick("Talk your way through the gate")
+		_pick("Walk like you belong")
+		_pick("Hope it isn't locked")
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		var talk := _force_checks(1.0)
+		Events.choose(_index("Tell them it's yours now"))
+		talk.call()
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+		assert_true(not GameState.state["combat"]["active"])
+		Events.advance()
+		assert_eq(GameState.state["event"], null, "the raid is over")
+	)
+
+	run_case("sneak_claim_talk_failure_starts_the_fight_then_claims", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_pick("Talk your way through the gate")
+		_pick("Walk like you belong")
+		_pick("Hope it isn't locked")
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		var talk := _force_checks(0.0)
+		Events.choose(_index("Tell them it's yours now"))
+		talk.call()
+		Events.advance()
+		assert_true(GameState.state["combat"]["active"], "failed talk: straight into the fight")
+		_win_the_fight()
+		assert_eq(_key(), "y_claim_taken")
+		Events.choose(_index("Claim it"))
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("sneak_claim_fight_option_claims_on_a_win", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_pick("Talk your way through the gate")
+		_pick("Walk like you belong")
+		_pick("Hope it isn't locked")
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		Events.choose(_index("Fight them off"))
+		assert_true(GameState.state["combat"]["active"])
+		assert_eq(GameState.state["player"]["veins"].size(), 0, "claim waits for the win")
+		_win_the_fight()
+		assert_eq(_key(), "y_claim_taken")
+		Events.choose(_index("Claim it"))
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("sneak_claim_talk_odds_start_low_and_cap_at_a_quarter", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_pick("Talk your way through the gate")
+		_pick("Walk like you belong")
+		_pick("Hope it isn't locked")
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		var check: Dictionary = Events.current_card()["choices"][_index("Tell them it's yours now")]["check"]
+		assert_eq(snappedf(Events.odds_for(check, [])["probability"], 0.001), 0.1)
+		RaidingTests._seed_read("emotion", 2)
+		RaidingTests._seed_read("life", 1)
+		assert_eq(snappedf(Events.odds_for(check, [])["probability"], 0.001), 0.25)
 	)

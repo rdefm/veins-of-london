@@ -970,7 +970,8 @@ static func _mod_delta(mod: Dictionary, toggled: Array = []) -> float:
 # atMost?}} the live event's alert level, {activeEffect: itemId} a running
 # timed item effect (ActiveEffects), {context_flag: key} the live event's
 # context holds key as true or a non-empty string, {security: {feature, atLeast?,
-# atMost?, is?}} the live raid's security profile, {all: [conditions]} every
+# atMost?, is?}} the live raid's security profile, {raidGuards: {atLeast?,
+# atMost?}} the guards a raid fight would field now, {all: [conditions]} every
 # part holds. Unknown shapes never hold.
 static func condition_met(condition: Dictionary, toggled: Array = [], facts: Dictionary = {}) -> bool:
 	if condition.has("all"):
@@ -1024,6 +1025,9 @@ static func condition_met(condition: Dictionary, toggled: Array = [], facts: Dic
 	if condition.has("context_flag"):
 		var held: Variant = _live_event_context().get(str(condition["context_flag"]))
 		return held is bool and held or held is String and held != ""
+	if condition.has("raidGuards"):
+		var left := raid_guards_left()
+		return left >= int(condition["raidGuards"].get("atLeast", 0)) and left <= int(condition["raidGuards"].get("atMost", left))
 	if condition.has("wardTriggered"):
 		return ward_triggered_here() == bool(condition["wardTriggered"])
 	if condition.has("reinforcements"):
@@ -2691,7 +2695,7 @@ static func _start_raid_combat(effect: Dictionary) -> void:
 	var posted := {}
 	var guards: int
 	if from_vein:
-		posted = { "factionId": faction_id, "siteId": site["id"], "levels": Muscle.posted_levels(Muscle.faction_guards_at(vein), _pending_guards_down()), "standing": [], "queued": [] }
+		posted = { "factionId": faction_id, "siteId": site["id"], "levels": _posted_guard_levels(vein), "standing": [], "queued": [] }
 		guards = posted["levels"].size()
 	else:
 		guards = int(guards_spec) - _pending_guards_down()
@@ -2735,6 +2739,19 @@ static func _running_fight_presets() -> Dictionary:
 	if GameState.state.get("event") == null:
 		return {}
 	return _event_def().get("fightPresets", {})
+
+
+# The raided vein's posted guards still up: what a `guards: "vein"` fight would
+# field, excluding reinforcements. 0 with no raided vein.
+static func raid_guards_left() -> int:
+	var site: Variant = Sites.find_site(_event_site_id({}))
+	if site == null or site["factionVein"] == null:
+		return 0
+	return _posted_guard_levels(site["factionVein"]).size()
+
+
+static func _posted_guard_levels(vein: Dictionary) -> Array:
+	return Muscle.posted_levels(Muscle.faction_guards_at(vein), _pending_guards_down())
 
 
 # Takes `count` (default 1) guards out of the live raid event's later

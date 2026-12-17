@@ -91,6 +91,20 @@ static func _walk_in_to_the_back() -> void:
 	_pick(TOILET)
 
 
+static func _shown_index(label: String) -> int:
+	var choices: Array = Events.current_card()["choices"]
+	for i in choices.size():
+		if choices[i]["label"] == label and Events.option_gate(i)["display"] == "show":
+			return i
+	return -1
+
+
+static func _win_the_fight() -> void:
+	GameState.state["combat"]["outcome"] = "win"
+	Combat.exit_combat()
+	Events.advance()
+
+
 func run() -> void:
 	run_case("raid_shop_is_the_event_for_the_three_shop_suffixes", func():
 		GameState.reset()
@@ -442,7 +456,7 @@ func run() -> void:
 			"door": ["s_seen_door"],
 			"stock": ["s_seen_in", "post", "post2", "post3", "s_back_loud", "s_back_in"],
 			"lock": ["s_stairs_in", "s_ward", "s_ward2", "s_ward3"],
-			"cellar": ["s_room", "s_room_guarded", "s_room_empty", "s_claim_route", "s_final", "s_claim", "s_claim_a", "s_getaway", "s_retreat"],
+			"cellar": ["s_room", "s_room_guarded", "s_room_empty", "s_claim_route", "s_final", "s_claim", "s_claim_a", "s_claim_confront", "s_claim_taken", "s_getaway", "s_retreat"],
 			"": ["s_win_out", "s_win_out2", "s_win_in", "s_win_in2", "s_win_wit", "s_alarm", "s_alarm2", "s_reinf", "s_resume", "s_resume2", "s_out"],
 		}
 		for obs in want:
@@ -684,7 +698,34 @@ func run() -> void:
 		assert_true(absf(_odds(RESTOCK) - restock) < 0.001, "the stock life read is informative only")
 	)
 
+	run_case("walking_away_ends_the_raid_without_reaching_the_confrontation", func():
+		_start()
+		var cards: Array = Events.live_cards()
+		var out := -1
+		for i in cards.size():
+			if cards[i].get("key", "") == "s_out":
+				out = i
+		Events.resume_at(out)
+		Events.advance()
+		assert_eq(GameState.state["event"], null)
+	)
+
 	run_case("claim_takes_the_vein_and_costs_relation_even_when_clean", func():
+		_start()
+		GameState.state["world"]["sites"][0]["factionVein"]["guards"] = FactionSim.stockpile_counts(0)
+		var ok := _force_checks(1.0)
+		_settle()
+		_walk_in_to_the_back()
+		_pick(RESTOCK)
+		_pick(UNLOCKED)
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		assert_eq(GameState.state["world"]["sites"][0]["factionVein"], null)
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("sneak_claim_on_a_guarded_vein_reaches_the_confrontation", func():
 		_start()
 		var ok := _force_checks(1.0)
 		_settle()
@@ -693,7 +734,83 @@ func run() -> void:
 		_pick(UNLOCKED)
 		_pick("Walk to the vein")
 		ok.call()
-		Events.choose(0)  # Claim it
-		assert_eq(GameState.state["world"]["sites"][0]["factionVein"], null)
+		Events.choose(_shown_index("Claim it"))
+		assert_eq(_key(), "s_claim_confront")
+		assert_eq(GameState.state["player"]["veins"].size(), 0, "nothing claimed yet")
+	)
+
+	run_case("sneak_claim_talk_success_claims_the_vein", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_walk_in_to_the_back()
+		_pick(RESTOCK)
+		_pick(UNLOCKED)
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		var talk := _force_checks(1.0)
+		Events.choose(_index("Tell them it's yours now"))
+		talk.call()
 		assert_eq(GameState.state["player"]["veins"].size(), 1)
+		assert_true(not GameState.state["combat"]["active"])
+		Events.advance()
+		assert_eq(GameState.state["event"], null, "the raid is over")
+	)
+
+	run_case("sneak_claim_talk_failure_starts_the_fight_then_claims", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_walk_in_to_the_back()
+		_pick(RESTOCK)
+		_pick(UNLOCKED)
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		var talk := _force_checks(0.0)
+		Events.choose(_index("Tell them it's yours now"))
+		talk.call()
+		Events.advance()
+		assert_true(GameState.state["combat"]["active"], "failed talk: straight into the fight")
+		_win_the_fight()
+		assert_eq(_key(), "s_claim_taken")
+		Events.choose(_index("Claim it"))
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("sneak_claim_fight_option_claims_on_a_win", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_walk_in_to_the_back()
+		_pick(RESTOCK)
+		_pick(UNLOCKED)
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		Events.choose(_index("Fight them off"))
+		assert_true(GameState.state["combat"]["active"])
+		assert_eq(GameState.state["player"]["veins"].size(), 0, "claim waits for the win")
+		_win_the_fight()
+		assert_eq(_key(), "s_claim_taken")
+		Events.choose(_index("Claim it"))
+		assert_eq(GameState.state["player"]["veins"].size(), 1)
+	)
+
+	run_case("sneak_claim_talk_odds_start_low_and_cap_at_a_quarter", func():
+		_start()
+		var ok := _force_checks(1.0)
+		_settle()
+		_walk_in_to_the_back()
+		_pick(RESTOCK)
+		_pick(UNLOCKED)
+		_pick("Walk to the vein")
+		ok.call()
+		Events.choose(_shown_index("Claim it"))
+		var check: Dictionary = Events.current_card()["choices"][_index("Tell them it's yours now")]["check"]
+		assert_eq(snappedf(Events.odds_for(check, [])["probability"], 0.001), 0.1)
+		RaidingTests._seed_read("emotion", 2)
+		RaidingTests._seed_read("life", 1)
+		assert_eq(snappedf(Events.odds_for(check, [])["probability"], 0.001), 0.25)
 	)

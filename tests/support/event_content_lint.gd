@@ -536,6 +536,9 @@ static func _lint_condition(where: String, c: Dictionary, refs: Dictionary) -> A
 		return [] if ActiveEffects.usable_items().has(str(c["activeEffect"])) else ["%s: unknown activeEffect %s" % [where, str(c["activeEffect"])]]
 	if c.has("context_flag"):
 		return [] if c["context_flag"] is String and c["context_flag"] != "" else ["%s: context_flag needs a non-empty key" % where]
+	if c.has("raidGuards"):
+		var g: Variant = c["raidGuards"]
+		return [] if g is Dictionary and (g.has("atLeast") or g.has("atMost")) else ["%s: raidGuards needs atLeast or atMost" % where]
 	if c.has("wardTriggered"):
 		return [] if c["wardTriggered"] is bool else ["%s: wardTriggered must be a bool" % where]
 	if c.has("reinforcements"):
