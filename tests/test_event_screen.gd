@@ -976,6 +976,43 @@ func run() -> void:
 		screen.free()
 	)
 
+	await run_case("observation_sheet_is_capped_and_scrolls", func():
+		GameState.reset()
+		var original_events: Dictionary = GameData.EVENTS
+		GameData.EVENTS = GameData.EVENTS.duplicate()
+		GameData.EVENTS["test_screen_obs_tall"] = {
+			"id": "test_screen_obs_tall",
+			"cards": [{ "type": "narration", "label": "The shop", "speaker": null, "text": "One.", "observe": null }],
+			"on_complete": [],
+		}
+		Events.start_event("test_screen_obs_tall")
+		var tree := Engine.get_main_loop() as SceneTree
+		var host := Control.new()
+		host.theme = (load("res://theme/main_theme.tres") as Theme).duplicate()
+		CardTheme.apply(host.theme)  # the skin Main puts on it; panel margins decide the fit
+		host.size = Vector2(390, 844)
+		tree.root.add_child(host)
+		var screen := EventScreen.new()
+		host.add_child(screen)
+		var rows: Array = []
+		for ore in ["time", "physics", "life", "fate", "emotion"]:
+			rows.append({ "ore": ore, "natural": 88, "bonus": 13, "roll": 101, "needed": 100, "level": 1, "tiers": 3, "hit": true, "mods": [],
+				"text": "Someone has been using the back door a lot lately, and not carefully either. ".repeat(2) })
+		screen._open_observation_sheet(rows)
+		screen._skip_reveal()
+		# The widest row: both round buttons beside the longest roll line.
+		screen._obs_sheet.find_child("ObsRow_time", true, false).add_child(screen._build_glimpse_button("time"))
+		for _i in range(4):
+			await tree.process_frame
+		var sheet: Control = screen._obs_sheet.find_child("ObsPanel", true, false)
+		assert_true(sheet.size.y <= screen._screen_height() * EventScreen.OBS_SHEET_MAX_HEIGHT_RATIO + 0.5, "sheet capped")
+		assert_true(sheet.get_global_rect().end.x <= 390.0 - 8.0 + 0.5, "one-line rows fit the screen width")
+		var scroll: ScrollContainer = sheet.find_child("ObsScroll", true, false)
+		assert_true(scroll.get_v_scroll_bar().max_value > scroll.size.y, "rows scroll inside the sheet")
+		host.free()
+		GameData.EVENTS = original_events
+	)
+
 	run_case("action_button_and_observation_sheet", func():
 		GameState.reset()
 		var original_events: Dictionary = GameData.EVENTS

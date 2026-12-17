@@ -6,6 +6,9 @@ const VN_BOTTOM_MARGIN := 8.0  # outer frame padding, also the image/text gap
 const ACTION_SEPARATION := 8
 const CONTEXT_BUTTON_SIZE := 44.0
 const EXPLAIN_CHIP_FONT_SIZE := 13
+const OBS_SHEET_MAX_HEIGHT_RATIO := 0.6
+const OBS_ROW_BUTTON_SIZE := 32.0
+const OBS_ROLL_LINE_FONT_SIZE := 12
 const CONTEXT_MODAL_MAX_WIDTH := 340.0
 const PULSE_SECONDS := 0.7
 const REVEAL_SPIN_SECONDS := 0.5
@@ -211,6 +214,11 @@ func _screen_width() -> float:
 		return get_viewport_rect().size.x
 	return float(ProjectSettings.get_setting("display/window/size/viewport_width", 390))
 
+func _screen_height() -> float:
+	if is_inside_tree():
+		return get_viewport_rect().size.y
+	return float(ProjectSettings.get_setting("display/window/size/viewport_height", 844))
+
 # True when the Action popup has anything to list: an observation in effect or a usable item.
 static func has_action() -> bool:
 	return Observation.in_effect() != "" or EventItems.has_usable() or not Events.reveal_offer().is_empty()
@@ -389,8 +397,16 @@ func _open_observation_sheet(rows: Array) -> void:
 	sheet.offset_left = 8.0
 	sheet.offset_right = -8.0
 	sheet.offset_bottom = -(8.0 + UI.safe_area_bottom_inset())
+	sheet.name = "ObsPanel"
 	var content: VBoxContainer = panel["content"]
 	content.add_child(UI.heading(observation_sheet_title(), 16))
+	var scroll := UI.scroll_container()
+	scroll.name = "ObsScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := UI.vbox(6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	content.add_child(scroll)
 	_reveal_steps.clear()
 	var obs_id := Observation.in_effect()
 	var pick_ores: Array = []
@@ -406,32 +422,34 @@ func _open_observation_sheet(rows: Array) -> void:
 			row_node.add_child(_build_glimpse_button(row["ore"]))
 		if _pick_choice >= 0:
 			_style_pick_row(row_node, row["ore"], pick_ores.has(row["ore"]))
-		content.add_child(row_node)
+		list.add_child(row_node)
 	var ward := Observation.ward_line(obs_id)
 	if not ward.is_empty():
 		var ward_label := UI.label(ward["text"])
 		ward_label.name = "WardLine"
 		ward_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		content.add_child(ward_label)
+		list.add_child(ward_label)
 	var close := UI.button("Close", _close_observation_sheet)
 	_style_action_button(close)
 	content.add_child(close)
 	_obs_sheet.add_child(sheet)
 	add_child(_obs_sheet)
+	var fit := func(): _fit_observation_scroll(sheet, scroll, list)
+	list.minimum_size_changed.connect(fit)
+	fit.call()
 	_play_reveal()
+
+# The rows take their own height until the sheet would pass its cap, then scroll.
+func _fit_observation_scroll(sheet: Control, scroll: ScrollContainer, list: Control) -> void:
+	var chrome := sheet.get_combined_minimum_size().y - scroll.get_combined_minimum_size().y
+	var room := _screen_height() * OBS_SHEET_MAX_HEIGHT_RATIO - chrome
+	scroll.custom_minimum_size.y = minf(list.get_combined_minimum_size().y, floorf(room))
 
 # Round re-roll button on a row a Glimpse can re-roll (Observation.glimpse_ores()).
 func _build_glimpse_button(ore: String) -> Button:
-	var b := UI.button("", _on_glimpse_picked.bind(ore))
+	var b := _build_round_button("", _on_glimpse_picked.bind(ore), OBS_ROW_BUTTON_SIZE)
 	b.name = "GlimpseButton_%s" % ore
 	b.tooltip_text = Lenses.glimpse_text("eventReroll")
-	b.custom_minimum_size = Vector2(CONTEXT_BUTTON_SIZE, CONTEXT_BUTTON_SIZE)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_style_action_button(b)
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var style := b.get_theme_stylebox(state) as StyleBoxFlat
-		style.set_corner_radius_all(int(CONTEXT_BUTTON_SIZE / 2.0))
-		style.set_content_margin_all(0.0)
 	var icon := UI.icon_glyph_control(Icons.draw_reroll, UI.ICON_GLYPH_SCALE, UI.action_colour())
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UI.anchor_full_rect(icon)
@@ -445,9 +463,9 @@ func _style_pick_row(row_node: Control, ore: String, qualifies: bool) -> void:
 		return
 	var b := UI.button(GameData.OBSERVATION["pickButton"], func(): _on_ore_picked(ore))
 	b.name = "PickButton_%s" % ore
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_style_action_button(b)
-	row_node.add_child(b)
+	row_node.get_node("RowColumn").add_child(b)
 
 # A row animates the first time its kept roll is shown, so a re-roll animates
 # only the rows it improved. Reopening a seen row is instant.
@@ -471,6 +489,8 @@ func _play_reveal() -> void:
 	for step in _reveal_steps:
 		var roll_line: Label = step["roll_line"]
 		var text: Control = step["text"]
+		var scroll: ScrollContainer = _obs_sheet.find_child("ObsScroll", true, false)
+		_obs_tween.tween_callback(scroll.ensure_control_visible.bind(roll_line.get_parent()))
 		if not reduced:
 			_obs_tween.tween_method(func(_t: float): roll_line.text = "Rolled %d" % randi_range(1, 100), 0.0, 1.0, REVEAL_SPIN_SECONDS)
 		_obs_tween.tween_callback(func(): roll_line.text = step["final"])
@@ -511,7 +531,7 @@ static func roll_line_text(row: Dictionary) -> String:
 
 func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 	var ore: String = row["ore"]
-	var box := UI.hbox(8)
+	var box := UI.hbox(6)
 	box.name = "ObsRow_%s" % ore
 	var glyph := SymbolGlyph.new()
 	glyph.symbol = GameData.ORE_TYPES[ore]["symbol"]
@@ -521,11 +541,14 @@ func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 	glyph.color = MapPalette.ore_colour(ore)
 	box.add_child(glyph)
 	var col := UI.vbox(2)
+	col.name = "RowColumn"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_child(col)
-	var roll_line := UI.label(roll_line_text(row))
+	var roll_line := UI.muted_label(roll_line_text(row))
 	roll_line.name = "RollLine"
-	roll_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	roll_line.autowrap_mode = TextServer.AUTOWRAP_OFF
+	roll_line.custom_minimum_size.x = 0.0
+	roll_line.add_theme_font_size_override("font_size", OBS_ROLL_LINE_FONT_SIZE)
 	col.add_child(roll_line)
 	var text := UI.label(row["text"]) if row["hit"] else UI.muted_label(row["text"])
 	text.name = "RowText"
@@ -535,7 +558,7 @@ func _build_observation_row(row: Dictionary, animate: bool = false) -> Control:
 		_reveal_steps.append({"roll_line": roll_line, "text": text, "final": roll_line.text})
 		roll_line.text = "Rolled --"
 		text.modulate.a = 0.0
-	var q := _build_round_button(GameData.OBSERVATION["modGlyph"], func(): _open_mod_modal(row))
+	var q := _build_round_button(GameData.OBSERVATION["modGlyph"], func(): _open_mod_modal(row), OBS_ROW_BUTTON_SIZE)
 	q.name = "ModButton_%s" % ore
 	box.add_child(q)
 	return box
@@ -702,15 +725,15 @@ func _build_context_button(choice_index: int) -> Button:
 	q.name = "ContextButton"
 	return q
 
-func _build_round_button(glyph: String, on_press: Callable) -> Button:
+func _build_round_button(glyph: String, on_press: Callable, diameter: float = CONTEXT_BUTTON_SIZE) -> Button:
 	var q := UI.button(glyph, on_press)
 	q.clip_text = false
-	q.custom_minimum_size = Vector2(CONTEXT_BUTTON_SIZE, CONTEXT_BUTTON_SIZE)
+	q.custom_minimum_size = Vector2(diameter, diameter)
 	q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_action_button(q)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var style := q.get_theme_stylebox(state) as StyleBoxFlat
-		style.set_corner_radius_all(int(CONTEXT_BUTTON_SIZE / 2.0))
+		style.set_corner_radius_all(int(diameter / 2.0))
 		style.set_content_margin_all(0.0)
 	return q
 
