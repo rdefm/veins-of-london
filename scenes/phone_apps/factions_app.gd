@@ -2,7 +2,8 @@
 # standing with each faction (stored stance, signed relation, centred meter,
 # live war/truce or request alert); each row opens that faction's dossier page
 # on the Register canvas: kicker, name, tagline, stance, relation, labelled
-# meter, pressure and war/truce first, then
+# meter, pressure and war/truce first, then the relation breakdown and "How to
+# improve" levers (RelationLevers), then
 # Available now (favour request or owed favour R§3.10 "Favours", partner price
 # ask and trouble asks R§3.10 "Partners", Negotiate while at war, Gift R§3.10
 # "Gifts", Guild Marketplace and Join), then the succession race (leader only
@@ -28,6 +29,7 @@ const PRODUCER_NAMES := { Shares.PLAYER: "You", Shares.INDEPENDENTS: "Independen
 const ROW_META := "register_row"
 const ROUTE_META := "register_route"
 const BREAKDOWN_META := "register_breakdown"
+const LEVERS_META := "register_levers"
 const METER_RANGE := 100
 const SHARE_BAR_META := "share_bar_producer"
 const SHARE_ORE_META := "share_ore"
@@ -108,6 +110,7 @@ func _build_dossier(content: VBoxContainer, faction_id: String) -> void:
 	var box := UI.vbox(14)
 	box.add_child(_build_dossier_top(faction_id))
 	box.add_child(_build_breakdown(faction_id))
+	box.add_child(_build_levers(faction_id))
 	box.add_child(_build_available(faction_id))
 	box.add_child(_build_race(faction_id))
 	box.add_child(_wrap(f["description"], 13, _ink()))
@@ -467,6 +470,15 @@ func _open_shares(open: bool) -> void:
 	_show_page()
 
 
+# Leaves the dossier for Market shares on one tally and ore.
+func _open_shares_at(tally: String, ore_type: String) -> void:
+	_tally = tally
+	_share_ore = ore_type
+	standing_open = false
+	shares_open = true
+	_select("")
+
+
 # Market shares page: tally toggle, ore choice, then one oxide bar per producer
 # for the selected tally and ore. Selection is view state.
 func _build_shares_page(content: VBoxContainer) -> void:
@@ -815,6 +827,43 @@ static func _signed(value: float) -> String:
 	if is_equal_approx(value, roundf(value)):
 		return "%+d" % roundi(value)
 	return "%+.1f" % value
+
+
+# The levers on this faction (RelationLevers), each with its button to the
+# existing action.
+func _build_levers(faction_id: String) -> Control:
+	var text: Dictionary = GameData.FACTION_PRESSURE["levers"]
+	var box := UI.vbox(7)
+	box.set_meta(LEVERS_META, faction_id)
+	box.add_child(_text(String(text["title"]).to_upper(), 11, _oxide()))
+	var levers := RelationLevers.for_faction(faction_id)
+	if levers.is_empty():
+		box.add_child(_wrap(text["empty"], 12, _muted()))
+	for lever in levers:
+		var row := UI.vbox(3)
+		row.add_child(_wrap(lever["text"], 12, _ink()))
+		if lever["button"] != "":
+			row.add_child(_action(lever["button"], _pull_lever.bind(faction_id, lever), false, lever["disabled"], lever["reason"]))
+		box.add_child(row)
+	return box
+
+
+func _pull_lever(faction_id: String, lever: Dictionary) -> void:
+	match lever["kind"]:
+		RelationLevers.KIND_QUEST:
+			PhoneNav.open_app("todo")
+		RelationLevers.KIND_GIFT:
+			Modal.open("gift", { "factionId": faction_id, "contactId": lever["contactId"] })
+		RelationLevers.KIND_OFFER, RelationLevers.KIND_JOB:
+			PhoneNav.select_conversation(lever["contactId"])
+		RelationLevers.KIND_BACK:
+			KeyMembers.back_challenger(lever["contactId"])
+		RelationLevers.KIND_LEAK:
+			NetworkHandler.leak_dirt(lever["contactId"])
+		RelationLevers.KIND_BUY_DIRT:
+			Modal.open("network_intel", { "factionId": faction_id })
+		RelationLevers.KIND_THREAT:
+			_open_shares_at(lever["tally"], lever["oreType"])
 
 
 # Existing gated actions and current pending or owed requests, before the

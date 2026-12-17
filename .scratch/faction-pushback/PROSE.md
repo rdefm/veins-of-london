@@ -35,6 +35,36 @@ Every new line of player-facing prose written for this batch lands here, grouped
 - terms: "Your share of {primary} calc", "Your share of {secondary} calc", "Your crafting in their calc", "Your veins on their turf", "How big you've got", "Districts you hold", "You look soft", "Your reputation for violence", "You supply their rivals", "Mutual partners vouch", "You supply them", "Contracts with them", "Daily limit and rounding"
 - acts: "You claimed their vein", "Caught looting their vein", "Spotted at their vein", "Stockpile raid", "You saw off their ambush", "Your move against them", "Contract cancelled", "Favour ignored", "Peace talks failed", "Poached their staff", "You broke a truce", "Truce", "Favour", "Gift", "Answered a grudge", "Helped a partner", "Business done", "Everything else"
 
+18, all in `constants.json` `factionPressure.levers` (PROSE-REVIEW: all new):
+
+- `title`: "How to improve"
+- `empty`: "Nothing to pull on just now."
+- `quest`: "{name}: {left} steps left in {questline}. Each one helps them."
+- `questOne`: "{name}: 1 step left in {questline}. It helps them."
+- `questButton`: "Open ToDo →"
+- `job`: "{name}'s job is still open."
+- `offer`: "{name} has made you an offer."
+- `messageButton`: "Read messages →"
+- `giftLeader`: "{name}, in charge, likes: {items}."
+- `gift`: "{name} likes: {items}."
+- `giftButton`: "Send a gift →"
+- `back`: "Back {name}: +{gain} standing for them. Your relation stays put."
+- `backButton`: "Put up £{cost} →"
+- `leak`: "You hold dirt on {name}. Leaking it hurts their standing. It may be traced."
+- `leakButton`: "Leak it →"
+- `buyDirt`: "The Handler sells dirt on {name}: £{cost}."
+- `buyDirtButton`: "Ask the Handler →"
+- `sharesButton`: "See market shares →"
+- `threats.primaryOre`: "You have {share}% of {ore} calc. Harvest less of it."
+- `threats.secondaryOre`: "You have {share}% of {ore} calc. Harvest less of it."
+- `threats.crafting`: "You use {share}% of the {ore} calc that gets crafted. Craft less with it."
+- `threats.homeVeins`: "{share}% of veins on their turf are yours. Hold fewer there."
+- `threats.size`: "You've grown big. A smaller slice of London's calc would calm them."
+- `threats.playerDistricts`: "You control {districts} of the districts. Each one counts."
+- `threats.soft`: "Moves you let slide still count. It fades. Answer the next one in time."
+- `threats.warmonger`: "Your raiding has a name. Lay off for a while."
+- `threats.jealousy`: "You supply factions they're against. Supply them less."
+
 ## 07–09 — Conclave war notices
 
 - `factions.json` `conclave.establishment.escalation.notice` (Conclave speaker, partners joined): "We have asked some friends to take an interest, and taken on a few more people at the door. There is nothing you need to do."

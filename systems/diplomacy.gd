@@ -399,7 +399,7 @@ static func can_gift(contact_id: String) -> Dictionary:
 	var contact: Dictionary = GameState.state["contacts"].get(contact_id, {})
 	if faction_id == "" or contact.is_empty():
 		return { "ok": false, "reason": "Nobody to give it to." }
-	if not contact["unlocked"] and KeyMembers.member(contact_id).get("unlock", KeyMembers.UNLOCK_FIRST_MESSAGE) != KeyMembers.UNLOCK_FIRST_MESSAGE:
+	if not KeyMembers.reachable(contact_id):
 		return { "ok": false, "reason": "You don't know them yet." }
 	if int(GameState.state["world"]["day"]) < next_gift_day(contact_id):
 		return { "ok": false, "reason": "Too soon. Next gift from %s." % Calendar.format_day(next_gift_day(contact_id)) }

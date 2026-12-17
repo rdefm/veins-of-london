@@ -7,7 +7,7 @@ extends RefCounted
 # the mode picker. Answers and confirmations arrive in the handler's thread.
 
 
-static func build(container: VBoxContainer, _data: Dictionary) -> void:
+static func build(container: VBoxContainer, data: Dictionary) -> void:
 	container.add_child(UI.heading("Intel"))
 	container.add_child(UI.muted_label("Network relation %d. Prices move with it." % int(GameState.state["factions"]["network"]["relation"])))
 	for line in _active_lines():
@@ -19,6 +19,7 @@ static func build(container: VBoxContainer, _data: Dictionary) -> void:
 	var faction_names: Array = faction_ids.map(func(id: String) -> String: return GameData.FACTIONS[id]["name"])
 	container.add_child(MapCardStyle.section_label("Faction"))
 	var faction_pick := UI.option_button(faction_names)
+	faction_pick.selected = maxi(0, faction_ids.find(data.get("factionId", "")))
 	container.add_child(faction_pick)
 	var modes := NetworkHandler.disinformation_modes()
 	container.add_child(MapCardStyle.section_label("Disinformation"))

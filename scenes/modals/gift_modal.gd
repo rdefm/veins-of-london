@@ -18,6 +18,7 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 		container.add_child(UI.muted_label(_member_line(contact_id)))
 	container.add_child(MapCardStyle.section_label("To"))
 	var member_pick := UI.option_button(contact_ids.map(func(id: String) -> String: return KeyMembers.member(id)["name"]))
+	member_pick.selected = maxi(0, contact_ids.find(data.get("contactId", "")))
 	container.add_child(member_pick)
 	var picked := func() -> String: return contact_ids[member_pick.selected]
 

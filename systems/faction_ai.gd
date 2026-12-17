@@ -353,13 +353,13 @@ static func is_held_pair(faction_a: String, faction_b: String) -> bool:
 
 
 # The Collective's player relation, held with its player stance.
-static func _is_held_player(faction_id: String) -> bool:
+static func is_player_drift_held(faction_id: String) -> bool:
 	return faction_id == "collective" and not _collective_complete()
 
 
 static func _is_held(observer: String, target: String) -> bool:
 	if target == Shares.PLAYER:
-		return _is_held_player(observer)
+		return is_player_drift_held(observer)
 	return is_held_pair(observer, target)
 
 
@@ -423,10 +423,20 @@ static func drift(observer: String, target: String) -> float:
 # The target's highest crafting share among the ore types in the
 # observer's crafted items' recipes.
 static func _crafting_share_in_items(observer: String, target: String) -> float:
-	var best := 0.0
+	return Shares.crafting_share(target, top_crafting_ore(observer, target))
+
+
+# The ore among the observer's crafted recipes that the target has the
+# highest crafting share of.
+static func top_crafting_ore(observer: String, target: String) -> String:
+	var best := ""
+	var best_share := -1.0
 	for recipe_key in GameData.FACTIONS[observer]["crafts"]:
 		for ore_type in GameData.RECIPES[recipe_key]["ingredients"]:
-			best = maxf(best, Shares.crafting_share(target, ore_type))
+			var share := Shares.crafting_share(target, ore_type)
+			if share > best_share:
+				best = ore_type
+				best_share = share
 	return best
 
 
@@ -524,7 +534,7 @@ static func apply_pressure() -> void:
 	Shares.end_cache()
 	pressure["snapshots"] = snapshots
 	for faction_id in ids:
-		if not _is_held_player(faction_id):
+		if not is_player_drift_held(faction_id):
 			Factions.adjust_player_relation(faction_id, roundi(snapshots[faction_id][Shares.PLAYER]["delta"]), SOURCE_DRIFT)
 	for pair in _pairs():
 		if is_held_pair(pair[0], pair[1]):

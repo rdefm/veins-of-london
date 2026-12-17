@@ -72,6 +72,13 @@ static func can_speak(faction_id: String) -> bool:
 	return member(contact_id).get("unlock", UNLOCK_FIRST_MESSAGE) == UNLOCK_FIRST_MESSAGE
 
 
+# Met, or a member whose first message is what introduces them.
+static func reachable(contact_id: String) -> bool:
+	var contact: Dictionary = GameState.state["contacts"].get(contact_id, {})
+	return not contact.is_empty() and (contact["unlocked"] \
+		or member(contact_id).get("unlock", UNLOCK_FIRST_MESSAGE) == UNLOCK_FIRST_MESSAGE)
+
+
 # Unlocks a locked key member and sends their intro line, if any. No-op once
 # unlocked.
 static func introduce(contact_id: String) -> void:
