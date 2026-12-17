@@ -145,6 +145,8 @@
     <div id="itersBox" class="hidden">
       <label for="itersRange">Detail rounds (max): <span id="itersOut">50</span></label>
       <input type="range" id="itersRange" min="5" max="100" step="5" value="50" style="width:100%">
+      <label class="row"><input type="checkbox" id="crispBox"> Crisp colours</label>
+      <p class="hint">Each art pixel takes one of the colours under it instead of a blend, so edges stay sharp.</p>
       <p class="hint" id="detailOut" style="color:var(--accent)">Runs automatically whenever the grid changes.</p>
     </div>
     <p class="hint">Detail fits each art pixel to the shapes under it (content-adaptive downscale), so small features like eyes survive. Slow on big images; outline share and sample core don't apply, and edge-following is ignored.</p>
@@ -238,7 +240,7 @@
 const $ = (id) => document.getElementById(id);
 const S = {
   img: null, name: "image", src: null, w: 0, h: 0,   // src: ImageData of the source
-  cell: 4, ox: 0, oy: 0, mode: "dominant", core: 100, kopfIters: 50,
+  cell: 4, ox: 0, oy: 0, mode: "dominant", core: 100, kopfIters: 50, crisp: false,
   colours: "off", n: 32, palette: null, paletteName: "",
   view: "both", grid: true, zoom: 1,
   contrast: 0, sat: 0, smooth: "off", radius: 2, showClean: true,
@@ -431,30 +433,12 @@ function gridLock(src, w, h, cell, ox, oy, mode, core, outline, follow) {
 }
 
 /**
- * Content-adaptive downscale (Kopf, Shamir & Peers 2013, "Content-adaptive image downscaling", §3–4 and
- * its supplementary pseudocode). One output pixel per cell of the plain grid `gridLock` uses; each is a
- * bilateral Gaussian kernel (spatial mean/covariance in source px, colour mean, colour sigma) fitted by EM
- * with a correction step after every M-step:
- *   E: w_k(i) (eq. 2–4) normalised over R_k, then gamma_k(i) = w_k(i) / sum_n w_n(i) (eq. 7)
- *   M: mu (eq. 8), Sigma about the new mu (eq. 9), nu (eq. 10)
- *   C: mu halfway to its 4-neighbours' mean, clamped to the cell centre ± r/4 (eq. 11); Sigma's
- *      eigenvalues clamped to [0.05, 0.1] (eq. 12); sigma_k and the neighbour's ×1.1 when a directional
- *      variance exceeds 0.2 r (eq. 13); optional edge-orientation rule (§4.2), off unless
- *      opts.edgeOrientation — the paper turns it off for pixel art (§5.1).
- * Stops once a round changes nothing, after at most `iterations` rounds (§5.3); opts.onProgress(round,
- * iterations) is called after each round.
- * Readings where the paper gives no unit or scale: the eq. 12 clamp and the eq. 13 offsets are in output
- * pixels (cells); colour is OKLab, so "middle grey" is (0.5, 0, 0) and sigma_k starts at 1e-4 as printed.
- * Pixel positions are integer source coordinates and R_k is |x - x_k| < 2r, |y - y_k| < 2r (pseudocode,
- * Fig. 1). Transparent pixels take no part; a mostly transparent cell gives a transparent pixel and its
- * kernel is left out.
+ * The fixed part of a Kopf fit: the plain grid's kernels with their regions R_k and Eq. 6 initial parameters
+ * (`ker`), and the source in OKLab.
  */
-function kopfDownscale(src, w, h, cell, ox, oy, iterations = 50, opts = {}) {
-  const xs = cellEdges(w, cell, ox), ys = cellEdges(h, cell, oy), XW = xs.length, YH = ys.length;
-  const out = new ImageData(Math.max(1, XW), Math.max(1, YH));
-  const K = XW * YH;
-  if (!K) return out;
-  const r = cell, r2 = r * r, d = src.data, N = w * h, edgeRule = !!opts.edgeOrientation;
+function kopfSetup(src, w, h, cell, ox, oy) {
+  const xs = cellEdges(w, cell, ox), ys = cellEdges(h, cell, oy), XW = xs.length, YH = ys.length, K = XW * YH;
+  const r = cell, d = src.data, N = w * h;
   const lab = new Float64Array(N * 3), op = new Uint8Array(N);
   for (let p = 0, i = 0; p < N; p++, i += 4) {
     if (d[i + 3] < ALPHA_MIN) continue;
@@ -488,6 +472,37 @@ function kopfDownscale(src, w, h, cell, ox, oy, iterations = 50, opts = {}) {
     cL[k] = 0.5; cA[k] = 0; cB[k] = 0;
     sig[k] = 1e-4;
   }
+  return {
+    w, r, XW, YH, K, lab, op, xk, yk, alive, rx0, rx1, ry0, ry1, off,
+    ker: { mx, my, s11, s12, s22, cL, cA, cB, sig },
+  };
+}
+
+/**
+ * Content-adaptive downscale (Kopf, Shamir & Peers 2013, "Content-adaptive image downscaling", §3–4 and
+ * its supplementary pseudocode). One output pixel per cell of the plain grid `gridLock` uses; each is a
+ * bilateral Gaussian kernel (spatial mean/covariance in source px, colour mean, colour sigma) fitted by EM
+ * with a correction step after every M-step:
+ *   E: w_k(i) (eq. 2–4) normalised over R_k, then gamma_k(i) = w_k(i) / sum_n w_n(i) (eq. 7)
+ *   M: mu (eq. 8), Sigma about the new mu (eq. 9), nu (eq. 10)
+ *   C: mu halfway to its 4-neighbours' mean, clamped to the cell centre ± r/4 (eq. 11); Sigma's
+ *      eigenvalues clamped to [0.05, 0.1] (eq. 12); sigma_k and the neighbour's ×1.1 when a directional
+ *      variance exceeds 0.2 r (eq. 13); optional edge-orientation rule (§4.2), off unless
+ *      opts.edgeOrientation — the paper turns it off for pixel art (§5.1).
+ * Stops once a round changes nothing, after at most `iterations` rounds (§5.3); opts.onProgress(round,
+ * iterations) is called after each round.
+ * Readings where the paper gives no unit or scale: the eq. 12 clamp and the eq. 13 offsets are in output
+ * pixels (cells); colour is OKLab, so "middle grey" is (0.5, 0, 0) and sigma_k starts at 1e-4 as printed.
+ * Pixel positions are integer source coordinates and R_k is |x - x_k| < 2r, |y - y_k| < 2r (pseudocode,
+ * Fig. 1). Transparent pixels take no part; a mostly transparent cell gives a transparent pixel and its
+ * kernel is left out.
+ */
+function kopfDownscale(src, w, h, cell, ox, oy, iterations = 50, opts = {}) {
+  const fit = kopfSetup(src, w, h, cell, ox, oy), { XW, YH, K, r, lab, op, alive, xk, yk, rx0, rx1, ry0, ry1, off } = fit;
+  const out = new ImageData(Math.max(1, XW), Math.max(1, YH));
+  if (!K) return out;
+  const { mx, my, s11, s12, s22, cL, cA, cB, sig } = fit.ker;
+  const r2 = r * r, N = w * h, edgeRule = !!opts.edgeOrientation;
   // gamma per (kernel, pixel in R_k); holds log-weights during the E-step.
   const gam = new Float32Array(off[K]), M = new Float64Array(N), S = new Float64Array(N);
   const lmin = 0.05 * r2, lmax = 0.1 * r2;
@@ -660,6 +675,70 @@ function kopfDownscale(src, w, h, cell, ox, oy, iterations = 50, opts = {}) {
     if (!alive[k]) { o[j + 3] = 0; continue; }
     const c = oklabToSrgb(cL[k], cA[k], cB[k]);
     o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = 255;
+  }
+  out.kernels = fit.ker;
+  return out;
+}
+
+/**
+ * "Crisp colours" for a kopfDownscale result `down` (same source and grid): the kernels still decide where
+ * each output pixel looks and which side it is on, but it takes a colour from the source instead of the
+ * blend. The pixels of R_k, weighted by the kernel's spatial Gaussian alone, are split into 2 groups in
+ * OKLab (weighted 2-means); the output is the mean of the group nearer the fitted colour. Gamma weights are
+ * no use here: the colour term lets a kernel settle on an in-between colour and own only those pixels.
+ */
+function crispSnap(src, w, h, cell, ox, oy, down) {
+  const out = new ImageData(new Uint8ClampedArray(down.data), down.width, down.height);
+  if (!down.kernels) return out;
+  const { K, lab, op, alive, rx0, rx1, ry0, ry1, off } = kopfSetup(src, w, h, cell, ox, oy);
+  const { mx, my, s11, s12, s22, cL, cA, cB } = down.kernels;
+  let most = 0;
+  for (let k = 0; k < K; k++) most = Math.max(most, off[k + 1] - off[k]);
+  const at = new Int32Array(most), wt = new Float64Array(most), group = new Uint8Array(most);
+  for (let k = 0; k < K; k++) {
+    if (!alive[k]) continue;
+    const det = s11[k] * s22[k] - s12[k] * s12[k];
+    const i11 = 0.5 * s22[k] / det, i12 = -s12[k] / det, i22 = 0.5 * s11[k] / det;
+    let n = 0;
+    for (let y = ry0[k]; y < ry1[k]; y++) for (let x = rx0[k]; x < rx1[k]; x++) {
+      const p = y * w + x, dx = x - mx[k], dy = y - my[k];
+      const v = Math.exp(-(i11 * dx * dx + i12 * dx * dy + i22 * dy * dy));
+      if (op[p] && v > 1e-4) { at[n] = p * 3; wt[n] = v; n++; }
+    }
+    if (!n) continue;
+    const dist = (i, c) => (lab[at[i]] - c[0]) ** 2 + (lab[at[i] + 1] - c[1]) ** 2 + (lab[at[i] + 2] - c[2]) ** 2;
+    // Weighted mean and total weight of one group (both groups when g is undefined).
+    const meanOf = (g) => {
+      let t = 0, l = 0, a = 0, b = 0;
+      for (let i = 0; i < n; i++) if (g === undefined || group[i] === g) {
+        t += wt[i]; l += wt[i] * lab[at[i]]; a += wt[i] * lab[at[i] + 1]; b += wt[i] * lab[at[i] + 2];
+      }
+      return { t, c: [l / t, a / t, b / t] };
+    };
+    // Seeds: the pixel furthest from the overall mean, then the pixel furthest from that one.
+    const furthest = (c) => {
+      let best = 0, bestD = -1;
+      for (let i = 0; i < n; i++) { const e = dist(i, c); if (e > bestD) { bestD = e; best = i; } }
+      return [lab[at[best]], lab[at[best] + 1], lab[at[best] + 2]];
+    };
+    const first = furthest(meanOf().c);
+    let c0 = first, c1 = furthest(first);
+    group.fill(2, 0, n);
+    for (let it = 0; it < 10; it++) {
+      let moved = false;
+      for (let i = 0; i < n; i++) {
+        const g = dist(i, c1) < dist(i, c0) ? 1 : 0;
+        if (g !== group[i]) { group[i] = g; moved = true; }
+      }
+      if (!moved) break;
+      const m0 = meanOf(0), m1 = meanOf(1);
+      if (m0.t) c0 = m0.c;
+      if (m1.t) c1 = m1.c;
+    }
+    const m0 = meanOf(0), m1 = meanOf(1);
+    const fitted = [cL[k], cA[k], cB[k]], away = (m) => (m.t ? labDist(m.c, fitted) : Infinity);
+    const c = oklabToSrgb(...(away(m1) < away(m0) ? m1 : m0).c), j = k * 4;
+    out.data[j] = c[0]; out.data[j + 1] = c[1]; out.data[j + 2] = c[2];
   }
   return out;
 }
@@ -1074,18 +1153,19 @@ function showBefore() {
 }
 
 // Detail mode: kopfDownscale runs in a Web Worker built from the maths section above. The last result is
-// cached per (cleaned source, cell, offset, rounds) so later pipeline steps re-apply without a rerun; a
-// changed key terminates the running worker and starts again.
+// cached per (cleaned source, cell, offset, rounds), blended and crisp, so later pipeline steps and the
+// Crisp toggle re-apply without a rerun; a changed key terminates the running worker and starts again.
 const MATHS = (() => {
   const t = document.currentScript.textContent;
   return t.slice(t.indexOf("/* ---------- Image maths (pure) ---------- */"), t.indexOf("/* ---------- End image maths ---------- */"));
 })();
-const KOPF = { worker: null, runSrc: null, runKey: "", src: null, key: "", out: null, noWorker: false, url: "" };
+const KOPF = { worker: null, runSrc: null, runKey: "", src: null, key: "", out: null, crisp: null, noWorker: false, url: "" };
 const WORKER_MAIN = `
 onmessage = (e) => {
   const { src, w, h, cell, ox, oy, iters } = e.data;
   const out = kopfDownscale(src, w, h, cell, ox, oy, iters, { onProgress: (i, n) => postMessage({ progress: i, n }) });
-  postMessage({ data: out.data, w: out.width, h: out.height }, [out.data.buffer]);
+  const crisp = crispSnap(src, w, h, cell, ox, oy, out);
+  postMessage({ data: out.data, crisp: crisp.data, w: out.width, h: out.height }, [out.data.buffer, crisp.data.buffer]);
 };`;
 
 /** Detail progress where it can be seen: under the Detail controls, on the after pane's tag, and in stats. */
@@ -1100,10 +1180,12 @@ function cancelKopf() {
   KOPF.worker = null; KOPF.runSrc = null; KOPF.runKey = "";
 }
 
+const kopfPick = () => (S.crisp ? KOPF.crisp : KOPF.out);
+
 /** Detail-mode grid for `src` if ready (cached or computed in-page as a fallback), else null after starting/continuing a worker run. */
 function kopfResult(src) {
   const key = [S.cell, S.ox, S.oy, S.kopfIters].join();
-  if (KOPF.src === src && KOPF.key === key && KOPF.out) return KOPF.out;
+  if (KOPF.src === src && KOPF.key === key && KOPF.out) return kopfPick();
   if (KOPF.worker && KOPF.runSrc === src && KOPF.runKey === key) return null;
   cancelKopf();
   let worker = null;
@@ -1113,7 +1195,8 @@ function kopfResult(src) {
   } catch { /* no workers (e.g. blocked on file://): compute in-page below */ }
   if (!worker) {
     KOPF.out = kopfDownscale(src, S.w, S.h, S.cell, S.ox, S.oy, S.kopfIters); KOPF.src = src; KOPF.key = key;
-    return KOPF.out;
+    KOPF.crisp = crispSnap(src, S.w, S.h, S.cell, S.ox, S.oy, KOPF.out);
+    return kopfPick();
   }
   KOPF.worker = worker; KOPF.runSrc = src; KOPF.runKey = key;
   const t0 = Date.now(), secs = () => ((Date.now() - t0) / 1000).toFixed(0) + " s";
@@ -1123,6 +1206,7 @@ function kopfResult(src) {
     const m = e.data;
     if (m.progress) { detailStatus(`Detail: round ${m.progress}/${m.n}, ${secs()} (stops early once settled)`); return; }
     KOPF.out = new ImageData(new Uint8ClampedArray(m.data.buffer), m.w, m.h); KOPF.src = src; KOPF.key = key;
+    KOPF.crisp = new ImageData(new Uint8ClampedArray(m.crisp.buffer), m.w, m.h);
     worker.terminate(); KOPF.worker = null; KOPF.runSrc = null; KOPF.runKey = "";
     $("detailOut").textContent = `Detail done in ${secs()}. Reruns automatically when the grid changes.`;
     schedule();
@@ -1280,6 +1364,7 @@ function modeUI() {
   for (const b of $("modeSeg").children) b.classList.toggle("on", b.dataset.v === S.mode);
 }
 seg("modeSeg", "mode", () => { store.set("mode", S.mode); modeUI(); schedule(); });
+$("crispBox").addEventListener("change", (e) => { S.crisp = e.target.checked; store.set("crisp", S.crisp); schedule(); });
 $("itersRange").addEventListener("input", (e) => { $("itersOut").textContent = e.target.value; });
 $("itersRange").addEventListener("change", (e) => { S.kopfIters = +e.target.value; store.set("kopfIters", S.kopfIters); schedule(); });
 const slider = (id, key, out, fmt = (v) => v) => $(id).addEventListener("input", (e) => {
@@ -1543,6 +1628,7 @@ document.addEventListener("keydown", (e) => {
   const mode = store.get("mode"), iters = store.get("kopfIters");
   if (["dominant", "mean", "detail"].includes(mode)) S.mode = mode;
   if (Number.isFinite(iters) && iters >= 5 && iters <= 100) { S.kopfIters = iters; $("itersRange").value = iters; $("itersOut").textContent = iters; }
+  S.crisp = $("crispBox").checked = store.get("crisp") === true;
   modeUI();
   const sh = store.get("sharpen");
   if (sh && sh.strength >= 0 && sh.strength <= 200 && sh.radius >= 1 && sh.radius <= 16) {

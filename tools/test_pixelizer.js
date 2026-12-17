@@ -22,8 +22,8 @@ class ImageData {
     else { this.data = a; this.width = b; this.height = c; }
   }
 }
-const names = "cellEdges, gridLock, kopfDownscale,kuwahara, unsharp, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON";
-const { cellEdges, gridLock, kopfDownscale,kuwahara, unsharp, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON } =
+const names = "cellEdges, gridLock, kopfDownscale, crispSnap, kuwahara, unsharp, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON";
+const { cellEdges, gridLock, kopfDownscale, crispSnap, kuwahara, unsharp, reducePalette, snapToPalette, paletteFromJSON, colourCount, detectGrid, adjustColour, edgeProfile, followEdges, gridAxes, removeStrayPixels, smoothJaggies, thinOutlines, srgbToOklab, oklabToSrgb, lum, paletteToJSON } =
   new Function("ImageData", section + "\nreturn { " + names + " };")(ImageData);
 
 let passed = 0;
@@ -165,6 +165,9 @@ test("kopfDownscale keeps a 2-px dark dot in skin that dominant and mean both lo
   const out = kopfDownscale(img, 24, 24, 6, 0, 0);
   assert(hasDot(out), "dot kept");
   assert(near(px(out, 0, 0).slice(0, 3), SKIN, 1), "skin in the corner");
+  const crisp = crispSnap(img, 24, 24, 6, 0, 0, out);
+  assert(hasDot(crisp), "dot kept when crisp");
+  assert(near(px(crisp, 0, 0).slice(0, 3), SKIN, 1), "skin in the corner when crisp");
 });
 
 test("kopfDownscale: a hard two-colour edge gives no blended pixels", () => {
@@ -178,13 +181,45 @@ test("kopfDownscale: a hard two-colour edge gives no blended pixels", () => {
   }
 });
 
+// A blend sitting mid-kernel can survive, so this bounds the total over every ramp position, not each pixel.
+test("crispSnap: soft two-colour ramps lose part of the blend", () => {
+  const A = [200, 60, 50], B = [40, 70, 160], ends = [A, B].map((c) => srgbToOklab(...c));
+  const off = (im) => {
+    let sum = 0;
+    for (let y = 0; y < im.height; y++) for (let x = 0; x < im.width; x++) {
+      const c = srgbToOklab(...px(im, x, y).slice(0, 3));
+      sum += Math.min(...ends.map((e) => Math.hypot(e[0] - c[0], e[1] - c[1], e[2] - c[2])));
+    }
+    return sum;
+  };
+  let blended = 0, crisp = 0;
+  for (let start = 10; start < 22; start++) {
+    const mix = (x) => Math.min(1, Math.max(0, (x - start) / 4));
+    const img = fill(new ImageData(36, 12), (x) => A.map((v, i) => Math.round(v + (B[i] - v) * mix(x))));
+    const down = kopfDownscale(img, 36, 12, 6, 0, 0), before = down.data.slice();
+    crisp += off(crispSnap(img, 36, 12, 6, 0, 0, down));
+    assert.deepStrictEqual(down.data, before, "input result left alone");
+    blended += off(down);
+  }
+  console.log("  (crisp keeps " + (100 * crisp / blended).toFixed(0) + "% of the blend)");
+  assert(crisp < 0.8 * blended, crisp + " vs " + blended);
+});
+
+test("crispSnap leaves a flat colour unchanged and keeps transparent cells", () => {
+  const c = [173, 121, 96], img = fill(new ImageData(40, 30), () => c);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) img.data[(y * 40 + x) * 4 + 3] = 0;
+  const out = crispSnap(img, 40, 30, 6, 0, 0, kopfDownscale(img, 40, 30, 6, 0, 0, 20));
+  assert.strictEqual(px(out, 0, 0)[3], 0);
+  for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) if (x || y) assert.deepStrictEqual(px(out, x, y), [...c, 255], `${x},${y}`);
+});
+
 test("kopfDownscale: 256x256 at cell 6, default round cap, runs in under ~12 s", () => {
   const img = fill(new ImageData(256, 256), (x, y) => {
     const b = ((x >> 5) + (y >> 5)) & 1 ? 190 : 70, n = (rnd() - 0.5) * 30;
     return [b + n, b * 0.8 + n, b * 0.6 + n];
   });
   const t = Date.now();
-  kopfDownscale(img, 256, 256, 6, 0, 0);
+  crispSnap(img, 256, 256, 6, 0, 0, kopfDownscale(img, 256, 256, 6, 0, 0));
   const ms = Date.now() - t;
   assert(ms < 12000, ms + " ms");
   console.log("  (" + ms + " ms)");

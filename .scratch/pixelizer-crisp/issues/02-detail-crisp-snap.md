@@ -32,3 +32,8 @@ Why: user finds Detail mode gives the best faces but looks blurry; Dominant is c
 - [ ] `node tools/test_pixelizer.js` passes
 - [ ] CODEMAP tools row updated, under 400 chars; `scripts/lint_tokens.sh` clean
 - [ ] Human QA: on prologue_james_meeting shots, Detail + Crisp looks noticeably sharper than Detail alone while faces stay as good as Detail
+
+## Implementation notes (2026-12-17)
+- Recipe steps 1+3 (gamma weights, heavier group) changed only 0.1-0.3% of pixels on real shots: kernels settle on in-between colours. Agreed instead: spatial-Gaussian weights only, group nearest the fitted colour.
+- Crisp image computed with the fit and cached beside it (kernels not cached).
+- UNMET: soft-ramp criterion. On a 3-px ramp, averaged over positions, crisp keeps 70% of the blend. Flat weights over the whole region pass it but wreck eyes. Left open for QA.
