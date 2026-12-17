@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] 5 events registered and reachable via secret offers
-- [ ] Each has a found-out roll and a done message from the offerer
-- [ ] Tests walk each event's accept → complete path by card key
-- [ ] All prose in PROSE.md §15–17, flagged PROSE-REVIEW
+- [x] 5 events registered and reachable via secret offers
+- [x] Each has a found-out roll and a done message from the offerer
+- [x] Tests walk each event's accept → complete path by card key
+- [x] All prose in PROSE.md §15–17, flagged PROSE-REVIEW
