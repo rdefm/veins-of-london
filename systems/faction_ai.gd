@@ -1751,7 +1751,9 @@ static func _planned_move(observer: String, target: String, day: int) -> Diction
 # plans need constants.json factionRivalry on.
 
 static func war_doctrine(faction_id: String) -> Dictionary:
-	return GameData.FACTIONS[faction_id]["warDoctrine"]
+	var doctrine: Dictionary = GameData.FACTIONS[faction_id]["warDoctrine"]
+	var overrides: Dictionary = Muscle.establishment(faction_id).get("warDoctrine", {})
+	return doctrine if overrides.is_empty() else doctrine.merged(overrides, true)
 
 
 static func new_war_plan() -> Dictionary:
@@ -1804,6 +1806,46 @@ static func note_war_loot(faction_id: String, vein_id: String, target: String = 
 	if not looted.has(vein_id):
 		looted.append(vein_id)
 	plan["lootedVeins"] = looted
+
+
+# { veinId: { factionId, day } }; absent until the first vein is recorded.
+static func _taken_veins() -> Dictionary:
+	return _war().get("takenVeins", {})
+
+
+# Records a vein the player took from a faction whose doctrine has
+# retakeDelayDays.
+static func note_vein_taken(faction_id: String, vein_id: String) -> void:
+	if not war_doctrine(faction_id).has("retakeDelayDays"):
+		return
+	if not _war().has("takenVeins"):
+		_war()["takenVeins"] = {}
+	_war()["takenVeins"][vein_id] = { "factionId": faction_id, "day": _day() }
+
+
+static func forget_taken_vein(vein_id: String) -> void:
+	_taken_veins().erase(vein_id)
+
+
+# Ids of the veins faction_id wants back from the player.
+static func retake_targets(faction_id: String) -> Array:
+	var taken := _taken_veins()
+	return taken.keys().filter(func(id: String) -> bool: return taken[id]["factionId"] == faction_id)
+
+
+# The day a retake raid is due whatever the cadence says: retakeDelayDays after
+# the earliest loss no war raid has followed yet; -1 with none.
+static func _retake_due_day(faction_id: String, last_raid_day: int) -> int:
+	var due := -1
+	var taken := _taken_veins()
+	var raidable := _raidable_veins(faction_id, Shares.PLAYER).map(func(o: Dictionary) -> String: return o["vein"]["id"])
+	for vein_id in retake_targets(faction_id):
+		var day := int(taken[vein_id]["day"])
+		if day < last_raid_day or not raidable.has(vein_id):
+			continue
+		var deadline := day + int(war_doctrine(faction_id)["retakeDelayDays"])
+		due = deadline if due < 0 else mini(due, deadline)
+	return due
 
 
 static func _apply_war_raids() -> void:
@@ -2070,7 +2112,11 @@ static func _big_raid_moves(faction_id: String, target: String) -> Array:
 		count = mini(count, floori(float(GameState.state["factions"][faction_id]["resources"]) / cost))
 	if count < mini(options.size(), int(war_doctrine(faction_id)["raidsPerRaidDay"])):
 		return []
+	var retakes := retake_targets(faction_id) if target == Shares.PLAYER else []
 	options.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_retake := retakes.has(a["vein"]["id"])
+		if a_retake != retakes.has(b["vein"]["id"]):
+			return a_retake
 		return _raid_damage(faction_id, a) > _raid_damage(faction_id, b))
 	var moves := []
 	for option in options.slice(0, mini(count, _mannable_raids(faction_id))):
@@ -2087,12 +2133,18 @@ static func _war_raids_blocked(faction_id: String, target: String) -> bool:
 	return moves_blocked(faction_id, target) or Perks.racket_blocks(faction_id, target, MOVE_VEIN_RAID)
 
 
-# The first day from `from_day` on which the faction's cadence allows a raid.
+# The first day from `from_day` on which the faction's cadence, or a retake
+# falling due, allows a raid.
 static func _war_raid_due_day(faction_id: String, target: String, from_day: int) -> int:
 	var last := int(side_plan(faction_id, target).get("lastRaidDay", -1))
 	if last < 0:
 		return from_day
-	return maxi(from_day, last + int(war_doctrine(faction_id)["raidCadenceDays"]))
+	var due := last + int(war_doctrine(faction_id)["raidCadenceDays"])
+	if target == Shares.PLAYER:
+		var retake := _retake_due_day(faction_id, last)
+		if retake >= 0:
+			due = mini(due, maxi(retake, last + 1))
+	return maxi(from_day, due)
 
 
 # The vein raid the faction can make on target now, or {}.
@@ -2100,7 +2152,9 @@ static func _war_raid_candidate(faction_id: String, target: String) -> Dictionar
 	if _war_raids_blocked(faction_id, target) or _mannable_raids(faction_id) == 0:
 		return {}
 	var move := {}
-	if war_doctrine(faction_id)["claimPolicy"].get("retargetLooted", false):
+	if target == Shares.PLAYER:
+		move = _vein_raid_candidate(faction_id, target, retake_targets(faction_id))
+	if move.is_empty() and war_doctrine(faction_id)["claimPolicy"].get("retargetLooted", false):
 		var looted: Array = side_plan(faction_id, target).get("lootedVeins", [])
 		move = _vein_raid_candidate(faction_id, target, looted)
 	if move.is_empty():
@@ -2139,7 +2193,8 @@ static func _wcfg() -> Dictionary:
 # nagLevel, explained, truces: [ { parties: [a, b], startDay, endDay,
 # dailyBonus, weekly: [ { from, to, amount } ] } ], negotiation: {} or the
 # player's talks in progress (see new_negotiation), peaceCooldown:
-# { factionId: day talks may reopen }, plans: see "War plans" }.
+# { factionId: day talks may reopen }, plans: see "War plans", takenVeins?:
+# see note_vein_taken }.
 static func new_war_state() -> Dictionary:
 	return { "wars": [], "lastHostile": {}, "hits": {}, "cashMark": {}, "weariness": {}, "nagLevel": 0, "explained": false, "truces": [], "negotiation": {}, "peaceCooldown": {}, "plans": {} }
 

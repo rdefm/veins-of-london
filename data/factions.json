@@ -352,7 +352,7 @@
     "aggressionPersonality": 0.93,
     "warDoctrine": { "raidCadenceDays": 2, "raidDayIntervalDays": 10, "raidsPerRaidDay": 3, "squad": { "size": 2 }, "claimPolicy": { "policy": "claim", "baseChance": 0.55, "sellChance": 0.15 }, "prepDays": 3, "ambushChance": 0.0, "prep": { "extraHiresPerDay": 2, "extraReserve": 4, "itemStock": { "failsafe": 3, "nearMiss": 3, "sodsLaw": 3 } } },
     "weariness": { "acceptPeace": 30, "offerPeace": 55 },
-    "establishment": { "guardLevelBonus": 1, "guardCountMult": 1.5, "weariness": { "acceptPeace": 75, "offerPeace": 90 } },
+    "establishment": { "guardLevelBonus": 1, "guardCountMult": 1.5, "weariness": { "acceptPeace": 75, "offerPeace": 90 }, "warDoctrine": { "retakeDelayDays": 2, "raidCadenceDays": 1, "raidDayIntervalDays": 4, "raidsPerRaidDay": 3 } },
     "claimWeights": { "base": 1, "presence": 17, "primaryOre": 6, "secondaryOre": 3 },
     "crafts": [
       "failsafe",

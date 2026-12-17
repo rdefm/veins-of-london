@@ -83,6 +83,7 @@ static func claim_vein(site_id: String) -> void:
 	Intel.gain(Shares.PLAYER, faction_id, Intel.SOURCE_RAID)
 	FactionAI.note_hostile_act(Shares.PLAYER, faction_id)
 	FactionAI.note_loss(faction_id, Shares.PLAYER, Factions.lost_vein_value(faction_vein))
+	FactionAI.note_vein_taken(faction_id, vein_id)
 
 	Factions.adjust_player_relation(faction_id, CLAIM_RELATION_HIT, "claim")
 	Grudges.answer(faction_id)
@@ -772,6 +773,7 @@ static func transfer_player_vein_to_faction(vein: Dictionary, site: Dictionary, 
 	var vein_id: String = vein["id"]
 	player["veins"] = player["veins"].filter(func(v): return v["id"] != vein_id)
 	Sites.release_vein_slot(vein)
+	FactionAI.forget_taken_vein(vein_id)
 	FactionAI.note_player_vein_lost()
 	# Act 2 T8a (spec §6.8a): a no-op unless vein_id is the one col_a2_nadia_
 	# defend was watching, in which case it re-targets rather than dead-ending.
