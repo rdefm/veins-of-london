@@ -185,16 +185,45 @@ static func _decay_gratitude(faction_id: String) -> void:
 			gratitude.erase(contact_id)
 
 
+# The non-leader contender with the highest standing (data order on ties), or "".
+static func _top_rival(faction_id: String) -> String:
+	var leader := leader_of(faction_id)
+	var rival := ""
+	for m in contenders(faction_id):
+		var id: String = m["contactId"]
+		if id != leader and (rival == "" or standing_of(id) > standing_of(rival)):
+			rival = id
+	return rival
+
+
+# Read-only view of the succession race: { leader, standings: [{ contactId,
+# standing }] in data order, rival (top non-leader, or ""), gap (rival minus
+# leader standing, negative while the leader is ahead), margin, daysHeld,
+# daysNeeded }. daysHeld counts only while this rival still holds the margin.
+static func race_summary(faction_id: String) -> Dictionary:
+	var leader := leader_of(faction_id)
+	var rival := _top_rival(faction_id)
+	var margin := int(_scfg()["margin"])
+	var gap := standing_of(rival) - standing_of(leader) if rival != "" else 0
+	var succession: Dictionary = GameState.state["factions"][faction_id]["succession"]
+	var counting: bool = rival != "" and gap >= margin and succession["challenger"] == rival
+	return {
+		"leader": leader,
+		"standings": contenders(faction_id).map(func(m): return { "contactId": m["contactId"], "standing": standing_of(m["contactId"]) }),
+		"rival": rival,
+		"gap": gap,
+		"margin": margin,
+		"daysHeld": int(succession["days"]) if counting else 0,
+		"daysNeeded": int(_scfg()["days"]),
+	}
+
+
 static func _update_challenge(faction_id: String) -> void:
 	var faction: Dictionary = GameState.state["factions"][faction_id]
 	var leader := leader_of(faction_id)
 	var succession: Dictionary = faction["succession"]
 	var standing: Dictionary = faction["standing"]
-	var challenger := ""
-	for m in contenders(faction_id):
-		var id: String = m["contactId"]
-		if id != leader and (challenger == "" or int(standing[id]) > int(standing[challenger])):
-			challenger = id
+	var challenger := _top_rival(faction_id)
 	if challenger == "" or int(standing[challenger]) - int(standing.get(leader, 0)) < int(_scfg()["margin"]):
 		succession["challenger"] = ""
 		succession["days"] = 0

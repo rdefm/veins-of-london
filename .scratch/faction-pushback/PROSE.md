@@ -42,6 +42,17 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 ## 10–12 — Succession display, backing a challenger, dirt on the leader
 
+10, all in `faction_incidents.json` `succession.display` (Register dossier):
+
+- title "Who runs it"
+- no inside man: "{leader} is in charge."
+- bar label for the leader: "{name} · in charge"
+- leader ahead: "{leader} leads {rival} by {gap}."
+- tied: "{rival} is level with {leader}."
+- rival ahead, short of the margin: "{rival} leads by {gap} · needs {margin} to challenge"
+- counting down: "{rival} leads by {gap} · {left} days to take over" / "{rival} leads by {gap} · 1 day to take over"
+- rule line: "A takeover needs a lead of {margin}, held {needed} days. Held so far: {held}."
+
 ## 13 — Secret offers (per prize tier, per offerer)
 
 ## 14 — Hawk vein-intel offer

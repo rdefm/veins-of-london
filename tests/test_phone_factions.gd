@@ -110,6 +110,25 @@ func run() -> void:
 		phone.free()
 	)
 
+	run_case("dossier_shows_the_full_race_only_with_an_inside_man", func():
+		GameState.reset()
+		GameState.state["factions"]["firm"]["standing"]["mercer"] = 68
+		var phone := _open_dossier("firm")
+		var texts := NodeQuery.label_texts(phone)
+		assert_true(texts.has("Lusk is in charge."), "leader only")
+		assert_true(not texts.has("68"), "standing hidden")
+		phone.free()
+		GameState.state["contacts"]["lusk"]["unlocked"] = true
+		GameState.state["contacts"]["lusk"]["relation"] = int(GameData.FACTION_INCIDENTS["personal"]["insideManAt"])
+		GameState.state["factions"]["firm"]["relation"] = FactionAI.warning_line("firm") - 1
+		KeyMembers.daily_tick()
+		phone = _open_dossier("firm")
+		texts = NodeQuery.label_texts(phone)
+		for expected in ["Lusk · in charge", "Mercer", "50", "68", "Mercer leads by 18 · 4 days to take over"]:
+			assert_true(texts.has(expected), "missing %s" % expected)
+		phone.free()
+	)
+
 	run_case("dossier_shows_benefits_ladder_open_with_current_tier_marker", func():
 		GameState.reset()
 		GameState.state["factions"]["guild"]["relation"] = 30

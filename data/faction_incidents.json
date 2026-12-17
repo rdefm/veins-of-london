@@ -1,6 +1,16 @@
 {
   "queueCap": 6,
-  "succession": { "margin": 15, "days": 5, "weights": { "favourKept": 6, "favourFailed": -6, "questStep": 8, "hostileAct": 2, "peaceDeal": 4, "warLoss": -10 } },
+  "succession": { "margin": 15, "days": 5, "weights": { "favourKept": 6, "favourFailed": -6, "questStep": 8, "hostileAct": 2, "peaceDeal": 4, "warLoss": -10 }, "display": {
+    "title": "Who runs it",
+    "leaderOnly": "{leader} is in charge.",
+    "inCharge": "{name} · in charge",
+    "ahead": "{leader} leads {rival} by {gap}.",
+    "level": "{rival} is level with {leader}.",
+    "behind": "{rival} leads by {gap} · needs {margin} to challenge",
+    "countdown": "{rival} leads by {gap} · {left} days to take over",
+    "countdownOne": "{rival} leads by {gap} · 1 day to take over",
+    "rule": "A takeover needs a lead of {margin}, held {needed} days. Held so far: {held}."
+  } },
   "personal": {
     "insideManAt": 60, "horizonDays": 7, "repeatDays": 5, "leakChance": 0.15, "leakAmount": 6,
     "offerAt": 80, "offerRelationHit": 10, "offerPersonalGain": 20, "offerStandingGain": 15, "offerLeaderLoss": 15, "offerGoodsShare": 0.25, "gratitudeMult": 0.5, "gratitudeFloor": 0.1, "gratitudeDecay": 0.1,

@@ -118,7 +118,7 @@ A named person in a faction the player can message and gift to: Lusk for the Fir
 
 **Contender**: a key member with seat `speaker` or `lieutenant` (opposing `hawk`/`dove` outlooks); Hakim is a non-contender member.
 
-**Standing**: hidden 0–100 per contender (`factions[id].standing[contactId]`), distinct from the player's personal `relation` with them.
+**Standing**: 0–100 per contender (`factions[id].standing[contactId]`), hidden unless the player has an inside man in that faction, distinct from the player's personal `relation` with them.
 
 **Leader**: the contender currently leading a faction (`factions[id].leader`); the speaker follows the leader.
 

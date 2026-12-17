@@ -165,6 +165,39 @@ func run() -> void:
 		assert_eq(firm["succession"]["days"], 0)
 	)
 
+	run_case("race_summary_with_no_rival_ahead", func():
+		GameState.reset()
+		var race := KeyMembers.race_summary("firm")
+		assert_eq([race["leader"], race["rival"], race["gap"], race["daysHeld"]], ["lusk", "mercer", 0, 0])
+		assert_eq(race["standings"], [{ "contactId": "lusk", "standing": 50 }, { "contactId": "mercer", "standing": 50 }])
+		var cfg: Dictionary = GameData.FACTION_INCIDENTS["succession"]
+		assert_eq([race["margin"], race["daysNeeded"]], [int(cfg["margin"]), int(cfg["days"])])
+	)
+
+	run_case("race_summary_with_a_rival_under_the_margin", func():
+		GameState.reset()
+		var margin := int(GameData.FACTION_INCIDENTS["succession"]["margin"])
+		var firm: Dictionary = GameState.state["factions"]["firm"]
+		firm["standing"]["mercer"] = 50 + margin - 1
+		KeyMembers.daily_tick()
+		var race := KeyMembers.race_summary("firm")
+		assert_eq([race["rival"], race["gap"], race["daysHeld"]], ["mercer", margin - 1, 0])
+	)
+
+	run_case("race_summary_counts_the_days_a_challenger_has_held_the_margin", func():
+		GameState.reset()
+		var margin := int(GameData.FACTION_INCIDENTS["succession"]["margin"])
+		var firm: Dictionary = GameState.state["factions"]["firm"]
+		firm["standing"]["mercer"] = 50 + margin + 3
+		KeyMembers.daily_tick()
+		KeyMembers.daily_tick()
+		var race := KeyMembers.race_summary("firm")
+		assert_eq([race["rival"], race["gap"], race["daysHeld"]], ["mercer", margin + 3, 2])
+		firm["standing"]["mercer"] = 50
+		assert_eq(KeyMembers.race_summary("firm")["daysHeld"], 0, "margin lost since the last tick")
+		assert_eq(firm["succession"]["days"], 2, "read only")
+	)
+
 	run_case("succession_queues_the_incident_from_the_new_leader", func():
 		GameState.reset()
 		GameState.state["world"]["day"] = 20
@@ -228,11 +261,14 @@ func run() -> void:
 		GameState.state["factionEscalation"]["targets"]["firm"] = { "player": { "warnedBand": FactionAI.BAND_RAID, "lastMoveDay": -1 } }
 		var plans := FactionAI.planned_moves(7).filter(func(p): return p["factionId"] == "firm" and p["targetId"] == Shares.PLAYER)
 		assert_true(not plans.is_empty(), "a move is planned")
+		# Leak messages are random, so they are left out of the count.
+		var unleaked := func() -> int:
+			return GameState.state["messages"]["lusk"].filter(func(msg): return msg["text"] != GameData.FACTION_INCIDENTS["personal"]["leakLine"]).size()
 		KeyMembers.inside_man_tick()
-		var count: int = GameState.state["messages"]["lusk"].size()
+		var count: int = unleaked.call()
 		assert_true(count > 0, "warned")
 		KeyMembers.inside_man_tick()
-		assert_eq(GameState.state["messages"]["lusk"].size(), count, "not repeated within repeatDays")
+		assert_eq(unleaked.call(), count, "not repeated within repeatDays")
 	)
 
 	run_case("inside_man_leaks_intel_on_their_faction_to_the_player", func():

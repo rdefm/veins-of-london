@@ -5,7 +5,8 @@
 # meter, pressure and war/truce first, then
 # Available now (favour request or owed favour R§3.10 "Favours", partner price
 # ask and trouble asks R§3.10 "Partners", Negotiate while at war, Gift R§3.10
-# "Gifts", Guild Marketplace and Join), then description, identity, the Market
+# "Gifts", Guild Marketplace and Join), then the succession race (leader only
+# without an inside man), description, identity, the Market
 # footprint grid, and collapsible Intel and Activity (newest first). The
 # directory page also routes to Market shares (Ore/Crafting toggle, ore choice,
 # one percentage bar per producer) and London politics: a 5x5 upper-triangle
@@ -108,6 +109,7 @@ func _build_dossier(content: VBoxContainer, faction_id: String) -> void:
 	box.add_child(_build_dossier_top(faction_id))
 	box.add_child(_build_breakdown(faction_id))
 	box.add_child(_build_available(faction_id))
+	box.add_child(_build_race(faction_id))
 	box.add_child(_wrap(f["description"], 13, _ink()))
 	box.add_child(_build_identity(faction_id))
 	box.add_child(_build_footprint(faction_id))
@@ -833,6 +835,39 @@ func _build_available(faction_id: String) -> Control:
 	for action in ContactCards.build_membership_actions(faction_id):
 		_restyle_buttons(action)
 		box.add_child(action)
+	return box
+
+
+# With an inside man (R§3.10 "Key members"): a standing bar per contender and
+# the live challenge. Without one: only who leads.
+func _build_race(faction_id: String) -> Control:
+	var text: Dictionary = GameData.FACTION_INCIDENTS["succession"]["display"]
+	var race := KeyMembers.race_summary(faction_id)
+	var box := UI.vbox(4)
+	box.add_child(_text(String(text["title"]).to_upper(), 11, _oxide()))
+	var leader_name := Contacts.display_name(race["leader"])
+	if KeyMembers.inside_man(faction_id) == "":
+		box.add_child(_wrap(String(text["leaderOnly"]).format({ "leader": leader_name }), 13, _ink()))
+		return box
+	for entry in race["standings"]:
+		var member_name := Contacts.display_name(entry["contactId"])
+		if entry["contactId"] == race["leader"]:
+			member_name = String(text["inCharge"]).format({ "name": member_name })
+		box.add_child(ShareRow.make(member_name, float(entry["standing"]) / 100.0, str(entry["standing"])))
+	if race["rival"] == "":
+		return box
+	var gap: int = race["gap"]
+	var left: int = race["daysNeeded"] - race["daysHeld"]
+	var key := "countdownOne" if left == 1 else "countdown"
+	if gap < 0:
+		key = "ahead"
+	elif gap == 0:
+		key = "level"
+	elif gap < int(race["margin"]):
+		key = "behind"
+	var values := { "leader": leader_name, "rival": Contacts.display_name(race["rival"]), "gap": absi(gap), "margin": race["margin"], "left": left, "needed": race["daysNeeded"], "held": race["daysHeld"] }
+	box.add_child(_wrap(String(text[key]).format(values), 13, _ink()))
+	box.add_child(_wrap(String(text["rule"]).format(values), 12, _muted()))
 	return box
 
 
