@@ -146,7 +146,7 @@
       <label for="itersRange">Detail rounds (max): <span id="itersOut">50</span></label>
       <input type="range" id="itersRange" min="5" max="100" step="5" value="50" style="width:100%">
       <label class="row"><input type="checkbox" id="crispBox"> Crisp colours</label>
-      <p class="hint">Each art pixel takes one of the colours under it instead of a blend, so edges stay sharp.</p>
+      <p class="hint">Sharper edges: each art pixel leans to one side of an edge instead of blending. Soft edges can keep some blend.</p>
       <p class="hint" id="detailOut" style="color:var(--accent)">Runs automatically whenever the grid changes.</p>
     </div>
     <p class="hint">Detail fits each art pixel to the shapes under it (content-adaptive downscale), so small features like eyes survive. Slow on big images; outline share and sample core don't apply, and edge-following is ignored.</p>

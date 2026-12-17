@@ -406,7 +406,11 @@ binary and the godot-ai MCP server; `soak.sh` repeats the playthrough test.
 
 ## tools/*.py, *.html, *.js — asset/content pipeline tooling
 
-`dial_art_build.py` builds the Dial menu component sprites (grid-locked Lens/Movement, tip-up `dial_needle`) and hand-drawn overlays/`comp_label_*` into `assets/hq/dial/`. `png_io.py` is a pure-stdlib PNG reader/writer. `pixel_grid.py` is the shared grid-lock (mean or dominant colour per cell, grid offset)/palette-snap helper (pixelize, plate compositor, art judge) plus the judge's pixel metrics. `pixelizer.html` is a standalone browser tool: open/drop an image, pre-clean (contrast, saturation, Kuwahara flatten, unsharp sharpen), fractional cell size/columns/offset (or auto-detect), optional edge-following (borders snap to nearest strong edge within ±N px, drawn in the overlay), dominant/average cells with dark/light share priority (thin lines, eye whites) or "Detail" cells (Kopf 2013 content-adaptive downscale, run in a cancellable Web Worker with round progress, optional "Crisp colours" unblending; mode remembered), OKLab colour reduce or palette JSON, optional native-result cleanups (stray pixels, jagged-edge smoothing, 2px→1px outline thinning), build/save a shared palette from several images (per-image weighted OKLab k-means), save native/upscaled PNG; its marked "Image maths (pure)" section is unit-tested by `test_pixelizer.js`. `make_palette_swatch.py` renders
+`dial_art_build.py` builds the Dial menu component sprites (grid-locked Lens/Movement, tip-up `dial_needle`) and hand-drawn overlays/`comp_label_*` into `assets/hq/dial/`. `png_io.py` is a pure-stdlib PNG reader/writer. `pixel_grid.py` is the shared grid-lock (mean or dominant colour per cell, grid offset)/palette-snap helper (pixelize, plate compositor, art judge) plus the judge's pixel metrics.
+
+`pixelizer.html` is a standalone browser image-to-pixel-art tool: clean-up filters, grid lock (dominant/average, or Kopf "Detail" in a Web Worker, optional "Crisp colours"), palette reduce/build, native-result cleanups, PNG export. Its "Image maths (pure)" section is tested by `test_pixelizer.js`.
+
+`make_palette_swatch.py` renders
 the palette swatch; `pack_daily_cycle.py` preserves the retired cycle-atlas pipeline.
 `quest-editor-mobile.html`
 is the mobile quest draft editor (bundles for `data/events/*.json`), sharing a byte-identical "Choice mechanics" section (option id/check/requires/goto/exit flag, hub advance rule, event `at`) with `storyboard.html`; `test_quest_editor.js`
