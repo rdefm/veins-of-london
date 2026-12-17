@@ -236,6 +236,10 @@ func run() -> void:
 		assert_true(SaveManager.import_string(JSON.stringify(save))["ok"])
 		assert_eq(GameState.state["factionPressure"], FactionAI.new_pressure_state(), "backfilled empty")
 		assert_eq(FactionAI.pressure_label("firm"), "Calm")
+		assert_eq(FactionAI.relation_breakdown("firm"), {}, "no breakdown yet")
+		save["factionPressure"] = { "snapshots": {}, "collectiveFirmJoined": false }
+		assert_true(SaveManager.import_string(JSON.stringify(save))["ok"])
+		assert_eq(GameState.state["factionPressure"]["hits"], {}, "hits backfilled")
 	)
 
 	run_case("escalation_state_and_headlines_round_trip_and_backfill", func():

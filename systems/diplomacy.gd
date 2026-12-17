@@ -206,7 +206,7 @@ static func _clear_owed(faction_id: String) -> void:
 # The owed favour went unanswered: the debt is written off at a relation cost.
 static func _refuse_owed(faction_id: String) -> void:
 	_clear_owed(faction_id)
-	Factions.adjust_player_relation(faction_id, -int(_acfg()["refuseRelationLoss"]))
+	Factions.adjust_player_relation(faction_id, -int(_acfg()["refuseRelationLoss"]), "owedFavour")
 	KeyMembers.send(faction_id, _acfg()["owedFailLine"])
 
 
@@ -324,13 +324,13 @@ static func _close(entry: Dictionary, kept: bool, deltas: Dictionary = {}) -> vo
 	accepted().erase(entry)
 	var faction_id: String = entry["factionId"]
 	var default_delta := int(_cfg()["relationGain"]) if kept else -int(_cfg()["failRelationLoss"])
-	Factions.adjust_player_relation(faction_id, int(deltas.get("relation", default_delta)))
+	Factions.adjust_player_relation(faction_id, int(deltas.get("relation", default_delta)), "favour")
 	if kept:
 		for enemy in enemies_of(faction_id):
 			Intel.gain(Shares.PLAYER, enemy, Intel.SOURCE_FAVOUR)
 	var rival := String(deltas.get("rival", ""))
 	if GameData.FACTIONS.has(rival) and rival != faction_id and deltas.has("rivalRelation"):
-		Factions.adjust_player_relation(rival, int(deltas["rivalRelation"]))
+		Factions.adjust_player_relation(rival, int(deltas["rivalRelation"]), "favour")
 	if deltas.has("memberRelation"):
 		Contacts.award_relation(KeyMembers.speaker_for(faction_id), int(deltas["memberRelation"]))
 	KeyMembers.note_favour(String(entry.get("memberId", KeyMembers.speaker_for(faction_id))), kept)
@@ -487,7 +487,7 @@ static func gift_item(contact_id: String, recipe_key: String) -> Dictionary:
 static func _land_gift(contact_id: String, gain: int, reaction: String) -> Dictionary:
 	var count := recent_gifts(contact_id) + 1
 	_gifts()[contact_id] = { "lastDay": int(GameState.state["world"]["day"]), "count": count }
-	Factions.adjust_player_relation(KeyMembers.faction_of(contact_id), gain)
+	Factions.adjust_player_relation(KeyMembers.faction_of(contact_id), gain, "gift")
 	Contacts.award_relation(contact_id, gain)
 	KeyMembers.introduce(contact_id)
 	Messages.append(contact_id, "them", _gcfg()["lines"][contact_id][reaction])

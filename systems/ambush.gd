@@ -105,7 +105,7 @@ static func resolve(faction_id: String, won: bool, district: String = "") -> voi
 	if not GameState.state["factions"].has(faction_id):
 		return
 	if won:
-		Factions.adjust_player_relation(faction_id, -int(_cfg()["winRelationHit"]))
+		Factions.adjust_player_relation(faction_id, -int(_cfg()["winRelationHit"]), "ambush")
 		Grudges.answer(faction_id)
 	else:
 		if district == "":

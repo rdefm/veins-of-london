@@ -81,7 +81,7 @@ static func perform(move_id: String, faction_id: String, site_id: String = "") -
 			_leak(faction_id, m)
 
 	FactionAI.note_hostile_act(Shares.PLAYER, faction_id)
-	Factions.adjust_player_relation(faction_id, -int(_cfg()["relationHit"]))
+	Factions.adjust_player_relation(faction_id, -int(_cfg()["relationHit"]), "marketMove")
 	Grudges.answer(faction_id)
 	Notify.push(String(m["log"]) % GameData.FACTIONS[faction_id]["shortName"])
 	EventBus.mark_changed()

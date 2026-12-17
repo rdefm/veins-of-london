@@ -225,7 +225,7 @@ static func hire(candidate_id: String, top_up: bool = false) -> Dictionary:
 	if not paid["ok"]:
 		return paid
 	if poached_from != null:
-		Factions.adjust_player_relation(poached_from, -poach_relation_cost())
+		Factions.adjust_player_relation(poached_from, -poach_relation_cost(), "poach")
 	var c: Dictionary = GameState.state["contacts"][candidate_id]
 	var start_level := int(candidate(candidate_id)["startLevel"])
 	var skill_id := skill(candidate_id)

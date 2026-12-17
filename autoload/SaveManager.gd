@@ -431,6 +431,7 @@ func backfill_defaults(save: Dictionary) -> Dictionary:
 const MERGED_SLICES: Array[String] = [
 	"collective", "world", "player", "home", "sales", "flags", "business",
 	"barometer", "morningAccounts", "guardUpkeep", "factionWar", "factionConclave",
+	"factionPressure",
 ]
 # Maps keyed by data ids: the merge never adds entries inside them.
 const ID_KEYED_MAPS: Array[String] = ["moveLevels", "roomSeats"]
@@ -1041,6 +1042,12 @@ func _restore_int_types(state: Dictionary) -> void:
 	for entry in state.get("gifts", {}).values():
 		for key in ["lastDay", "count"]:
 			_int_key(entry, key)
+
+	var pressure: Dictionary = state.get("factionPressure", {})
+	for row in pressure.get("hits", {}).values():
+		_int_dict_values(row)
+	for row in pressure.get("snapshots", {}).values():
+		_int_key(row.get(Shares.PLAYER, {}).get("breakdown", {}), "total")
 
 	for group in state.get("factionStances", {}).values():
 		for entry in group.values():

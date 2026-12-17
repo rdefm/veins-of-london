@@ -184,7 +184,7 @@ static func cancel(contract_id: String) -> Dictionary:
 	var contract := _find_active(contract_id)
 	if contract.is_empty():
 		return { "ok": false, "reason": "Contract not found." }
-	Factions.adjust_player_relation(Offers.ensure_counterparty(contract), -int(GameData.OFFER_COUNTERPARTY["cancelRelationHit"]))
+	Factions.adjust_player_relation(Offers.ensure_counterparty(contract), -int(GameData.OFFER_COUNTERPARTY["cancelRelationHit"]), "cancel")
 	var sales: Dictionary = GameState.state["sales"]
 	active_contracts().erase(contract)
 	sales["priorityOrder"].erase(contract_id)

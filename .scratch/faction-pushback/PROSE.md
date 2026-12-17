@@ -29,6 +29,12 @@ Every new line of player-facing prose written for this batch lands here, grouped
 
 ## 06 / 18 — Register relation breakdown and levers (labels, hints)
 
+06, all in `constants.json` `factionPressure.breakdown`:
+
+- title "What's moving your relation", total "Yesterday's change", empty "Nothing moved it yesterday."
+- terms: "Your share of {primary} calc", "Your share of {secondary} calc", "Your crafting in their calc", "Your veins on their turf", "How big you've got", "Districts you hold", "You look soft", "Your reputation for violence", "You supply their rivals", "Mutual partners vouch", "You supply them", "Contracts with them", "Daily limit and rounding"
+- acts: "You claimed their vein", "Caught looting their vein", "Spotted at their vein", "Stockpile raid", "You saw off their ambush", "Your move against them", "Contract cancelled", "Favour ignored", "Peace talks failed", "Took a quiet offer", "Poached their staff", "You broke a truce", "Truce", "Favour", "Gift", "Answered a grudge", "Helped a partner", "Business done", "Everything else"
+
 ## 07–09 — Conclave war notices
 
 ## 10–12 — Succession display, backing a challenger, dirt on the leader

@@ -94,6 +94,22 @@ func run() -> void:
 	)
 
 
+	run_case("dossier_lists_the_relation_breakdown_with_signed_numbers_and_total", func():
+		GameState.reset()
+		var phone := _open_dossier("guild")
+		var copy: Dictionary = GameData.FACTION_PRESSURE["breakdown"]
+		assert_true(NodeQuery.label_texts(phone).has(copy["empty"]), "empty before a rollover")
+		phone.free()
+		GameState.state["factionPressure"]["snapshots"]["guild"] = { "player": { "delta": 0.0, "breakdown": {
+			"lines": [{ "key": "primaryOre", "value": -1.5 }, { "key": "claim", "value": -40 }, { "key": "limit", "value": 0.5 }], "total": -41 } } }
+		phone = _open_dossier("guild")
+		var texts := NodeQuery.label_texts(phone)
+		var ore := String(GameData.FACTIONS["guild"]["primaryOre"]).capitalize()
+		for expected in [String(copy["title"]).to_upper(), "Your share of %s calc" % ore, "-1.5", copy["labels"]["claim"], "-40", "+0.5", copy["total"], "-41"]:
+			assert_true(texts.has(expected), "missing %s" % expected)
+		phone.free()
+	)
+
 	run_case("dossier_shows_benefits_ladder_open_with_current_tier_marker", func():
 		GameState.reset()
 		GameState.state["factions"]["guild"]["relation"] = 30

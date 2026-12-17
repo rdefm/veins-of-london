@@ -522,7 +522,7 @@ static func _charge(price: int, bank_label: String) -> bool:
 	if player["cash"] < price:
 		return false
 	Bank.debit(price, bank_label)
-	Factions.adjust_player_relation("network", RELATION_GAIN)
+	Factions.adjust_player_relation("network", RELATION_GAIN, "trade")
 	RelationAccrual.accrue_faction("network", price)
 	EventBus.mark_changed()
 	return true

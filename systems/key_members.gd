@@ -376,7 +376,7 @@ static func accept_offer(contact_id: String) -> bool:
 			Raiding.transfer_holdings_share_to_player(faction_id, float(cfg["offerGoodsShare"]))
 		PRIZE_TIP:
 			Intel.raise(Shares.PLAYER, faction_id, maxi(0, Intel.level_at(Intel.STOCKPILE_LOCATION) - Intel.meter(Shares.PLAYER, faction_id)))
-	Factions.adjust_player_relation(faction_id, -int(cfg["offerRelationHit"]))
+	Factions.adjust_player_relation(faction_id, -int(cfg["offerRelationHit"]), "secretOffer")
 	Contacts.award_relation(contact_id, int(cfg["offerPersonalGain"]))
 	adjust_standing(contact_id, int(cfg["offerStandingGain"]))
 	adjust_standing(leader_of(faction_id), -int(cfg["offerLeaderLoss"]))

@@ -256,6 +256,7 @@ static func migrate_save(save: Dictionary, had_stances: bool) -> void:
 # factions.json aggressionPersonality.
 
 const SNAPSHOT_SCALE := 1000.0
+const SOURCE_DRIFT := "drift"
 
 
 static func _pcfg() -> Dictionary:
@@ -267,10 +268,75 @@ static func _weight(key: String) -> float:
 
 
 # state.factionPressure: { snapshots: { observerId: { targetId: { threat,
-# dependence, delta } } }, collectiveFirmJoined }. targetId "player" or a
-# faction id; delta is the unrounded directional drift.
+# dependence, delta } } }, hits: { factionId: { source: int } },
+# collectiveFirmJoined }. targetId "player" or a faction id; delta is the
+# unrounded directional drift. hits logs each player-relation change since the
+# last seal_breakdown(); a "player" row carries the sealed breakdown:
+# { lines: [{ key, value }], total }.
 static func new_pressure_state() -> Dictionary:
-	return { "snapshots": {}, "collectiveFirmJoined": false }
+	return { "snapshots": {}, "hits": {}, "collectiveFirmJoined": false }
+
+
+static func log_relation_change(faction_id: String, source: String, amount: int) -> void:
+	if amount == 0:
+		return
+	var hits: Dictionary = GameState.state["factionPressure"]["hits"]
+	var row: Dictionary = hits.get(faction_id, {})
+	row[source] = int(row.get(source, 0)) + amount
+	hits[faction_id] = row
+
+
+# Signed relation points each threat and dependence term contributes to the
+# observer's drift toward the player, to one decimal, before cap and rounding.
+static func _drift_terms(observer: String) -> Dictionary:
+	var out := {}
+	if _is_held(observer, Shares.PLAYER):
+		return out
+	var scale := personality(observer)
+	var threats := threat_terms(observer, Shares.PLAYER)
+	for key in threats:
+		out[key] = snappedf(-scale * float(threats[key]), 0.1)
+	var supports := dependence_terms(observer, Shares.PLAYER)
+	for key in supports:
+		out[key] = snappedf(scale * float(supports[key]), 0.1)
+	return out
+
+
+# Rollover step: turns the day's logged changes into each player row's
+# breakdown and empties the log. The drift change is split into its terms,
+# with "limit" holding what cap, floor and rounding took off them.
+static func seal_breakdown() -> void:
+	var pressure: Dictionary = GameState.state["factionPressure"]
+	for faction_id in GameData.FACTIONS.keys():
+		var row: Dictionary = pressure["snapshots"].get(faction_id, {}).get(Shares.PLAYER, {})
+		if row.is_empty():
+			continue
+		var hits: Dictionary = pressure["hits"].get(faction_id, {})
+		var lines: Array = []
+		var rest := float(hits.get(SOURCE_DRIFT, 0))
+		var terms: Dictionary = row.get("terms", {})
+		for key in terms:
+			rest -= float(terms[key])
+			if not is_zero_approx(float(terms[key])):
+				lines.append({ "key": key, "value": float(terms[key]) })
+		rest = snappedf(rest, 0.1)
+		if not is_zero_approx(rest):
+			lines.append({ "key": "limit", "value": rest })
+		var total := 0
+		for source in hits:
+			total += int(hits[source])
+			if source != SOURCE_DRIFT and int(hits[source]) != 0:
+				lines.append({ "key": source, "value": int(hits[source]) })
+		row.erase("terms")
+		row["breakdown"] = { "lines": lines, "total": total }
+	pressure["hits"] = {}
+	EventBus.mark_changed()
+
+
+# The last sealed breakdown of the faction's player relation; {} before one.
+static func relation_breakdown(faction_id: String) -> Dictionary:
+	var row: Dictionary = GameState.state["factionPressure"]["snapshots"].get(faction_id, {})
+	return row.get(Shares.PLAYER, {}).get("breakdown", {})
 
 
 static func personality(faction_id: String) -> float:
@@ -299,31 +365,51 @@ static func _is_held(observer: String, target: String) -> bool:
 
 # Threat(observer → target), never below 0. target is "player" or a faction.
 static func threat(observer: String, target: String) -> float:
-	var f: Dictionary = GameData.FACTIONS[observer]
-	var value := _weight("primaryOre") * Shares.ore_share(target, f["primaryOre"])
-	value += _weight("secondaryOre") * Shares.ore_share(target, f["secondaryOre"])
-	value += _weight("crafting") * _crafting_share_in_items(observer, target)
-	value += _weight("homeVeins") * home_vein_share(observer, target)
-	value += _weight("size") * size_share(target)
-	if target == Shares.PLAYER:
-		value += _weight("playerDistricts") * Turf.player_controlled_count()
-		value += Grudges.soft_pressure()
-		value += Warmonger.pressure()
-	value += _jealousy(observer, target)
-	value -= _weight("partnerShield") * _shared_partners(observer, target)
+	var value := 0.0
+	for term in threat_terms(observer, target).values():
+		value += float(term)
 	return maxf(value, 0.0)
+
+
+# The named parts of threat(); partnerShield is negative.
+static func threat_terms(observer: String, target: String) -> Dictionary:
+	var f: Dictionary = GameData.FACTIONS[observer]
+	var terms := {
+		"primaryOre": _weight("primaryOre") * Shares.ore_share(target, f["primaryOre"]),
+		"secondaryOre": _weight("secondaryOre") * Shares.ore_share(target, f["secondaryOre"]),
+		"crafting": _weight("crafting") * _crafting_share_in_items(observer, target),
+		"homeVeins": _weight("homeVeins") * home_vein_share(observer, target),
+		"size": _weight("size") * size_share(target),
+	}
+	if target == Shares.PLAYER:
+		terms["playerDistricts"] = _weight("playerDistricts") * Turf.player_controlled_count()
+		terms["soft"] = Grudges.soft_pressure()
+		terms["warmonger"] = Warmonger.pressure()
+	terms["jealousy"] = _jealousy(observer, target)
+	terms["partnerShield"] = -_weight("partnerShield") * _shared_partners(observer, target)
+	return terms
 
 
 # Dependence(observer → target): only the player supplies a faction or
 # holds contracts with it, so a faction target scores 0.
 static func dependence(observer: String, target: String) -> float:
+	var value := 0.0
+	for term in dependence_terms(observer, target).values():
+		value += float(term)
+	return value
+
+
+static func dependence_terms(observer: String, target: String) -> Dictionary:
 	if target != Shares.PLAYER:
-		return 0.0
+		return {}
 	var contracts := 0
 	for contract in Contracts.active_contracts():
 		if String(contract.get("counterparty", "")) == observer:
 			contracts += 1
-	return _weight("supplierShare") * Shares.intake_share(observer) + _weight("perContract") * contracts
+	return {
+		"supplierShare": _weight("supplierShare") * Shares.intake_share(observer),
+		"contracts": _weight("perContract") * contracts,
+	}
 
 
 # clamp(personality × (dependence − threat), ±dailyCap); 0 while held.
@@ -433,12 +519,13 @@ static func apply_pressure() -> void:
 				"dependence": _snap(dependence(observer, target)),
 				"delta": _snap(drift(observer, target)),
 			}
+		row[Shares.PLAYER]["terms"] = _drift_terms(observer)
 		snapshots[observer] = row
 	Shares.end_cache()
 	pressure["snapshots"] = snapshots
 	for faction_id in ids:
 		if not _is_held_player(faction_id):
-			Factions.adjust_player_relation(faction_id, roundi(snapshots[faction_id][Shares.PLAYER]["delta"]))
+			Factions.adjust_player_relation(faction_id, roundi(snapshots[faction_id][Shares.PLAYER]["delta"]), SOURCE_DRIFT)
 	for pair in _pairs():
 		if is_held_pair(pair[0], pair[1]):
 			continue
@@ -2347,9 +2434,9 @@ static func _relation_between(party_a: String, party_b: String) -> int:
 
 static func _adjust_between(party_a: String, party_b: String, delta: int) -> void:
 	if party_a == Shares.PLAYER:
-		Factions.adjust_player_relation(party_b, delta)
+		Factions.adjust_player_relation(party_b, delta, "truce")
 	elif party_b == Shares.PLAYER:
-		Factions.adjust_player_relation(party_a, delta)
+		Factions.adjust_player_relation(party_a, delta, "truce")
 	else:
 		Factions.adjust_relation(party_a, party_b, delta)
 
@@ -2411,7 +2498,7 @@ static func break_truce(breaker: String, victim: String) -> void:
 	var log_cfg: Dictionary = _tcfg()["log"]
 	if breaker == Shares.PLAYER:
 		for faction_id in GameData.FACTIONS.keys():
-			Factions.adjust_player_relation(faction_id, penalty)
+			Factions.adjust_player_relation(faction_id, penalty, "brokenTruce")
 		log_activity(victim, log_cfg["brokenByPlayer"])
 	else:
 		for faction_id in GameData.FACTIONS.keys():
@@ -2889,7 +2976,7 @@ static func _fail_talks(faction_id: String, line_key: String) -> void:
 	if negotiation().get("factionId", "") == faction_id:
 		_war()["negotiation"] = {}
 	_war()["peaceCooldown"][faction_id] = _day() + int(cfg["cooldownDays"])
-	Factions.adjust_player_relation(faction_id, -int(cfg["failRelation"]))
+	Factions.adjust_player_relation(faction_id, -int(cfg["failRelation"]), "talks")
 	log_activity(faction_id, cfg["log"]["failed"])
 	KeyMembers.send(faction_id, cfg["lines"][line_key])
 	EventBus.mark_changed()

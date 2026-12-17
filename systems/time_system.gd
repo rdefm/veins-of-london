@@ -291,6 +291,7 @@ static func daily_tick() -> void:
 	JamesDial.daily_tick()                       # ⑧g5 James's Dial chain summons
 	BusinessQuest.maybe_trigger_closing()      # ⑧h after ⑥.4b's payday record
 	BoardMeetings.monday_rollover()            # ⑧i Monday: judge the board goal after ⑥.4 renewals and ⑥.4b payday, then open the week's meeting
+	FactionAI.seal_breakdown()                   # ⑧j after every step that moves a player relation
 	MorningAccountsSystem.finish_rollover(morning_context)
 	EventBus.day_ticked.emit(GameState.state["world"]["day"])
 	TimingLog.lap("⑦-⑧ dial, objectives, triggers")

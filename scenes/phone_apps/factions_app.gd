@@ -26,6 +26,7 @@ const PRODUCER_NAMES := { Shares.PLAYER: "You", Shares.INDEPENDENTS: "Independen
 
 const ROW_META := "register_row"
 const ROUTE_META := "register_route"
+const BREAKDOWN_META := "register_breakdown"
 const METER_RANGE := 100
 const SHARE_BAR_META := "share_bar_producer"
 const SHARE_ORE_META := "share_ore"
@@ -105,6 +106,7 @@ func _build_dossier(content: VBoxContainer, faction_id: String) -> void:
 	var f: Dictionary = GameData.FACTIONS[faction_id]
 	var box := UI.vbox(14)
 	box.add_child(_build_dossier_top(faction_id))
+	box.add_child(_build_breakdown(faction_id))
 	box.add_child(_build_available(faction_id))
 	box.add_child(_wrap(f["description"], 13, _ink()))
 	box.add_child(_build_identity(faction_id))
@@ -776,6 +778,41 @@ static func _war_truce_text(faction_id: String) -> String:
 	if not truce.is_empty():
 		return "Truce until %s" % Calendar.format_day(int(truce["endDay"]))
 	return ""
+
+
+# Yesterday's relation change as named signed terms and their total.
+func _build_breakdown(faction_id: String) -> Control:
+	var text: Dictionary = GameData.FACTION_PRESSURE["breakdown"]
+	var box := UI.vbox(4)
+	box.set_meta(BREAKDOWN_META, faction_id)
+	box.add_child(_text(String(text["title"]).to_upper(), 11, _oxide()))
+	var data := FactionAI.relation_breakdown(faction_id)
+	var lines: Array = data.get("lines", [])
+	if lines.is_empty():
+		box.add_child(_wrap(text["empty"], 12, _muted()))
+		return box
+	var f: Dictionary = GameData.FACTIONS[faction_id]
+	var names := { "primary": _ore_name(f["primaryOre"]), "secondary": _ore_name(f["secondaryOre"]) }
+	for line in lines:
+		var label: String = text["labels"].get(line["key"], text["labels"]["other"])
+		box.add_child(_breakdown_line(label.format(names), _signed(float(line["value"])), _muted()))
+	box.add_child(_divider())
+	box.add_child(_breakdown_line(text["total"], _signed(float(data["total"])), _ink()))
+	return box
+
+
+static func _breakdown_line(label: String, value: String, colour: Color) -> Control:
+	var row := UI.hbox(8)
+	row.add_child(UI.expand_fill(_wrap(label, 12, colour)))
+	row.add_child(_text(value, 12, _ink()))
+	return row
+
+
+# Signed, with a decimal only when the value has one.
+static func _signed(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return "%+d" % roundi(value)
+	return "%+.1f" % value
 
 
 # Existing gated actions and current pending or owed requests, before the

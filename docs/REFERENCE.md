@@ -622,6 +622,12 @@ state = {
   },
   factionPressure: {                     # §3.1 "Pressure"
     snapshots: { observerId: { "player"|factionId: {threat, dependence, delta} } },
+                                         # "player" rows also carry breakdown: {lines: [{key, value}], total},
+                                         # sealed at rollover: drift split into its terms ("limit" = cap/floor/rounding)
+                                         # plus the day's other changes by source; total = change applied
+                                         # "terms" sits on the row only between pressure (⑥.5f) and the seal
+                                         # (⑧j, after every step that moves a player relation)
+    hits: { factionId: { source: int } },  # player-relation changes since the last seal
     collectiveFirmJoined: bool,
   },
 
@@ -1438,7 +1444,7 @@ A save without `boardMeetings.lastProse` backfills `[]` (no `saveVersion` bump).
 
 A save without `shares` backfills `{ days: [] }` (empty buckets). No `saveVersion` bump.
 
-A save without `factionPressure` backfills `{ snapshots: {}, collectiveFirmJoined: false }` (every pressure label reads from a delta of 0 until the next rollover). No `saveVersion` bump.
+A save without `factionPressure` (or its `hits`) backfills `{ snapshots: {}, hits: {}, collectiveFirmJoined: false }` (every pressure label reads from a delta of 0 until the next rollover). No `saveVersion` bump.
 
 Every load clamps player and pair relations to −100..100, makes `factionRelations` symmetric (each pair gets the rounded mean of its two directions) and backfills a missing faction `activityLog` as `[]`. A save without `factionStances` gets the starting pair stances; a pair relation outside its starting stance's band is set to that stance's `startingRelation`; player stances are read from relation without overlap or hysteresis (Collective held neutral per §3.1 "Stances"). No `saveVersion` bump.
 

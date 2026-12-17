@@ -35,10 +35,13 @@ static func join(faction_id: String) -> Dictionary:
 
 # Player-toward-faction relation (state.factions[id].relation), distinct
 # from the faction-to-faction matrix below (state.factionRelations).
-# Clamped to FactionAI's relation range.
-static func adjust_player_relation(faction_id: String, delta: int) -> void:
+# Clamped to FactionAI's relation range. The applied change is logged under
+# `source` (a constants.json factionPressure.breakdown label key).
+static func adjust_player_relation(faction_id: String, delta: int, source: String = "other") -> void:
 	var f: Dictionary = GameState.state["factions"][faction_id]
-	f["relation"] = FactionAI.clamp_relation(int(f["relation"]) + delta)
+	var before := int(f["relation"])
+	f["relation"] = FactionAI.clamp_relation(before + delta)
+	FactionAI.log_relation_change(faction_id, source, int(f["relation"]) - before)
 	EventBus.mark_changed()
 
 

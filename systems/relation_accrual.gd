@@ -77,7 +77,7 @@ static func _accrue(lane_id: String, amount: int) -> void:
 		# Dispatched generically on the lane's container so a new lane never
 		# needs this switch touched; both branches emit state_changed themselves.
 		if lane["container"] == "factions":
-			Factions.adjust_player_relation(lane["id"], points)
+			Factions.adjust_player_relation(lane["id"], points, "trade")
 			Notify.push("Trade builds your standing with %s (+%d)." % [GameData.FACTIONS[lane["id"]]["name"], points], Notify.CATEGORY_SUCCESS)
 		else:
 			Contacts.award_relation(lane["id"], points)

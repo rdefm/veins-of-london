@@ -146,7 +146,7 @@ static func assay_rank(recipe_key: String) -> int:
 # A completely delivered assay commission adds the Guild relation it promised.
 static func note_assay_complete(contract: Dictionary) -> void:
 	if contract.get("templateId", "") == GameData.OFFER_ASSAY["template"]:
-		Factions.adjust_player_relation("guild", int(GameData.OFFER_ASSAY["relation"]))
+		Factions.adjust_player_relation("guild", int(GameData.OFFER_ASSAY["relation"]), "trade")
 
 
 static func random_templates() -> Array:

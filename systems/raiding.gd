@@ -84,7 +84,7 @@ static func claim_vein(site_id: String) -> void:
 	FactionAI.note_hostile_act(Shares.PLAYER, faction_id)
 	FactionAI.note_loss(faction_id, Shares.PLAYER, Factions.lost_vein_value(faction_vein))
 
-	Factions.adjust_player_relation(faction_id, CLAIM_RELATION_HIT)
+	Factions.adjust_player_relation(faction_id, CLAIM_RELATION_HIT, "claim")
 	Grudges.answer(faction_id)
 	Warmonger.record(Warmonger.ACT_RAID_CLAIM)
 	MapEvents.queue_seed_claim(district, vein_id, "player")
@@ -115,7 +115,7 @@ static func loot_vein(site_id: String, caught: bool, depth: int = -1) -> void:
 	Grudges.answer(vein["factionId"])
 	if caught:
 		Warmonger.record(Warmonger.ACT_RAID_LOOT)
-		Factions.adjust_player_relation(vein["factionId"], LOOT_RELATION_HIT)
+		Factions.adjust_player_relation(vein["factionId"], LOOT_RELATION_HIT, "loot")
 		FactionAI.note_hostile_act(Shares.PLAYER, vein["factionId"])
 		FactionAI.note_loss(vein["factionId"], Shares.PLAYER, float(Market.line_total("ore", Market.quote("ore", vein["oreType"]), qty)))
 
@@ -168,7 +168,7 @@ static func back_out(site_id: String, alert: int) -> void:
 	var cfg: Dictionary = GameData.RAID_SECURITY["wary"]
 	var site: Variant = Sites.find_site(site_id)
 	if alert == 1 and site != null and site["factionVein"] != null:
-		Factions.adjust_player_relation(String(site["factionVein"]["factionId"]), -int(cfg["relationHit"]))
+		Factions.adjust_player_relation(String(site["factionVein"]["factionId"]), -int(cfg["relationHit"]), "seen")
 	var wary: Dictionary = GameState.state.get("siteWary", {})
 	wary[site_id] = int(GameState.state["world"]["day"]) + int(cfg["days"])
 	GameState.state["siteWary"] = wary
@@ -451,7 +451,7 @@ static func _stockpile_raid_consequences(faction_id: String, value_lost: float) 
 	Intel.gain(Shares.PLAYER, faction_id, Intel.SOURCE_RAID)
 	FactionAI.note_hostile_act(Shares.PLAYER, faction_id)
 	FactionAI.note_loss(faction_id, Shares.PLAYER, value_lost)
-	Factions.adjust_player_relation(faction_id, int(_stockpile_cfg()["relationHit"]))
+	Factions.adjust_player_relation(faction_id, int(_stockpile_cfg()["relationHit"]), "stockpile")
 	Grudges.answer(faction_id)
 	Warmonger.record(Warmonger.ACT_STOCKPILE_RAID)
 	Intel.relocate_stockpile(faction_id)

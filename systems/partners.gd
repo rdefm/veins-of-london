@@ -254,7 +254,7 @@ static func accept_trouble(pending_id: String, option: String) -> Dictionary:
 	if not result.get("ok", false):
 		return result
 	Messages.resolve_pending(pending_id)
-	Factions.adjust_player_relation(faction_id, int(_cfg()["trouble"]["relationGain"]))
+	Factions.adjust_player_relation(faction_id, int(_cfg()["trouble"]["relationGain"]), "partnerHelp")
 	KeyMembers.send(faction_id, _line(faction_id, "thanks"))
 	EventBus.mark_changed()
 	return result

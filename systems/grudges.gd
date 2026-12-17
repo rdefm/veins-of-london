@@ -62,7 +62,7 @@ static func answer(faction_id: String) -> void:
 	grudges.erase(faction_id)
 	if grudge.has("siteId"):
 		_effects()["revenge"][String(grudge["siteId"])] = _day() + int(_cfg()["revengeDays"])
-	Factions.adjust_player_relation(faction_id, int(_cfg()["answerRelationGain"]))
+	Factions.adjust_player_relation(faction_id, int(_cfg()["answerRelationGain"]), "grudge")
 	Notify.push(String(_cfg()["log"]["answered"]) % GameData.FACTIONS[faction_id]["shortName"], Notify.CATEGORY_SUCCESS)
 	EventBus.mark_changed()
 

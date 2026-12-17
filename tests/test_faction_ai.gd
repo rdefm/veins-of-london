@@ -158,6 +158,56 @@ func run() -> void:
 		assert_eq(FactionAI.player_stance("guild"), FactionAI.HOSTILE)
 	)
 
+	run_case("the_sealed_breakdown_names_each_term_and_totals_the_applied_change", func():
+		_fresh()
+		Shares.record_ore("player", "physics", 10)
+		Shares.record_ore("firm", "physics", 10)
+		var before := _player_relation("firm")
+		Factions.adjust_player_relation("firm", Raiding.CLAIM_RELATION_HIT, "claim")
+		_pressure_days(1)
+		FactionAI.seal_breakdown()
+		var breakdown := FactionAI.relation_breakdown("firm")
+		assert_eq(int(breakdown["total"]), _player_relation("firm") - before, "total is the applied change")
+		var values := {}
+		var sum := 0.0
+		for line in breakdown["lines"]:
+			values[line["key"]] = float(line["value"])
+			sum += float(line["value"])
+		assert_almost_eq(sum, float(breakdown["total"]), 0.001, "lines add up to the total")
+		assert_eq(values["claim"], float(Raiding.CLAIM_RELATION_HIT))
+		assert_true(values["primaryOre"] < 0.0 and values["size"] < 0.0, "threat terms are negative")
+		assert_true(values.has("limit"), "the daily cap shows as its own line")
+		_pressure_days(1)
+		FactionAI.seal_breakdown()
+		var keys: Array = FactionAI.relation_breakdown("firm")["lines"].map(func(l: Dictionary) -> String: return l["key"])
+		assert_true(not keys.has("claim"), "a hit shows for its own day only")
+	)
+
+	run_case("the_breakdown_total_is_the_clamped_change_and_held_factions_have_no_terms", func():
+		_fresh()
+		Factions.adjust_player_relation("guild", -95)
+		_pressure_days(1)
+		FactionAI.seal_breakdown()
+		var before := _player_relation("guild")
+		Factions.adjust_player_relation("guild", -40, "claim")
+		Factions.adjust_player_relation("collective", 3, "gift")
+		Factions.adjust_player_relation("collective", 2, "favour")
+		Factions.adjust_player_relation("collective", -2, "favour")
+		_pressure_days(1)
+		FactionAI.seal_breakdown()
+		assert_eq(int(FactionAI.relation_breakdown("guild")["total"]), _player_relation("guild") - before, "the clamped change, not the -40 asked")
+		assert_eq(FactionAI.relation_breakdown("collective")["lines"], [{ "key": "gift", "value": 3 }])
+	)
+
+	run_case("the_daily_rollover_seals_the_breakdown", func():
+		GameState.reset()
+		var before := _player_relation("guild")
+		Factions.adjust_player_relation("guild", -7, "marketMove")
+		TimeSystem.daily_tick()
+		assert_eq(int(FactionAI.relation_breakdown("guild")["total"]), _player_relation("guild") - before)
+		assert_eq(GameState.state["factionPressure"]["hits"], {}, "log emptied")
+	)
+
 	run_case("a_high_player_share_of_the_firms_primary_ore_lowers_firm_relation_by_at_most_the_cap", func():
 		_fresh()
 		Shares.record_ore("player", "physics", 10)

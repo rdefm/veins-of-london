@@ -3384,6 +3384,7 @@
 		"factionPenalties",
 		"factionPressure",
 		"factionPressure.collectiveFirmJoined",
+		"factionPressure.hits",
 		"factionPressure.snapshots",
 		"factionRelations",
 		"factionRelations.collective",
