@@ -8,8 +8,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] New prize kind; hawks offer it at the vein tier (decide vs plain vein via data order)
-- [ ] Weakened-security record on the vein: expires after 3 days or first raid
-- [ ] Raid on that vein fields fewer guards / cameras off while active (test)
-- [ ] Network Map / vein info show the weakened state
-- [ ] Offer prose in PROSE.md §14
+- [x] New prize kind; hawks offer it at the vein tier (decide vs plain vein via data order)
+- [x] Weakened-security record on the vein: expires after 3 days or first raid
+- [x] Raid on that vein fields fewer guards / cameras off while active (test)
+- [x] Network Map / vein info show the weakened state
+- [x] Offer prose in PROSE.md §14
