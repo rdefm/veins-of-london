@@ -101,6 +101,50 @@
       "message": "Highgate. She'll offer you sherry. Accept it, and don't finish it.",
       "done": "Signed, dated and witnessed by a neighbour. It's the tidiest thing to reach me this year. I'm obliged to you.",
       "foundOutLine": "Ingram's clerk was posting a summons on Mrs Pettifer's street. They know who called. It's in their ledger now, which is worse than mine."
+    },
+    "courier_locker": {
+      "offerer": "courier",
+      "objective": "job_courier_locker",
+      "eventId": "job_courier_locker",
+      "reward": "tip",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"There's a parcel locker by Old Street roundabout. Number seventeen. I filled it for {leader} for a year, then they changed who empties it and didn't tell me. Go and see what's in there. I can't, they know my helmet.\"",
+      "message": "Code's 4471. If it beeps twice, that's normal. Three times isn't.",
+      "done": "So that's who they've got doing my round. Good. I mean it's not good. But now I know, and I don't forget who went.",
+      "foundOutLine": "Locker's got a camera. The desk has a still of you at seventeen, and they've asked me who your friend is. That's cost us both."
+    },
+    "courier_platform": {
+      "offerer": "courier",
+      "objective": "job_courier_platform",
+      "eventId": "job_courier_platform",
+      "reward": "vein",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"Danuta does the night rota for the people who watch our veins. She knows which one {leader} has stopped looking at, but she won't say it on a phone, and not to me, because {leader} has me followed on Thursdays. Meet her. Bring nothing back on paper.\"",
+      "message": "London Bridge, the bench under the departures board. She has a wheeled case and no patience.",
+      "done": "Danuta says you listened and didn't write anything down. She's never said that about me. I've done my end before anyone at the desk looked up.",
+      "foundOutLine": "One of the desk's people was at London Bridge and watched you two not talking to each other. Badly, they say. It's got back."
+    },
+    "pryce_luncheon": {
+      "offerer": "pryce",
+      "objective": "job_pryce_luncheon",
+      "eventId": "job_pryce_luncheon",
+      "reward": "goods",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"Once a month {leader} takes luncheon at a club on Pall Mall with somebody who is in no diary. I'd like a name. Anyone from my office would be recognised, and you, with respect, would not.\"",
+      "message": "The bus stop opposite the club. Luncheon ends at three. It has never ended early.",
+      "done": "I know that name. So will some other people, when it suits me. That was neatly done, and you're on the good list.",
+      "foundOutLine": "The club's porter keeps a note of loiterers, and Fairweather reads it over the port. You're described. So, by implication, am I."
+    },
+    "pryce_archivist": {
+      "offerer": "pryce",
+      "objective": "job_pryce_archivist",
+      "eventId": "job_pryce_archivist",
+      "reward": "vein",
+      "foundOut": { "chance": 0.5, "standingLoss": 10, "relationLoss": 10 },
+      "pitch": "\"A Mr Abbott kept the Conclave's minutes for thirty years, including the ones that weren't taken. He retired with a copy. {leader} believes he's gaga. I'd like you to collect an envelope from him before anyone revises that opinion.\"",
+      "message": "St James's Park, the bench facing the pelicans. Take seed. He won't talk to a person without seed.",
+      "done": "Mr Abbott's handwriting is as good as ever, and so is his memory. I'm very pleased. I don't say that in writing, so enjoy it.",
+      "foundOutLine": "Somebody from the chamber walks in that park at lunch. It has been minuted that you call on retired staff. Fairweather has initialled it."
     }
   },
   "entries": {

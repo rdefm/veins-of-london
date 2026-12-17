@@ -1,0 +1,12 @@
+{
+  "id": "job_courier_locker",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Old Street", "speaker": null, "text": "The lockers stand in a yellow bank beside a vape shop, humming. Seventeen is at knee height, so you'll be crouching with your back to the road."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "A man on a moped is eating noodles at the kerb with his engine off. He has a Network lanyard tucked into his shirt."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "The screen is waiting for a code, and he can see it from there.", "choices": [{"label": "Key it in", "effects": [{"op": "leadership_found_out", "job": "courier_locker"}], "result_text": "Each digit beeps. The noodles stop on the third."}, {"label": "Wait him out", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "courier_locker", "chance": 0.1}], "result_text": "You read every flavour in the vape shop window. He finishes, stretches and rides off."}]},
+    {"key": "c4", "type": "narration", "label": null, "speaker": null, "text": "Inside is a jiffy bag of blank SIM cards and a receipt for a burger. The receipt has a rota pencilled on the back."},
+    {"key": "c5", "type": "narration", "label": null, "speaker": null, "text": "You photograph the rota and put everything back the way it was, burger side up. Courier will want the rota before the next round goes out."}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "courier_locker" }, { "op": "set_screen", "screen": "phone" }]
+}

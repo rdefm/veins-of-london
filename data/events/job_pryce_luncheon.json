@@ -1,0 +1,12 @@
+{
+  "id": "job_pryce_luncheon",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — Pall Mall", "speaker": null, "text": "The club has no name on the door. You stand at the bus stop opposite and let several buses go."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "The porter comes out in a bottle-green coat to look at the weather, and then at you."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "The door opens. Two figures pause on the step, under one umbrella.", "choices": [{"label": "Get closer", "effects": [{"op": "leadership_found_out", "job": "pryce_luncheon"}], "result_text": "You cross for a better look. The porter watches you the whole way."}, {"label": "Keep your distance", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "pryce_luncheon", "chance": 0.1}], "result_text": "They talk on the step for most of the afternoon. You learn the whole of route 9."}]},
+    {"key": "c4", "type": "narration", "label": null, "speaker": null, "text": "One is Fairweather, saying nothing with great warmth. The other has a ministerial car and a carrier bag he's trying to keep out of sight."},
+    {"key": "c5", "type": "narration", "label": null, "speaker": null, "text": "The car's pass is on the dashboard with a name on it. You write it on your hand. Pryce will want it before it washes off."}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "pryce_luncheon" }, { "op": "set_screen", "screen": "phone" }]
+}

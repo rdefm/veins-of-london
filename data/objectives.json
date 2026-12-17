@@ -400,6 +400,50 @@
     "completeFlag": "jobWrenProxyDone",
     "questline": "leadership_guild"
   },
+  "job_courier_locker": {
+    "id": "job_courier_locker",
+    "briefAction": { "to": "thread", "contactId": "courier" },
+    "title": "Empty Courier's locker on Old Street. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobCourierLockerTaken",
+    "completeFlag": "jobCourierLockerDone",
+    "questline": "leadership_network"
+  },
+  "job_courier_platform": {
+    "id": "job_courier_platform",
+    "briefAction": { "to": "thread", "contactId": "courier" },
+    "title": "Meet Danuta at London Bridge for Courier. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobCourierPlatformTaken",
+    "completeFlag": "jobCourierPlatformDone",
+    "questline": "leadership_network"
+  },
+  "job_pryce_luncheon": {
+    "id": "job_pryce_luncheon",
+    "briefAction": { "to": "thread", "contactId": "pryce" },
+    "title": "Find out who Fairweather lunches with, for Pryce. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobPryceLuncheonTaken",
+    "completeFlag": "jobPryceLuncheonDone",
+    "questline": "leadership_conclave"
+  },
+  "job_pryce_archivist": {
+    "id": "job_pryce_archivist",
+    "briefAction": { "to": "thread", "contactId": "pryce" },
+    "title": "Collect Mr Abbott's envelope in St James's Park for Pryce. Check Contacts.",
+    "detail": "",
+    "type": "flag_true",
+    "params": {},
+    "activateFlag": "jobPryceArchivistTaken",
+    "completeFlag": "jobPryceArchivistDone",
+    "questline": "leadership_conclave"
+  },
   "job_des_winston": {
     "id": "job_des_winston",
     "briefAction": { "to": "thread", "contactId": "des" },

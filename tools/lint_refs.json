@@ -611,6 +611,24 @@
 			"choiceCards": {},
 			"observations": {}
 		},
+		"job_courier_locker": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_courier_platform": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
 		"job_des_marshes": {
 			"choiceCards": {
 				"c3": [
@@ -639,6 +657,24 @@
 			"observations": {}
 		},
 		"job_mercer_weighbridge": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_pryce_archivist": {
+			"choiceCards": {
+				"c3": [
+					"",
+					""
+				]
+			},
+			"observations": {}
+		},
+		"job_pryce_luncheon": {
 			"choiceCards": {
 				"c3": [
 					"",
@@ -4674,6 +4710,14 @@
 		"objectives.dial_seed.active",
 		"objectives.dial_seed.complete",
 		"objectives.dial_seed.progress",
+		"objectives.job_courier_locker",
+		"objectives.job_courier_locker.active",
+		"objectives.job_courier_locker.complete",
+		"objectives.job_courier_locker.progress",
+		"objectives.job_courier_platform",
+		"objectives.job_courier_platform.active",
+		"objectives.job_courier_platform.complete",
+		"objectives.job_courier_platform.progress",
 		"objectives.job_des_marshes",
 		"objectives.job_des_marshes.active",
 		"objectives.job_des_marshes.complete",
@@ -4690,6 +4734,14 @@
 		"objectives.job_mercer_weighbridge.active",
 		"objectives.job_mercer_weighbridge.complete",
 		"objectives.job_mercer_weighbridge.progress",
+		"objectives.job_pryce_archivist",
+		"objectives.job_pryce_archivist.active",
+		"objectives.job_pryce_archivist.complete",
+		"objectives.job_pryce_archivist.progress",
+		"objectives.job_pryce_luncheon",
+		"objectives.job_pryce_luncheon.active",
+		"objectives.job_pryce_luncheon.complete",
+		"objectives.job_pryce_luncheon.progress",
 		"objectives.job_wren_proxy",
 		"objectives.job_wren_proxy.active",
 		"objectives.job_wren_proxy.complete",

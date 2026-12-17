@@ -263,3 +263,63 @@ PROSE-REVIEW: all new.
   - option "Walk the block": You do the block until he's gone. The block is uphill in both directions.
 - `job_wren_proxy` `c4` (Mrs Pettifer): "Wren." She holds the letter at arm's length. "Still counting, is Wren. Somebody ought to. Sherry?"
 - `job_wren_proxy` `c5` (Mrs Pettifer): She signs with a fountain pen that has been waiting. "I stopped going when they locked the stores from the members. Tell Wren I remember where the key was."
+
+**Courier — "Locker 17"**
+
+- `questOffers.courier_locker.pitch`: "There's a parcel locker by Old Street roundabout. Number seventeen. I filled it for {leader} for a year, then they changed who empties it and didn't tell me. Go and see what's in there. I can't, they know my helmet."
+- `questOffers.courier_locker.message`: Code's 4471. If it beeps twice, that's normal. Three times isn't.
+- `questOffers.courier_locker.done`: So that's who they've got doing my round. Good. I mean it's not good. But now I know, and I don't forget who went.
+- `questOffers.courier_locker.foundOutLine`: Locker's got a camera. The desk has a still of you at seventeen, and they've asked me who your friend is. That's cost us both.
+- ToDo step (`objectives.json job_courier_locker`): "Empty Courier's locker on Old Street. Check Contacts."
+- `job_courier_locker` `c1` [{weekday} — Old Street]: The lockers stand in a yellow bank beside a vape shop, humming. Seventeen is at knee height, so you'll be crouching with your back to the road.
+- `job_courier_locker` `c2`: A man on a moped is eating noodles at the kerb with his engine off. He has a Network lanyard tucked into his shirt.
+- `job_courier_locker` `c3`: The screen is waiting for a code, and he can see it from there.
+  - option "Key it in": Each digit beeps. The noodles stop on the third.
+  - option "Wait him out": You read every flavour in the vape shop window. He finishes, stretches and rides off.
+- `job_courier_locker` `c4`: Inside is a jiffy bag of blank SIM cards and a receipt for a burger. The receipt has a rota pencilled on the back.
+- `job_courier_locker` `c5`: You photograph the rota and put everything back the way it was, burger side up. Courier will want the rota before the next round goes out.
+
+**Courier — "Platform Fourteen"**
+
+- `questOffers.courier_platform.pitch`: "Danuta does the night rota for the people who watch our veins. She knows which one {leader} has stopped looking at, but she won't say it on a phone, and not to me, because {leader} has me followed on Thursdays. Meet her. Bring nothing back on paper."
+- `questOffers.courier_platform.message`: London Bridge, the bench under the departures board. She has a wheeled case and no patience.
+- `questOffers.courier_platform.done`: Danuta says you listened and didn't write anything down. She's never said that about me. I've done my end before anyone at the desk looked up.
+- `questOffers.courier_platform.foundOutLine`: One of the desk's people was at London Bridge and watched you two not talking to each other. Badly, they say. It's got back.
+- ToDo step (`objectives.json job_courier_platform`): "Meet Danuta at London Bridge for Courier. Check Contacts."
+- `job_courier_platform` `c1` [{weekday} — London Bridge]: London Bridge at rush hour is several thousand people moving at once. Danuta sits under the board with a wheeled case, doing a word search.
+- `job_courier_platform` `c2`: By the ticket barriers a woman in a teal fleece has let three trains to her apparent destination leave without her.
+- `job_courier_platform` `c3`: The bench has one free seat, directly beside Danuta.
+  - option "Sit down now": You sit. Danuta circles a word, hard. The fleece turns a few degrees.
+  - option "Await the rush": You buy a bad coffee and hold it until the next cancellation fills the concourse.
+- `job_courier_platform` `c4` (Danuta): "Don't look at me. Seven across is the postcode." She tilts the book. "Seven down is how long since anyone from the desk went to see it."
+- `job_courier_platform` `c5` (Danuta): "Tell your courier I'm not doing this for the cause. There isn't one. I'm doing it for the Christmas rota."
+
+**Pryce — "Luncheon"**
+
+- `questOffers.pryce_luncheon.pitch`: "Once a month {leader} takes luncheon at a club on Pall Mall with somebody who is in no diary. I'd like a name. Anyone from my office would be recognised, and you, with respect, would not."
+- `questOffers.pryce_luncheon.message`: The bus stop opposite the club. Luncheon ends at three. It has never ended early.
+- `questOffers.pryce_luncheon.done`: I know that name. So will some other people, when it suits me. That was neatly done, and you're on the good list.
+- `questOffers.pryce_luncheon.foundOutLine`: The club's porter keeps a note of loiterers, and Fairweather reads it over the port. You're described. So, by implication, am I.
+- ToDo step (`objectives.json job_pryce_luncheon`): "Find out who Fairweather lunches with, for Pryce. Check Contacts."
+- `job_pryce_luncheon` `c1` [{weekday} — Pall Mall]: The club has no name on the door. You stand at the bus stop opposite and let several buses go.
+- `job_pryce_luncheon` `c2`: The porter comes out in a bottle-green coat to look at the weather, and then at you.
+- `job_pryce_luncheon` `c3`: The door opens. Two figures pause on the step, under one umbrella.
+  - option "Get closer": You cross for a better look. The porter watches you the whole way.
+  - option "Keep your distance": They talk on the step for most of the afternoon. You learn the whole of route 9.
+- `job_pryce_luncheon` `c4`: One is Fairweather, saying nothing with great warmth. The other has a ministerial car and a carrier bag he's trying to keep out of sight.
+- `job_pryce_luncheon` `c5`: The car's pass is on the dashboard with a name on it. You write it on your hand. Pryce will want it before it washes off.
+
+**Pryce — "The Retired Gentleman"**
+
+- `questOffers.pryce_archivist.pitch`: "A Mr Abbott kept the Conclave's minutes for thirty years, including the ones that weren't taken. He retired with a copy. {leader} believes he's gaga. I'd like you to collect an envelope from him before anyone revises that opinion."
+- `questOffers.pryce_archivist.message`: St James's Park, the bench facing the pelicans. Take seed. He won't talk to a person without seed.
+- `questOffers.pryce_archivist.done`: Mr Abbott's handwriting is as good as ever, and so is his memory. I'm very pleased. I don't say that in writing, so enjoy it.
+- `questOffers.pryce_archivist.foundOutLine`: Somebody from the chamber walks in that park at lunch. It has been minuted that you call on retired staff. Fairweather has initialled it.
+- ToDo step (`objectives.json job_pryce_archivist`): "Collect Mr Abbott's envelope in St James's Park for Pryce. Check Contacts."
+- `job_pryce_archivist` `c1` [{weekday} — St James's Park]: Mr Abbott is on the bench in a tie and slippers, with a tartan flask. A pelican is standing closer to him than you would allow.
+- `job_pryce_archivist` `c2`: Two benches down, a young man in a very good suit is feeding the ducks from an empty hand.
+- `job_pryce_archivist` `c3`: Mr Abbott pats the envelope in his inside pocket and raises his eyebrows.
+  - option "Take it now": You take it in plain view. The young man's hand stops mid-scatter.
+  - option "Feed the birds": You feed birds until the young man is called away. Then Mr Abbott hands it over.
+- `job_pryce_archivist` `c4` (Mr Abbott): "They think I've gone," he says, pouring tea into the lid. "I let them. You get left alone, and the tea's the same."
+- `job_pryce_archivist` `c5` (Mr Abbott): "Page one is who owns what. Page two is who was told they did. Give Pryce both, and watch which one gets read."

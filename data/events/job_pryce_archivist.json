@@ -1,0 +1,12 @@
+{
+  "id": "job_pryce_archivist",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — St James's Park", "speaker": null, "text": "Mr Abbott is on the bench in a tie and slippers, with a tartan flask. A pelican is standing closer to him than you would allow."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "Two benches down, a young man in a very good suit is feeding the ducks from an empty hand."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "Mr Abbott pats the envelope in his inside pocket and raises his eyebrows.", "choices": [{"label": "Take it now", "effects": [{"op": "leadership_found_out", "job": "pryce_archivist"}], "result_text": "You take it in plain view. The young man's hand stops mid-scatter."}, {"label": "Feed the birds", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "pryce_archivist", "chance": 0.1}], "result_text": "You feed birds until the young man is called away. Then Mr Abbott hands it over."}]},
+    {"key": "c4", "type": "speaker", "label": null, "speaker": "Mr Abbott", "text": "\"They think I've gone,\" he says, pouring tea into the lid. \"I let them. You get left alone, and the tea's the same.\""},
+    {"key": "c5", "type": "speaker", "label": null, "speaker": "Mr Abbott", "text": "\"Page one is who owns what. Page two is who was told they did. Give Pryce both, and watch which one gets read.\""}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "pryce_archivist" }, { "op": "set_screen", "screen": "phone" }]
+}

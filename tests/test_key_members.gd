@@ -584,7 +584,7 @@ func run() -> void:
 		assert_eq(KeyMembers.job_offer("des"), "", "a job is given once")
 	)
 
-	for job_id in ["des_marshes", "mercer_weighbridge", "mercer_solicitor", "wren_reading_room", "wren_proxy"]:
+	for job_id in ["des_marshes", "mercer_weighbridge", "mercer_solicitor", "wren_reading_room", "wren_proxy", "courier_locker", "courier_platform", "pryce_luncheon", "pryce_archivist"]:
 		run_case("%s_plays_from_accept_to_complete" % job_id, _play_job.bind(job_id))
 
 	run_case("found_out_costs_standing_and_faction_relation_only_when_it_fires", func():

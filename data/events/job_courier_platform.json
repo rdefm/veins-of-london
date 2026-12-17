@@ -1,0 +1,12 @@
+{
+  "id": "job_courier_platform",
+  "fillFromContext": true,
+  "cards": [
+    {"key": "c1", "type": "narration", "label": "{weekday} — London Bridge", "speaker": null, "text": "London Bridge at rush hour is several thousand people moving at once. Danuta sits under the board with a wheeled case, doing a word search."},
+    {"key": "c2", "type": "narration", "label": null, "speaker": null, "text": "By the ticket barriers a woman in a teal fleece has let three trains to her apparent destination leave without her."},
+    {"key": "c3", "type": "choice", "label": null, "speaker": null, "text": "The bench has one free seat, directly beside Danuta.", "choices": [{"label": "Sit down now", "effects": [{"op": "leadership_found_out", "job": "courier_platform"}], "result_text": "You sit. Danuta circles a word, hard. The fleece turns a few degrees."}, {"label": "Await the rush", "effects": [{"op": "spend_block", "count": 1}, {"op": "leadership_found_out", "job": "courier_platform", "chance": 0.1}], "result_text": "You buy a bad coffee and hold it until the next cancellation fills the concourse."}]},
+    {"key": "c4", "type": "speaker", "label": null, "speaker": "Danuta", "text": "\"Don't look at me. Seven across is the postcode.\" She tilts the book. \"Seven down is how long since anyone from the desk went to see it.\""},
+    {"key": "c5", "type": "speaker", "label": null, "speaker": "Danuta", "text": "\"Tell your courier I'm not doing this for the cause. There isn't one. I'm doing it for the Christmas rota.\""}
+  ],
+  "on_complete": [{ "op": "complete_leadership_step", "job": "courier_platform" }, { "op": "set_screen", "screen": "phone" }]
+}
