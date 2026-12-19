@@ -41,6 +41,11 @@ static func _open_manage_page(root: Node, page: String) -> void:
 	EventBus.flush_now()
 
 
+static func _open_sales_tab(root: Node, tab_id: String) -> void:
+	(root.find_child("SalesTab_%s" % tab_id, true, false) as Button).pressed.emit()
+	EventBus.flush_now()
+
+
 # A phone on the Production page with James crafting; Archie on Sales when staffed.
 static func _production_phone(staffed: bool) -> Control:
 	GameState.reset()
@@ -548,13 +553,19 @@ func run() -> void:
 		_open_manage_page(phone, "sales")
 		var texts := NodeQuery.label_texts(phone)
 		assert_true(texts.has("1 offer waiting. %s" % BizBriefApp.SALES_STATUS_TEXT[false]))
-		assert_true(texts.has("Offered · 1"))
+		assert_true(_button_with_text(phone, "Accept") == null, "no offer actions on My contracts")
+		assert_true(_button_with_text(phone, "Decline") == null)
+		_open_sales_tab(phone, "exchange")
+		texts = NodeQuery.label_texts(phone)
+		assert_true(texts.has(BizBriefApp.EXCHANGE_OFFERS_HEADING))
 		assert_true(texts.has("expires %s · £%d per delivery" % [Calendar.format_day(int(offer["expiresDay"])), payment]))
 		_button_with_text(phone, "Accept").pressed.emit()
 		EventBus.flush_now()
 		assert_eq(Contracts.active_contracts().size(), 1)
+		assert_true(NodeQuery.label_texts(phone).has(BizBriefApp.EXCHANGE_EMPTY_TEXT), "Exchange stays selected across the re-render")
+		_open_sales_tab(phone, "mine")
 		assert_true(NodeQuery.label_texts(phone).has("1 active. %s" % BizBriefApp.SALES_STATUS_TEXT[false]))
-		assert_true(NodeQuery.label_texts(phone).has("Accepted · 1"))
+		assert_true(NodeQuery.label_texts(phone).has(BizBriefApp.SALES_ACTIVE_HEADING))
 		assert_true(_button_with_text(phone, "Details →") != null)
 		_button_with_text(phone, "Details →").pressed.emit()
 		EventBus.flush_now()
@@ -572,6 +583,7 @@ func run() -> void:
 		var phone := PhoneScreen.new()
 		phone._ready()
 		_open_manage_page(phone, "sales")
+		_open_sales_tab(phone, "exchange")
 		_button_with_text(phone, "Decline").pressed.emit()
 		EventBus.flush_now()
 		assert_true(Offers.pending_offers().is_empty())
@@ -579,6 +591,7 @@ func run() -> void:
 		EventBus.flush_now()
 		var second: Dictionary = Offers.accept_offer(Offers.create_scripted_offer("scripted_life_order")["offer"]["id"])["contract"]
 		EventBus.flush_now()
+		_open_sales_tab(phone, "mine")
 		var cards: Array = phone.find_children("", "ContractCard", true, false)
 		assert_eq(cards.size(), 2)
 		assert_true((cards[0].find_child("MoveUp", true, false) as Button).disabled, "first cannot move up")
@@ -626,6 +639,7 @@ func run() -> void:
 		var phone := PhoneScreen.new()
 		phone._ready()
 		_open_manage_page(phone, "sales")
+		_open_sales_tab(phone, "exchange")
 		assert_true(NodeQuery.label_texts(phone).has("Renewal. Same order, today's price."))
 		assert_true(_button_with_text(phone, "Accept") == null)
 		_button_with_text(phone, "Match £12").pressed.emit()
@@ -1980,6 +1994,10 @@ func run() -> void:
 		GameState.state["phoneNav"]["app"] = "bizbrief"
 		phone = PhoneScreen.new()
 		phone._ready()
+		_open_manage_page(phone, "sales")
+		_open_sales_tab(phone, "exchange")
+		_button_with_text(phone, "Brief").pressed.emit()
+		EventBus.flush_now()
 		_button_with_text(phone.find_child("TodayRow_%s" % ("contract:%s" % contract["id"]).validate_node_name(), true, false), "Check order").pressed.emit()
 		var card := phone.find_child("ContractCard_%s" % String(contract["id"]).validate_node_name(), true, false) as PanelContainer
 		assert_eq((card.get_theme_stylebox("panel") as StyleBoxFlat).border_color, BizBriefApp.SIGNAL, "the named contract is marked")

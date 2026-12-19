@@ -112,11 +112,11 @@ func run() -> void:
 	run_case("random_offer_roll_is_passive_capped_and_expires", func():
 		GameState.reset()
 		assert_eq(OffersSystem.sales_skill(), 1)
-		assert_almost_eq(OffersSystem.random_offer_chance(), 0.5, 0.0001)
+		assert_almost_eq(OffersSystem.random_offer_chance(), 0.3, 0.0001)
 		GameState.state["contacts"]["archie"]["recruited"] = true
 		Contacts.assign_to_room("archie", "ops")
 		GameState.state["contacts"]["archie"]["salesSkill"] = 10
-		assert_almost_eq(OffersSystem.random_offer_chance(), 0.75, 0.0001)
+		assert_almost_eq(OffersSystem.random_offer_chance(), 0.5, 0.0001)
 		var created: Dictionary = OffersSystem.create_offer(GameData.OFFER_TEMPLATES["random_time_ore"])
 		assert_true(created["ok"])
 		var offer: Dictionary = created["offer"]
@@ -127,17 +127,17 @@ func run() -> void:
 		assert_eq(OffersSystem.pending_offers().size(), 0)
 	)
 
-	run_case("random_offer_chance_rises_seven_points_per_sales_level_to_75", func():
+	run_case("random_offer_chance_rises_five_points_per_sales_level_to_50", func():
 		GameState.reset()
 		GameState.state["contacts"]["archie"]["recruited"] = true
 		Contacts.assign_to_room("archie", "ops")
-		var expected := [0.50, 0.57, 0.64, 0.71, 0.75, 0.75, 0.75, 0.75, 0.75]
+		var expected := [0.30, 0.35, 0.40, 0.45, 0.50, 0.50, 0.50, 0.50, 0.50]
 		for level in range(1, 10):
 			GameState.state["contacts"]["archie"]["salesSkill"] = level
 			assert_almost_eq(OffersSystem.random_offer_chance(), expected[level - 1], 0.0001, "level %d" % level)
 	)
 
-	run_case("level_one_sales_averages_one_random_offer_every_two_days_with_the_questline_pending", func():
+	run_case("level_one_sales_averages_one_random_offer_every_three_days_with_the_questline_pending", func():
 		GameState.reset()
 		GameState.state["contacts"]["archie"]["recruited"] = true
 		Contacts.assign_to_room("archie", "ops")
@@ -159,7 +159,7 @@ func run() -> void:
 				issued += int(GameState.state["sales"]["nextOfferId"]) - before
 				days += 1
 		var mean_interval := float(days) / float(issued)
-		assert_true(mean_interval >= 1.8 and mean_interval <= 2.2, "~1 offer per 2 days at 50%%/day, got every %.2f days" % mean_interval)
+		assert_true(mean_interval >= 2.9 and mean_interval <= 3.9, "~1 offer per 3.3 days at 30%%/day, got every %.2f days" % mean_interval)
 		assert_eq(OffersSystem.pending_offers().size() - OffersSystem.random_pending_count(), 4, "scripted offers still pending")
 	)
 

@@ -30,6 +30,13 @@ const SALES_STATUS_TEXT := {
 }
 
 const SALES_EMPTY_TEXT := "No offers or orders yet."
+# PROSE-REVIEW: Sales sub-tab labels, section headings and the empty Exchange line.
+const SALES_MINE_TAB := "mine"
+const SALES_EXCHANGE_TAB := "exchange"
+const SALES_TAB_TITLES := { SALES_MINE_TAB: "My contracts", SALES_EXCHANGE_TAB: "Exchange" }
+const SALES_ACTIVE_HEADING := "Active, in delivery order"
+const EXCHANGE_OFFERS_HEADING := "Offers to you"
+const EXCHANGE_EMPTY_TEXT := "Nothing waiting."
 
 const STOCK_TEXT := "%d in stock"
 const MOOD_BUTTON_HEIGHT := 40.0
@@ -143,6 +150,8 @@ var _filter_ore := ""
 # Recipe cards expanded on the Production page (view state), recipe key -> true.
 var _open_recipes := {}
 var _defaults_collapsed := false
+# Sales sub-tab shown (view state).
+var _sales_tab := SALES_MINE_TAB
 var _sales_history_open := false
 var _sales_details_id := ""
 # Today card view state: rows past the cap shown, Routine and demand
@@ -627,8 +636,10 @@ func _open_today_action(action: Dictionary) -> void:
 		"bizbrief_production":
 			_open_manage_page(PRODUCTION_PAGE, String(action.get("recipeKey", "")))
 		"bizbrief_sales":
+			_sales_tab = SALES_MINE_TAB
 			_open_manage_page(SALES_PAGE, String(action.get("contractId", "")))
 		"bizbrief_offer":
+			_sales_tab = SALES_EXCHANGE_TAB
 			_open_manage_page(SALES_PAGE, String(action["offerId"]))
 		"trade":
 			Modal.open("sell_menu")
@@ -2091,23 +2102,52 @@ func _shrinkable(label: Label) -> Label:
 	return label
 
 
+# The sub-tab strip over whichever Sales view is selected.
 func _build_sales() -> Control:
-	var offers: Array = OffersSystem.pending_offers()
-	var contracts: Array = ContractsSystem.active_contracts()
-	var history: Array = GameState.state["sales"].get("contractHistory", [])
 	var section := UI.vbox(9)
-	var title := UI.hbox(8)
-	title.add_child(UI.expand_fill(UI.heading("Sales", 20)))
-	title.add_child(UI.button("History →" if not _sales_history_open else "History ▾", func(): _toggle_sales_history()))
-	section.add_child(title)
-	if offers.is_empty() and contracts.is_empty():
-		section.add_child(UI.muted_label(SALES_EMPTY_TEXT))
-	else:
-		section.add_child(UI.muted_label("%s. %s" % [_sales_counts(), SALES_STATUS_TEXT[ContractsSystem.has_staffed_sales()]]))
-	if not offers.is_empty():
-		section.add_child(UI.heading("Offered · %d" % offers.size(), 14))
+	var tabs := UI.hbox(8)
+	tabs.name = "SalesTabs"
+	for tab_id in SALES_TAB_TITLES:
+		tabs.add_child(_build_sales_tab(tab_id))
+	section.add_child(tabs)
 	_offer_anchors = {}
 	_contract_anchors = {}
+	if _sales_tab == SALES_EXCHANGE_TAB:
+		_build_exchange(section)
+	else:
+		_build_my_contracts(section)
+	return section
+
+
+func _build_sales_tab(tab_id: String) -> Button:
+	var button := UI.button(SALES_TAB_TITLES[tab_id], func(): _set_sales_tab(tab_id))
+	button.name = "SalesTab_%s" % tab_id
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 40
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = SIGNAL if _sales_tab == tab_id else CARD
+	fill.border_color = SIGNAL if _sales_tab == tab_id else LINE
+	fill.set_border_width_all(1)
+	fill.set_corner_radius_all(6)
+	fill.set_content_margin_all(8)
+	for state in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(state, fill)
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, PAPER)
+	return button
+
+
+func _set_sales_tab(tab_id: String) -> void:
+	_sales_tab = tab_id
+	refresh()
+
+
+# Incoming offers and everything that can be done with them.
+func _build_exchange(section: VBoxContainer) -> void:
+	var offers: Array = OffersSystem.pending_offers()
+	section.add_child(UI.heading(EXCHANGE_OFFERS_HEADING, 14))
+	if offers.is_empty():
+		section.add_child(UI.muted_label(EXCHANGE_EMPTY_TEXT))
 	for offer in offers:
 		var c := UI.card()
 		c["panel"].name = "OfferCard_%s" % String(offer["id"]).validate_node_name()
@@ -2135,9 +2175,19 @@ func _build_sales() -> Control:
 		offer_row.add_child(UI.button("Decline", func(): OffersSystem.decline_offer(offer["id"])))
 		c["content"].add_child(offer_row)
 		section.add_child(c["panel"])
+
+
+# Active contracts in delivery order, then the closed-contract history.
+func _build_my_contracts(section: VBoxContainer) -> void:
+	var contracts: Array = ContractsSystem.active_contracts()
+	var history: Array = GameState.state["sales"].get("contractHistory", [])
+	var status := UI.hbox(8)
+	var summary := SALES_EMPTY_TEXT if _sales_counts() == "" else "%s. %s" % [_sales_counts(), SALES_STATUS_TEXT[ContractsSystem.has_staffed_sales()]]
+	status.add_child(UI.expand_fill(_shrinkable(UI.muted_label(summary))))
+	status.add_child(UI.button("History →" if not _sales_history_open else "History ▾", func(): _toggle_sales_history()))
+	section.add_child(status)
 	if not contracts.is_empty():
-		section.add_child(UI.heading("Accepted · %d" % contracts.size(), 14))
-		section.add_child(UI.muted_label("Active, in delivery order."))
+		section.add_child(UI.heading(SALES_ACTIVE_HEADING, 14))
 	for index in contracts.size():
 		var contract: Dictionary = contracts[index]
 		var card := ContractCard.new()
@@ -2196,7 +2246,6 @@ func _build_sales() -> Control:
 			var settled: Dictionary = entry["settlement"]
 			var ended: String = " · term ended" if ContractsSystem.is_expired(entry) else ""
 			section.add_child(UI.muted_label("%s · %s · £%d%s" % [settled["id"], "complete" if settled["complete"] else "partial", settled["payment"], ended]))
-	return section
 
 
 func _toggle_sales_history() -> void:

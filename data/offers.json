@@ -1,7 +1,7 @@
 {
   "expiryDays": 2,
   "termWeeks": 4,
-  "randomChance": { "base": 0.5, "perSalesLevel": 0.07, "max": 0.75 },
+  "randomChance": { "_comment": "Daily random-offer roll (Offers.random_offer_chance). Provisional numbers, tagged for balance.", "base": 0.3, "perSalesLevel": 0.05, "max": 0.5 },
   "randomQty": { "oneOff": { "min": 20, "max": 200 }, "recurring": { "min": 50, "max": 300 } },
   "variety": {
     "_comment": "Random-offer item pool ramp (Offers.ramp_progress / ramp_weight). Every ore type and every recipe item can be requested. Progress = (day - startDay) / (endDay - startDay), clamped 0-1; a candidate's weight = lerp(startWeights[class], 1, progress), so from endDay on the pick is uniform. Classes: pearl (timePearl), knownRecipe (other items the player knows), unknownRecipe, ore. Provisional numbers, tagged for balance.",
