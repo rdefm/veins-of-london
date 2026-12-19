@@ -2,7 +2,7 @@
 
 **What to build:** Exchange shows each faction the player has met, with relation and the goods it wants and how many, taken from the live sim. Deliveries visibly shrink the want. A Hostile faction shows as not taking proposals.
 
-"Met" = the player has at least one of the faction's members as a contact. Weekly wanted quantity of a good = the larger of its shortfall under the faction's reserve and (items) its weekly consumption; tag for balance.
+"Met" = the player has at least one of the faction's members as a contact. Weekly wanted quantity of a good = its shortfall under the faction's reserve (an item's reserve already includes a week's consumption), so deliveries can shrink it to 0; tag for balance.
 
 **Blocked by:** 02
 

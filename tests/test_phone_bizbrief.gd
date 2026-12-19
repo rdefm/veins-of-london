@@ -576,6 +576,26 @@ func run() -> void:
 		phone.free()
 	)
 
+	run_case("exchange_who_wants_what_cards", func():
+		GameState.reset()
+		GameState.state["contacts"][KeyMembers.members("collective")[0]["contactId"]]["unlocked"] = true
+		GameState.state["factionStances"]["player"]["collective"]["stance"] = "neutral"
+		GameState.state["contacts"][KeyMembers.members("firm")[0]["contactId"]]["unlocked"] = true
+		GameState.state["factionStances"]["player"]["firm"]["stance"] = FactionAI.HOSTILE
+		GameState.state["phoneNav"]["app"] = "bizbrief"
+		var phone := PhoneScreen.new()
+		phone._ready()
+		_open_manage_page(phone, "sales")
+		_open_sales_tab(phone, "exchange")
+		var open_card: Node = phone.find_child("WantsCard_collective", true, false)
+		var want: Dictionary = Exchange.wanted_goods("collective")[0]
+		assert_true(NodeQuery.label_texts(open_card).has(BizBriefApp.EXCHANGE_WANTED_TEXT % int(want["qty"])))
+		var hostile_texts: Array = NodeQuery.label_texts(phone.find_child("WantsCard_firm", true, false))
+		assert_true(hostile_texts.has(BizBriefApp.EXCHANGE_HOSTILE_TEXT))
+		assert_eq(hostile_texts.size(), 3, "name, tag, refusal: no goods")
+		phone.free()
+	)
+
 	run_case("manage_sales_poach_decline_priority_history_and_cancel", func():
 		GameState.reset()
 		var declined: Dictionary = Offers.create_scripted_offer("scripted_life_order")["offer"]

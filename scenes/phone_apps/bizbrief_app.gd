@@ -37,6 +37,16 @@ const SALES_TAB_TITLES := { SALES_MINE_TAB: "My contracts", SALES_EXCHANGE_TAB: 
 const SALES_ACTIVE_HEADING := "Active, in delivery order"
 const EXCHANGE_OFFERS_HEADING := "Offers to you"
 const EXCHANGE_EMPTY_TEXT := "Nothing waiting."
+const EXCHANGE_WANTS_HEADING := "Who wants what"
+const EXCHANGE_HOSTILE_TAG := "Hostile"
+const EXCHANGE_RELATION_TAG := "Relation %s"
+const EXCHANGE_HOSTILE_TEXT := "Not taking proposals."
+const EXCHANGE_NO_WANTS_TEXT := "Wanting nothing just now."
+const EXCHANGE_WANTED_TEXT := "Wanted %d"
+const EXCHANGE_QUOTE_TEXT := "London £%d %s"
+const EXCHANGE_ORE_NAME := "%s ore"
+const EXCHANGE_LOT_UNIT := "per %d"
+const EXCHANGE_SINGLE_UNIT := "each"
 
 const STOCK_TEXT := "%d in stock"
 const MOOD_BUTTON_HEIGHT := 40.0
@@ -2174,6 +2184,44 @@ func _build_exchange(section: VBoxContainer) -> void:
 			offer_row.add_child(UI.button("Match £%d" % int(poach["payment"]), func(): OffersSystem.match_poach(offer["id"])))
 		offer_row.add_child(UI.button("Decline", func(): OffersSystem.decline_offer(offer["id"])))
 		c["content"].add_child(offer_row)
+		section.add_child(c["panel"])
+	_build_wants(section)
+
+
+# One card per met faction: what it wants this week, at London's quote.
+func _build_wants(section: VBoxContainer) -> void:
+	var rows: Array = Exchange.who_wants_what()
+	if rows.is_empty():
+		return
+	section.add_child(UI.heading(EXCHANGE_WANTS_HEADING, 14))
+	for row in rows:
+		var c := UI.card()
+		c["panel"].name = "WantsCard_%s" % row["factionId"]
+		var head := UI.hbox(6)
+		head.add_child(UI.expand_fill(_shrinkable(UI.heading(GameData.FACTIONS[row["factionId"]]["name"], 13))))
+		var relation: int = row["relation"]
+		var tag := UI.muted_label(EXCHANGE_HOSTILE_TAG if row["hostile"] else EXCHANGE_RELATION_TAG % _signed_amount(relation))
+		if row["hostile"]:
+			tag.add_theme_color_override("font_color", HEALTH_RED)
+		head.add_child(tag)
+		c["content"].add_child(head)
+		if row["hostile"]:
+			c["content"].add_child(UI.muted_label(EXCHANGE_HOSTILE_TEXT))
+		elif row["goods"].is_empty():
+			c["content"].add_child(UI.muted_label(EXCHANGE_NO_WANTS_TEXT))
+		for good in row["goods"]:
+			var type_name := _request_type_name(good["kind"], good["type"])
+			if good["kind"] == "ore":
+				type_name = EXCHANGE_ORE_NAME % type_name
+			var lot := Market.price_lot(good["kind"])
+			var line := UI.hbox(6)
+			line.add_child(UI.expand_fill(_shrinkable(UI.label(type_name))))
+			var wanted := UI.label(EXCHANGE_WANTED_TEXT % int(good["qty"]))
+			wanted.add_theme_color_override("font_color", MASTER_MAKE_COLOUR)
+			line.add_child(wanted)
+			c["content"].add_child(HSeparator.new())
+			c["content"].add_child(line)
+			c["content"].add_child(UI.muted_label(EXCHANGE_QUOTE_TEXT % [int(good["quote"]), EXCHANGE_LOT_UNIT % lot if lot > 1 else EXCHANGE_SINGLE_UNIT]))
 		section.add_child(c["panel"])
 
 
