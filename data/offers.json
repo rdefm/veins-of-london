@@ -24,6 +24,21 @@
     "offerNote": "Assay commission. Deliver it all and the Guild remembers (+%d relation).",
     "rankSuffix": "%s, rank %d+"
   },
+  "proposal": {
+    "_comment": "Player-proposed contracts (Proposals). Ceiling per unit = London quote x (wanted/resale blend + relation + Sales level + mood). Provisional numbers, tagged for balance.",
+    "wantedMult": 1.25,
+    "resaleMult": 0.85,
+    "relationDivisor": 500,
+    "relationCap": 0.1,
+    "salesPerLevel": 0.03,
+    "moodRange": 0.05,
+    "qtyMin": 1,
+    "qtyMax": 300,
+    "oreStep": 10,
+    "priceStep": 5,
+    "openingMult": 1.1,
+    "defaultQty": { "ore": 20, "consumable": 3 }
+  },
   "templates": {
     "random_time_ore": { "id": "random_time_ore", "source": "random", "contractType": "oneOff", "request": { "kind": "ore", "type": "time" } },
     "random_time_pearl": { "id": "random_time_pearl", "source": "random", "contractType": "oneOff", "request": { "kind": "consumable", "type": "timePearl" } },

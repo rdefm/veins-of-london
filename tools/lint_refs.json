@@ -4881,6 +4881,7 @@
 		"sales.nextSettlementId",
 		"sales.pendingOffers",
 		"sales.priorityOrder",
+		"sales.proposalRefused",
 		"sales.settlements",
 		"scoutedSecurity",
 		"sellState",

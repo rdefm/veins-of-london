@@ -31,6 +31,7 @@ static var REGISTRY: Dictionary = {
 	"hq_meditate": HqMeditateModal,
 	"gym_spar": GymSparModal,
 	"contract_cancel": ContractCancelModal,
+	"propose_contract": ProposeContractModal,
 	"negotiation": NegotiationModal,
 	"gift": GiftModal,
 	"player_moves": PlayerMovesModal,

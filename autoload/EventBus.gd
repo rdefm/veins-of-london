@@ -38,6 +38,8 @@ signal day_ticked(day: int)
 # Presentation-only capture; listeners must wait for the action outcome.
 signal time_advanced(source: Dictionary, destination: Dictionary)
 signal notification_pushed
+# Presentation-only: a player proposal signed, so BizBrief shows My contracts.
+signal proposal_accepted(contract_id: String)
 
 # Lab's manual-run hook: once per completed manual run (never batch), with
 # { recipe, score, rank, outcome: "finished" | "cracked" | "abandoned" }.

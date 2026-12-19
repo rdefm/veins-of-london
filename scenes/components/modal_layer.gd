@@ -97,7 +97,7 @@ func _refresh() -> void:
 		sheet.call("refresh", modal.get("data", {}))
 		return
 	_card.visible = true
-	if type_id == "contract_cancel":
+	if type_id in ["contract_cancel", "propose_contract"]:
 		var bizbrief_style := StyleBoxFlat.new()
 		bizbrief_style.bg_color = Color("#172431")
 		bizbrief_style.border_color = Color("#e9353c")

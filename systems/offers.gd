@@ -23,6 +23,7 @@ const MIXED_EXTRA_TYPE_BONUS := 0.20
 const RECURRING_WEEKDAY := 0
 const SOURCE_FAVOUR := "favour"
 const SOURCE_ASSAY := "assay"
+const SOURCE_PROPOSAL := "proposal"
 
 
 static func pending_offers() -> Array:
@@ -255,7 +256,17 @@ static func create_renewal_offer(contract: Dictionary) -> Dictionary:
 # R§3.10 "Favours": an accepted goods favour signs at once as a one-off
 # contract with the faction, due in days, at the favour's own payment.
 static func sign_favour_contract(favour_id: String, faction_id: String, request: Dictionary, payment: int, days: int) -> Dictionary:
-	var offer := _issue_offer(favour_id, SOURCE_FAVOUR, "oneOff", request, days, faction_id)
+	return _sign_at_once(favour_id, SOURCE_FAVOUR, faction_id, request, payment, days)
+
+
+# R§3.10 "Proposals": an accepted player proposal signs at once as a one-off
+# contract at the player's price.
+static func sign_proposal_contract(faction_id: String, request: Dictionary, payment: int) -> Dictionary:
+	return _sign_at_once("", SOURCE_PROPOSAL, faction_id, request, payment, 0)
+
+
+static func _sign_at_once(template_id: String, source: String, faction_id: String, request: Dictionary, payment: int, days: int) -> Dictionary:
+	var offer := _issue_offer(template_id, source, "oneOff", request, days, faction_id)
 	offer["quote"]["payment"] = payment
 	return accept_offer(offer["id"])
 
@@ -407,6 +418,8 @@ static func accept_offer(offer_id: String) -> Dictionary:
 		# deadline bonus applies on top of whichever base above was picked.
 		due_day += int(offer.get("extraTypeDeadlineDays", 0))
 		var contract := { "id": "contract-%d" % sales["nextContractId"], "periodId": "period-%d" % sales["nextPeriodId"], "offerId": offer_id, "templateId": offer["templateId"], "contractType": offer["contractType"], "request": offer["request"].duplicate(true), "signedQuote": offer["quote"].duplicate(true), "acceptedDay": accepted_day, "dueDay": due_day, "weekday": offer["weekday"], "delivered": {}, "status": "active", "counterparty": ensure_counterparty(offer) }
+		if offer["source"] == SOURCE_PROPOSAL:
+			contract["proposal"] = true
 		Contracts.start_period(contract)
 		if contract["contractType"] == "recurring":
 			Contracts.start_term(contract, accepted_day, int(offer.get("termWeeks", 0)))

@@ -47,6 +47,10 @@ const EXCHANGE_QUOTE_TEXT := "London £%d %s"
 const EXCHANGE_ORE_NAME := "%s ore"
 const EXCHANGE_LOT_UNIT := "per %d"
 const EXCHANGE_SINGLE_UNIT := "each"
+# PROSE-REVIEW: the propose buttons and the player's own contract mark.
+const EXCHANGE_PROPOSE_TEXT := "Propose"
+const EXCHANGE_PROPOSE_OTHER_TEXT := "Propose something else"
+const PROPOSAL_MARK_TEXT := "Your proposal"
 
 const STOCK_TEXT := "%d in stock"
 const MOOD_BUTTON_HEIGHT := 40.0
@@ -194,6 +198,8 @@ var _serif: SystemFont = null
 
 
 func build(content: VBoxContainer) -> void:
+	if not EventBus.proposal_accepted.is_connected(_on_proposal_accepted):
+		EventBus.proposal_accepted.connect(_on_proposal_accepted)
 	if GameState.state["phoneNav"].get("bizbriefView") == PhoneNav.BIZBRIEF_SHORT_PAY_VIEW and GuardUpkeep.pending_shortfall() != null:
 		_short_pay.build(content, refresh)
 		return
@@ -2112,6 +2118,10 @@ func _shrinkable(label: Label) -> Label:
 	return label
 
 
+func _on_proposal_accepted(_contract_id: String) -> void:
+	_sales_tab = SALES_MINE_TAB
+
+
 # The sub-tab strip over whichever Sales view is selected.
 func _build_sales() -> Control:
 	var section := UI.vbox(9)
@@ -2220,9 +2230,16 @@ func _build_wants(section: VBoxContainer) -> void:
 			wanted.add_theme_color_override("font_color", MASTER_MAKE_COLOUR)
 			line.add_child(wanted)
 			c["content"].add_child(HSeparator.new())
+			var propose := UI.button(EXCHANGE_PROPOSE_TEXT, Proposals.open_sheet.bind(row["factionId"], good["kind"], good["type"]))
+			propose.name = "Propose_%s_%s" % [row["factionId"], good["type"]]
+			line.add_child(propose)
 			c["content"].add_child(line)
 			c["content"].add_child(UI.muted_label(EXCHANGE_QUOTE_TEXT % [int(good["quote"]), EXCHANGE_LOT_UNIT % lot if lot > 1 else EXCHANGE_SINGLE_UNIT]))
 		section.add_child(c["panel"])
+	var other := UI.button(EXCHANGE_PROPOSE_OTHER_TEXT, func(): Proposals.open_sheet())
+	other.name = "ProposeOther"
+	other.disabled = Proposals.open_factions().is_empty()
+	section.add_child(other)
 
 
 # Active contracts in delivery order, then the closed-contract history.
@@ -2248,6 +2265,11 @@ func _build_my_contracts(section: VBoxContainer) -> void:
 		lead.add_child(UI.button("Details →" if _sales_details_id != contract["id"] else "Details ▾", func(): _toggle_sales_details(contract["id"])))
 		box.add_child(lead)
 		box.add_child(UI.muted_label("%s · due %s · ACTIVE" % [_contract_progress_summary(contract), Calendar.format_day(int(contract["dueDay"]))]))
+		if contract.get("proposal", false):
+			var mark := UI.muted_label(PROPOSAL_MARK_TEXT)
+			mark.name = "ProposalMark"
+			mark.add_theme_color_override("font_color", HEALTH_GREEN)
+			box.add_child(mark)
 		var total := 0
 		var delivered := 0
 		for line in ContractsSystem.request_lines(contract["request"]):

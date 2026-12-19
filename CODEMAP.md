@@ -113,6 +113,7 @@ Data file per system: see `data/*.json` below.
 | notify.gd | Notifications append/evict; per-contact dismiss via contactId meta |
 | objectives.gd | Objective/questline evaluator; all_of + ToDo rows; `evaluate()`/`tier_met()` run generated defs, tiers = base/target/stretch overrides; board types (reserve weeks, ore/crafting share, recipe rank-up/master, Owen's yield, Archie's sales multiples; `auto_sold_units`; baselines via `initial_progress()`); `measure()` = live value + tier param for ToDo progress |
 | offers.gd | Sales offers: quoting (price fixed at issue), counterparty pick (authored / identity-weighted / Collective-Firm fit), acceptance (quote → contract `signedQuote`), renewal offers, random-only pending cap, day-ramped item-variety pick, Sworn-Guild commissions, template `payment`/`termWeeks` overrides, Wren assay commissions, poach match/lapse, 2-day expiry |
+| proposals.gd | Player contract proposals: offerable goods, price ceiling and verdict, daily faction mood, refusal lock, sheet state, signing (REFERENCE §3.10 "Proposals") |
 | payroll.gd | `role_skill_keys()` (room → skill field, from the role registry); `is_working()` gate for staff actions (false while the business owes them a wage) |
 | phone_apps.gd | Phone main-grid roster/order/labels (LodedInnit absent until James joins) + badge-config projection |
 | phone_nav.gd | Phone app/index/thread/faction-dossier drill-down nav; open thread's shown-up-to point (`phoneNav.revealFromIndex`, `mark_thread_seen`); BizBrief short-pay deep link; Security Costs tab deep link (`open_guard_costs`, `take_security_tab`); Profile Move Book deep link (`open_move_book`); Profile Dial menu (`open_dial`/`dial_owner`/`close_dial`, `phoneNav.dialOwner`) |
@@ -216,7 +217,8 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | map_palette.gd | MapPalette: resolves Map palette tokens (data/map_palette.json) for the current light/dark mode (`meta.mapDarkMode`), plus faction/ore colours and district zone-tint strength (`zoneTint`) with optional dark-only overrides; every Map-tab and card-family colour reads through it |
 | map_legend.gd | Persistent faction-colour key; restyles in place on a dark-mode toggle |
 | map_zoom_buttons.gd | Floating +/- zoom control; restyles in place on a dark-mode toggle |
-| modal_layer.gd | Dim background + map_card_style.gd card (follows the dark toggle), with navy/red chrome for BizBrief contract cancellation; mounts full-screen sheets for sell_menu (Trade) and guard_kit, and dispatches other content through modal_registry.gd; tap-outside dismiss |
+| modal_layer.gd | Dim background + map_card_style.gd card (follows the dark toggle), with navy/red chrome for BizBrief contract cancellation and proposal sheet; mounts full-screen sheets for sell_menu (Trade) and guard_kit, and dispatches other content through modal_registry.gd; tap-outside dismiss |
+| price_meter.gd | Drawn accept / touch-and-go / too-dear bar with the price pin (proposal sheet) |
 | notification_ticker.gd | Top board's one-message notice row: presentation-only queue, roll-up from below, marquee for overflow, 4s hold; latest stays when empty; keyed (notification id) queued entries droppable |
 | nav_bar.gd | Bottom nav dock (Phone·Map·HQ); swaps to MapPalette dark chrome tokens while the Map tab shows with Map dark mode on |
 | ore_glyphs.gd | Five canonical ore silhouettes as hand-drawn vectors; bundled-font coverage probe for non-map symbol fallback |
@@ -242,6 +244,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | File | Purpose |
 |---|---|
 | modal_registry.gd | type id -> content script table; the only content path modal_layer.gd dispatches through |
+| propose_contract_modal.gd | Proposal sheet: faction, ore chips, grouped good dropdown, volume/price steppers, meter, breakdown, send |
 | seed_result_modal.gd | Seed-attempt result card |
 | sale_result_modal.gd | Archie/faction sale result card (lucky-price line on a hit); close plays a deferred quest event if one is queued, else routes to Phone home |
 | archie_deal_result_modal.gd | Archie deal-vein result card; close routes to Phone home |
@@ -344,7 +347,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | map_palette.json | GameData.gd (validated) + map_palette.gd (Map tab light/dark colour tokens, zone-tint strength, faction/ore/zoneTint dark overrides) + map_controls.gd (`darkModeLabel`) |
 | todo.json | todo.gd (per-questline label, subtitle, accent, doneFlag or doneWhenAllDone, emptyText; act2/board page style, copy strings) |
 | objectives.json | objectives.gd, todo.gd, daily_brief.gd (optional briefAction / earlyBriefAction + note: Story-row destination), collective.gd, business_quest.gd |
-| offers.json | offers.gd (synthetic catalogue, scripted counterparties, offer expiry days, recurring term weeks, random-offer daily chance curve + qty bands + `variety` ramp, small-offer threshold, cancel relation hit, `assay` commission tuning + prose), business_quest.gd (biz_starter_* chain + Archie nudge text, biz_recurring_* from Beat 3/6) |
+| offers.json | offers.gd (synthetic catalogue, scripted counterparties, offer expiry days, recurring term weeks, `proposal` ceiling tunables, random-offer daily chance curve + qty bands + `variety` ramp, small-offer threshold, cancel relation hit, `assay` commission tuning + prose), business_quest.gd (biz_starter_* chain + Archie nudge text, biz_recurring_* from Beat 3/6) |
 | ore_types.json | widely read (economy, cultivating, sites, factions) |
 | palette.json | GameData.gd (reference combat-art palette; `lodedinnit_*` brand tokens read by lodedinnit_app.gd; `phone_*` Phone-OS tokens read by contact_cards.gd) |
 | daily_brief.json | GameData.gd + daily_brief.gd (Today card tier order + labels, row cap, bill window, vein risk bands + collapse-nights threshold, offer window, demand threshold, empty state, more/less + Routine/demand toggle labels, routineParts, demandPart, storyActions button labels, doneMark + revealSeconds fade, per-row tier/kind/label/consequence/action templates; PROSE-REVIEW) |

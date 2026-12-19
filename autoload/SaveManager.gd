@@ -714,6 +714,7 @@ func _restore_int_types(state: Dictionary) -> void:
 	var sales: Dictionary = state.get("sales", {})
 	for key in ["nextOfferId", "nextContractId", "nextPeriodId", "nextSettlementId"]:
 		_int_key(sales, key)
+	_int_dict_values(sales.get("proposalRefused", {}))
 	for offer in sales.get("pendingOffers", []):
 		for key in ["createdDay", "expiresDay", "weekday", "deadlineAfterDays", "extraTypeDeadlineDays"]:
 			_int_key(offer, key)
