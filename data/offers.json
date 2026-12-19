@@ -41,6 +41,16 @@
     "openingMult": 1.1,
     "defaultQty": { "ore": 20, "consumable": 3 }
   },
+  "relation": {
+    "_comment": "Relation a contract period moves with its buyer (R§3.10 \"Contract relation\"). Provisional numbers, tagged for balance.",
+    "ownGain": 2,
+    "ownCheapGain": 3,
+    "cheapMult": 1.1,
+    "unwantedGain": 1,
+    "otherGain": 1,
+    "weeklyGainCap": 4,
+    "shortPenalty": 2
+  },
   "templates": {
     "random_time_ore": { "id": "random_time_ore", "source": "random", "contractType": "oneOff", "request": { "kind": "ore", "type": "time" } },
     "random_time_pearl": { "id": "random_time_pearl", "source": "random", "contractType": "oneOff", "request": { "kind": "consumable", "type": "timePearl" } },

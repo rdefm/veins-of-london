@@ -48,6 +48,9 @@ const SALES_ROW := "Sales level %d"
 const MOOD_ROW := "Their mood today"
 const MOOD_VALUE := "±%d%%"
 const TOTAL_ROW := "On delivery"
+const RELATION_NOTE := "Filled %s: relation +%d. Short or missed: relation −%d."
+const PERIOD_WEEK := "week"
+const PERIOD_ORDER := "order"
 
 
 static func build(container: VBoxContainer, data: Dictionary) -> void:
@@ -114,6 +117,13 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	if weeks > 1:
 		breakdown.add_child(_row(TERM_ROW % weeks, MONEY_TEXT % (pay * weeks)))
 	container.add_child(breakdown)
+	var note := _text(RELATION_NOTE % [PERIOD_WEEK if weeks > 1 else PERIOD_ORDER,
+		Proposals.relation_gain(faction_id, kind, good_type, qty, pay),
+		int(GameData.OFFER_RELATION["shortPenalty"])], MUTED, 11)
+	note.name = "RelationNote"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = WIDTH
+	container.add_child(note)
 
 	var reason := Proposals.blocked_reason(faction_id, kind, good_type)
 	var send := _button(SEND_TEXT if reason == "" else reason, func(): _send(data), true)

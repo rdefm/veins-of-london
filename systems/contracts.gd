@@ -254,6 +254,7 @@ static func settle(contract_id: String) -> Dictionary:
 	receive_revenue(payment, "Contract settlement")
 	if not contract["delivered"].is_empty():
 		_award_sales_xp(COMPLETE_XP if complete else PARTIAL_XP)
+	_move_relation(contract, complete)
 	if complete:
 		Offers.note_assay_complete(contract)
 	# A recurring period filled before its due day pays now and locks until
@@ -275,6 +276,32 @@ static func settle(contract_id: String) -> Dictionary:
 	BusinessQuest.note_first_order_met()
 	EventBus.mark_changed()
 	return { "ok": true, "settlement": settlement }
+
+
+# R§3.10 "Contract relation": a filled period earns relation with the buyer,
+# up to weeklyGainCap per faction per Monday week; a short or missed period
+# costs relation on the player's own proposals only.
+static func _move_relation(contract: Dictionary, complete: bool) -> void:
+	var cfg: Dictionary = GameData.OFFER_RELATION
+	var faction_id := Offers.ensure_counterparty(contract)
+	if not GameState.state["factions"].has(faction_id):
+		return
+	var own: bool = contract.get("proposal", false)
+	if not complete:
+		if own:
+			Factions.adjust_player_relation(faction_id, -int(cfg["shortPenalty"]), "contractShort")
+		return
+	var day := int(GameState.state["world"]["day"])
+	var week := day - Calendar.weekday_index(day)
+	var gained: Dictionary = GameState.state["sales"]["relationGained"]
+	var row: Dictionary = gained.get(faction_id, {})
+	var used := int(row.get("points", 0)) if int(row.get("week", -1)) == week else 0
+	var earned := int(contract.get("relationGain", cfg["ownGain"])) if own else int(cfg["otherGain"])
+	var gain := mini(earned, int(cfg["weeklyGainCap"]) - used)
+	if gain <= 0:
+		return
+	gained[faction_id] = { "week": week, "points": used + gain }
+	Factions.adjust_player_relation(faction_id, gain, "contractFilled")
 
 
 # buyCalc contracts in priority order. Each contract's calc need

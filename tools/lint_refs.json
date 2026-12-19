@@ -4882,6 +4882,7 @@
 		"sales.pendingOffers",
 		"sales.priorityOrder",
 		"sales.proposalRefused",
+		"sales.relationGained",
 		"sales.settlements",
 		"scoutedSecurity",
 		"sellState",

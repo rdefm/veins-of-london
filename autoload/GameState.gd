@@ -113,7 +113,7 @@ func new_game_state() -> Dictionary:
 		# supply/demand tallies; Market is the only writer.
 		"market": Market.new_state(),
 		# Serializable pending-offer and accepted-contract ledger.
-		"sales": { "pendingOffers": [], "activeContracts": [], "priorityOrder": [], "contractHistory": [], "settlements": [], "nextOfferId": 1, "nextContractId": 1, "nextPeriodId": 1, "nextSettlementId": 1, "proposalRefused": {} },
+		"sales": { "pendingOffers": [], "activeContracts": [], "priorityOrder": [], "contractHistory": [], "settlements": [], "nextOfferId": 1, "nextContractId": 1, "nextPeriodId": 1, "nextSettlementId": 1, "proposalRefused": {}, "relationGained": {} },
 		# Business pot (R§3.10 "Business pot and payday"): while potActive,
 		# contract settlements pay into pot; payday splits it on the
 		# rollover into each Monday. wages keys a waged contact id -> { weekly, owed,

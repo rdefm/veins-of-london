@@ -394,7 +394,7 @@ func _register_assay_cases() -> void:
 		assert_eq(GameState.state["player"]["inventory"]["timePearl"], { "1": 5, "2": 1 }, "lowest qualifying tier first")
 		assert_eq(OffersSystem.active_contracts().size(), 0, "complete commission settles")
 		assert_eq(GameState.state["player"]["cash"], cash_before + int(contract["signedQuote"]["payment"]), "pays cash")
-		assert_eq(GameState.state["factions"]["guild"]["relation"], relation_before + int(GameData.OFFER_ASSAY["relation"]), "plus Guild relation")
+		assert_eq(GameState.state["factions"]["guild"]["relation"], relation_before + int(GameData.OFFER_ASSAY["relation"]) + int(GameData.OFFER_RELATION["otherGain"]), "assay bonus plus filled contract")
 	)
 
 	run_case("assay_partial_settlement_pays_no_relation", func():

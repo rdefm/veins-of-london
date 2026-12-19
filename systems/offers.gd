@@ -436,6 +436,8 @@ static func accept_offer(offer_id: String) -> Dictionary:
 		var contract := { "id": "contract-%d" % sales["nextContractId"], "periodId": "period-%d" % sales["nextPeriodId"], "offerId": offer_id, "templateId": offer["templateId"], "contractType": offer["contractType"], "request": offer["request"].duplicate(true), "signedQuote": offer["quote"].duplicate(true), "acceptedDay": accepted_day, "dueDay": due_day, "weekday": offer["weekday"], "delivered": {}, "status": "active", "counterparty": ensure_counterparty(offer) }
 		if proposal:
 			contract["proposal"] = true
+			var line: Dictionary = contract["request"]
+			contract["relationGain"] = Proposals.relation_gain(contract["counterparty"], line["kind"], line["type"], int(line["qty"]), int(contract["signedQuote"]["payment"]))
 		Contracts.start_period(contract)
 		if contract["contractType"] == "recurring":
 			Contracts.start_term(contract, accepted_day, int(offer.get("termWeeks", 0)))

@@ -199,6 +199,18 @@ static func _sheet_data(faction_id: String, kind: String, good_type: String, ore
 	return data
 
 
+# Relation each filled period of a player proposal earns, from its pay per
+# period against today's London quote and want (R§3.10 "Contract relation").
+static func relation_gain(faction_id: String, kind: String, good_type: String, qty: int, payment: int) -> int:
+	var cfg: Dictionary = GameData.OFFER_RELATION
+	if Exchange.wanted_qty(faction_id, kind, good_type) <= 0:
+		return int(cfg["unwantedGain"])
+	var cheap := floori(Market.quote(kind, good_type) * float(cfg["cheapMult"]) + EPSILON)
+	if payment <= Market.line_total(kind, cheap, qty):
+		return int(cfg["ownCheapGain"])
+	return int(cfg["ownGain"])
+
+
 # Puts the proposal to the faction. At or under the ceiling it signs at once;
 # over it, that faction and good are shut until tomorrow.
 static func send(faction_id: String, kind: String, good_type: String, qty: int, price: int, weeks: int = 1) -> Dictionary:

@@ -162,7 +162,7 @@ func run() -> void:
 		GameState.state["player"]["orichalchum"]["time"] = 15
 		Contracts.process_sales_deliveries()
 		assert_true(Contracts.active_contracts().is_empty(), "settled")
-		assert_eq(_relation("guild"), before + int(_cfg()["relationGain"]))
+		assert_eq(_relation("guild"), before + int(_cfg()["relationGain"]) + int(GameData.OFFER_RELATION["otherGain"]), "favour plus filled contract")
 		assert_true(Diplomacy.accepted().is_empty())
 	)
 

@@ -272,6 +272,8 @@
         "partnerShield": "Mutual partners vouch",
         "supplierShare": "You supply them",
         "contracts": "Contracts with them",
+        "contractFilled": "Contracts filled",
+        "contractShort": "Your contract came up short",
         "limit": "Daily limit and rounding",
         "claim": "You claimed their vein",
         "loot": "Caught looting their vein",
