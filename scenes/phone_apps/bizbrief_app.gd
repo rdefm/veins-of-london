@@ -2137,17 +2137,16 @@ func _build_sales() -> Control:
 		section.add_child(c["panel"])
 	if not contracts.is_empty():
 		section.add_child(UI.heading("Accepted · %d" % contracts.size(), 14))
-		section.add_child(UI.muted_label("Drag cards to set delivery priority."))
+		section.add_child(UI.muted_label("Active, in delivery order."))
 	for index in contracts.size():
 		var contract: Dictionary = contracts[index]
 		var card := ContractCard.new()
 		card.name = "ContractCard_%s" % String(contract["id"]).validate_node_name()
 		_contract_anchors[contract["id"]] = card
-		card.configure(contract["id"], index)
-		var box := UI.vbox(3)
-		card.add_child(box)
+		card.configure(contract["id"], index, contracts.size())
+		var box := card.body
 		var lead := UI.hbox(6)
-		lead.add_child(UI.expand_fill(_shrinkable(UI.heading("≡ %02d · %s" % [index + 1, _request_summary(contract["request"])], 13))))
+		lead.add_child(UI.expand_fill(_shrinkable(UI.heading("%02d · %s" % [index + 1, _request_summary(contract["request"])], 13))))
 		lead.add_child(UI.button("Details →" if _sales_details_id != contract["id"] else "Details ▾", func(): _toggle_sales_details(contract["id"])))
 		box.add_child(lead)
 		box.add_child(UI.muted_label("%s · due %s · ACTIVE" % [_contract_progress_summary(contract), Calendar.format_day(int(contract["dueDay"]))]))

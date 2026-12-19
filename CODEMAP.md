@@ -190,7 +190,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | shaders/vcr_pause.gdshader | Time Pearl freeze look on a sprite: shiver, prev-frame flicker, rolling tracking band, desaturation, scanlines, tape-stop smear, play-snap sweep+jolt; alpha-masked |
 | contact_avatar.gd | Rounded contact avatar builder: `assets/contacts/<id>.png` headshot (nearest filter, corners baked transparent into a copy of the texture) or initials fallback when absent; used by Contacts rows and LodedInnit feed/People/profile |
 | contact_cards.gd | Shared contact/faction card builders (incl. membership actions, faction Benefits tier ladder, handler card, Owen card, Targets/Sourcing, Nadia's ledger + "Go with Nadia", key-member card, recipe-seller Trade door, pending-message actions (lowball, peace offer, favour)), inline Contacts action-row layout, Phone-OS chrome repaint (text-only for card-chrome apps) |
-| contract_card.gd | Draggable BizBrief Sales card |
+| contract_card.gd | BizBrief Sales contract card: content column plus ▲▼ delivery-priority buttons |
 | line_chart.gd | `_draw` line chart (palette-id or app accent colour, optional overlaid series on a shared scale, max label, first/last day, optional counted event markers); opt-in touch/drag history-point inspection for Ticker, compact chart for BizBrief Stats |
 | market_insight_icon.gd | The `!` on Ticker Stock Market and Trade sheet rows: grey/untappable when silent, light red when spoken, red + pulsing when notable, tap → bubble of every line |
 | price_move.gd | ▲/▼ + £ delta text and colour for a Market day move (Stock Market rows, sell lanes) |
