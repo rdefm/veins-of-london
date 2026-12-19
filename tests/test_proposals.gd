@@ -72,6 +72,65 @@ func run() -> void:
 		assert_true(Proposals.mood(FACTION) != first, "a new day, a new mood")
 	)
 
+	run_case("be_a_lady_scales_with_level_and_ends_with_the_effect", func():
+		_setup()
+		var qty := _wanted()
+		for level in [1, 3]:
+			ActiveEffects.apply(ActiveEffects.LADY, level)
+			assert_almost_eq(_multiple(qty), 1.25 + 0.02 * level, 0.0001, "level %d" % level)
+			assert_eq(float(Proposals.terms(FACTION, "ore", "life", qty)["ladyPotential"]), 0.0)
+		GameState.state["world"]["day"] += 10
+		assert_almost_eq(_multiple(qty), 1.25, 0.0001, "expired")
+	)
+
+	run_case("lady_preview_takes_held_then_crafted_then_level_one", func():
+		_setup()
+		assert_eq(Proposals.lady_preview_level(), 1)
+		Lab.set_best_rank(ActiveEffects.LADY, 4)
+		assert_eq(Proposals.lady_preview_level(), 4)
+		Crafting.inventory_add(ActiveEffects.LADY, 1, 1)
+		Crafting.inventory_add(ActiveEffects.LADY, 2, 1)
+		assert_eq(Proposals.lady_preview_level(), 2, "held beats crafted")
+		assert_almost_eq(float(Proposals.terms(FACTION, "ore", "life", 20)["ladyPotential"]), 0.04, 0.0001)
+	)
+
+	run_case("prophets_breath_collapses_amber_to_the_ceiling", func():
+		_setup()
+		ActiveEffects.apply(ActiveEffects.PROPHETS_BREATH, 1)
+		var terms := Proposals.terms(FACTION, "ore", "life", _wanted())
+		assert_eq(terms["sure"], terms["ceiling"])
+		assert_eq(terms["top"], terms["ceiling"])
+		var ceiling := floori(float(terms["ceiling"]))
+		assert_eq(Proposals.verdict(terms, ceiling), Proposals.VERDICT_ACCEPT)
+		assert_eq(Proposals.verdict(terms, ceiling + 1), Proposals.VERDICT_DEAR)
+	)
+
+	run_case("sheet_shows_effects_and_sending_consumes_nothing", func():
+		_setup()
+		Proposals.open_sheet(FACTION, "ore", "life")
+		var data: Dictionary = GameState.state["modal"]["data"]
+		var box := VBoxContainer.new()
+		ModalRegistry.REGISTRY[Proposals.MODAL].build(box, data)
+		assert_true(box.find_child("LadyHint", true, false) != null)
+		assert_true((box.find_child("PriceMeter", true, false) as PriceMeter).stretch > 0.0)
+		box.free()
+		Crafting.inventory_add(ActiveEffects.LADY, 2, 1)
+		ActiveEffects.apply(ActiveEffects.LADY, 2)
+		ActiveEffects.apply(ActiveEffects.PROPHETS_BREATH, 2)
+		box = VBoxContainer.new()
+		ModalRegistry.REGISTRY[Proposals.MODAL].build(box, data)
+		assert_true(box.find_child("LadyHint", true, false) == null)
+		assert_true((box.find_child("Top", true, false) as Label).text.begins_with("Ceiling"))
+		box.free()
+		Modal.close()
+		var inventory: Dictionary = GameState.deep_copy(GameState.state["player"]["inventory"])
+		var effects: Array = ActiveEffects.effects().duplicate(true)
+		assert_true(Proposals.send(FACTION, "ore", "life", 20, 5)["accepted"])
+		assert_true(not Proposals.send(FACTION, "ore", "time", 20, 100000)["accepted"])
+		assert_eq(GameState.state["player"]["inventory"], inventory)
+		assert_eq(ActiveEffects.effects(), effects)
+	)
+
 	run_case("accepted_proposal_signs_at_the_players_price", func():
 		_setup()
 		var result := Proposals.send(FACTION, "ore", "life", 20, 5)

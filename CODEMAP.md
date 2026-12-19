@@ -113,7 +113,7 @@ Data file per system: see `data/*.json` below.
 | notify.gd | Notifications append/evict; per-contact dismiss via contactId meta |
 | objectives.gd | Objective/questline evaluator; all_of + ToDo rows; `evaluate()`/`tier_met()` run generated defs, tiers = base/target/stretch overrides; board types (reserve weeks, ore/crafting share, recipe rank-up/master, Owen's yield, Archie's sales multiples; `auto_sold_units`; baselines via `initial_progress()`); `measure()` = live value + tier param for ToDo progress |
 | offers.gd | Sales offers: quoting (price fixed at issue), counterparty pick (authored / identity-weighted / Collective-Firm fit), acceptance (quote → contract `signedQuote`), renewal offers, random-only pending cap, day-ramped item-variety pick, Sworn-Guild commissions, template `payment`/`termWeeks` overrides, Wren assay commissions, poach match/lapse, 2-day expiry |
-| proposals.gd | Player contract proposals (one-off or weekly): offerable goods, price ceiling and verdict, daily faction mood, refusal lock, sheet state, signing, renewal test and ceiling pay (REFERENCE §3.10 "Proposals") |
+| proposals.gd | Player contract proposals (one-off or weekly): offerable goods, price ceiling and verdict (with Be a Lady and Prophet's Breath), daily faction mood, refusal lock, sheet state, signing, renewal test and ceiling pay (REFERENCE §3.10 "Proposals") |
 | payroll.gd | `role_skill_keys()` (room → skill field, from the role registry); `is_working()` gate for staff actions (false while the business owes them a wage) |
 | phone_apps.gd | Phone main-grid roster/order/labels (LodedInnit absent until James joins) + badge-config projection |
 | phone_nav.gd | Phone app/index/thread/faction-dossier drill-down nav; open thread's shown-up-to point (`phoneNav.revealFromIndex`, `mark_thread_seen`); BizBrief short-pay deep link; Security Costs tab deep link (`open_guard_costs`, `take_security_tab`); Profile Move Book deep link (`open_move_book`); Profile Dial menu (`open_dial`/`dial_owner`/`close_dial`, `phoneNav.dialOwner`) |
@@ -218,7 +218,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | map_legend.gd | Persistent faction-colour key; restyles in place on a dark-mode toggle |
 | map_zoom_buttons.gd | Floating +/- zoom control; restyles in place on a dark-mode toggle |
 | modal_layer.gd | Dim background + map_card_style.gd card (follows the dark toggle), with navy/red chrome for BizBrief contract cancellation and proposal sheet; mounts full-screen sheets for sell_menu (Trade) and guard_kit, and dispatches other content through modal_registry.gd; tap-outside dismiss |
-| price_meter.gd | Drawn accept / touch-and-go / too-dear bar with the price pin (proposal sheet) |
+| price_meter.gd | Drawn accept / touch-and-go / too-dear bar with the price pin and Be a Lady hatching (proposal sheet) |
 | notification_ticker.gd | Top board's one-message notice row: presentation-only queue, roll-up from below, marquee for overflow, 4s hold; latest stays when empty; keyed (notification id) queued entries droppable |
 | nav_bar.gd | Bottom nav dock (Phone·Map·HQ); swaps to MapPalette dark chrome tokens while the Map tab shows with Map dark mode on |
 | ore_glyphs.gd | Five canonical ore silhouettes as hand-drawn vectors; bundled-font coverage probe for non-map symbol fallback |
@@ -244,7 +244,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | File | Purpose |
 |---|---|
 | modal_registry.gd | type id -> content script table; the only content path modal_layer.gd dispatches through |
-| propose_contract_modal.gd | Proposal sheet: faction, ore chips, grouped good dropdown, volume/price/length steppers, meter, breakdown (weekly and term pay), send |
+| propose_contract_modal.gd | Proposal sheet: faction, ore chips, grouped good dropdown, volume/price/length steppers, meter, effect hints, breakdown (weekly and term pay), send |
 | seed_result_modal.gd | Seed-attempt result card |
 | sale_result_modal.gd | Archie/faction sale result card (lucky-price line on a hit); close plays a deferred quest event if one is queued, else routes to Phone home |
 | archie_deal_result_modal.gd | Archie deal-vein result card; close routes to Phone home |

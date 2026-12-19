@@ -8,9 +8,9 @@
 
 **Status:** ready-for-agent
 
-- [ ] Be a Lady bonus scales with effect level and ends when the effect does
-- [ ] Ghost segment and text show its potential when inactive
-- [ ] Prophet's Breath shows the exact figure; verdict is never "touch and go" then
-- [ ] Sending changes no inventory or effect duration
-- [ ] Tests and REFERENCE.md updated
+- [x] Be a Lady bonus scales with effect level and ends when the effect does
+- [x] Ghost segment and text show its potential when inactive
+- [x] Prophet's Breath shows the exact figure; verdict is never "touch and go" then
+- [x] Sending changes no inventory or effect duration
+- [x] Tests and REFERENCE.md updated
 

@@ -31,6 +31,7 @@
     "relationDivisor": 500,
     "relationCap": 0.1,
     "salesPerLevel": 0.03,
+    "ladyPerLevel": 0.02,
     "moodRange": 0.05,
     "qtyMin": 1,
     "qtyMax": 300,

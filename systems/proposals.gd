@@ -88,8 +88,11 @@ static func mood(faction_id: String) -> float:
 
 
 # The ceiling and its parts for qty units: { quote, wanted, base, relation,
-# salesLevel, sales, mood, moodRange, sure, top, ceiling }. sure/top/ceiling
-# are £ per Market.price_lot(kind) units; ceiling includes today's mood.
+# salesLevel, sales, mood, moodRange, lady, ladyPotential, exact, sure, top,
+# ceiling }. sure/top/ceiling are £ per Market.price_lot(kind) units; ceiling
+# includes today's mood. lady is the running Be a Lady's share, ladyPotential
+# what one would add while none runs. While Prophet's Breath runs (exact), sure
+# and top are the ceiling itself.
 static func terms(faction_id: String, kind: String, good_type: String, qty: int) -> Dictionary:
 	var cfg := _cfg()
 	var london := Market.quote(kind, good_type)
@@ -102,13 +105,29 @@ static func terms(faction_id: String, kind: String, good_type: String, qty: int)
 	var sales := float(cfg["salesPerLevel"]) * float(maxi(level - 1, 0))
 	var spread := float(cfg["moodRange"])
 	var today_mood := mood(faction_id)
-	var mult := base + relation + sales
+	var per_level := float(cfg["ladyPerLevel"])
+	var lady := per_level * float(ActiveEffects.lady_level())
+	var potential := 0.0 if ActiveEffects.lady_active() else per_level * float(lady_preview_level())
+	var mult := base + relation + sales + lady
+	var ceiling := london * (mult + today_mood)
+	var exact := ActiveEffects.prophets_breath_active()
 	return {
 		"quote": london, "wanted": wanted, "base": base, "relation": relation,
 		"salesLevel": level, "sales": sales, "mood": today_mood, "moodRange": spread,
-		"sure": london * (mult - spread), "top": london * (mult + spread),
-		"ceiling": london * (mult + today_mood),
+		"lady": lady, "ladyPotential": potential, "exact": exact,
+		"sure": ceiling if exact else london * (mult - spread),
+		"top": ceiling if exact else london * (mult + spread),
+		"ceiling": ceiling,
 	}
+
+
+# The Be a Lady level to preview: the best unit held (shared or stash), else
+# the tier the player's crafting turns out, else 1.
+static func lady_preview_level() -> int:
+	for tier in range(GameData.ACTIVE_EFFECTS["durationByLevel"].size() - 1, 0, -1):
+		if Stash.player_item_tier_qty(ActiveEffects.LADY, tier) > 0:
+			return tier
+	return Lab.item_tier(ActiveEffects.LADY)
 
 
 # What the player can tell without knowing today's mood.

@@ -41,6 +41,10 @@ const PRICE_EACH_TEXT := "Price each"
 const MONEY_TEXT := "£%d"
 const LONDON_TEXT := "London £%d"
 const TOP_TEXT := "Top £%d"
+const CEILING_TEXT := "Ceiling £%d"
+const LADY_HINT := "▨ %s would stretch this by about £%d."
+const BREATH_ON := "exact ceiling shown"
+const INACTIVE := "not active"
 const NEED_ROW := "Need"
 const RESALE_ROW := "Resale margin"
 const RELATION_ROW := "Relation"
@@ -93,6 +97,7 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	meter.high = quote * METER_HIGH
 	meter.sure = terms["sure"]
 	meter.top = terms["top"]
+	meter.stretch = quote * float(terms["ladyPotential"])
 	meter.price = price
 	container.add_child(meter)
 	var verdict: Dictionary = VERDICTS[Proposals.verdict(terms, price)]
@@ -102,15 +107,24 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	verdict_label.name = "Verdict"
 	verdict_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	readout.add_child(UI.expand_fill(verdict_label))
-	readout.add_child(_text(TOP_TEXT % floori(float(terms["top"]) + Proposals.EPSILON), MUTED, 11))
+	var exact: bool = terms["exact"]
+	var top_text := _text((CEILING_TEXT if exact else TOP_TEXT) % floori(float(terms["top"]) + Proposals.EPSILON), MUTED, 11)
+	top_text.name = "Top"
+	readout.add_child(top_text)
 	container.add_child(readout)
+	if meter.stretch > 0.0:
+		var hint := _text(LADY_HINT % [_item_name(ActiveEffects.LADY), roundi(meter.stretch)], PriceMeter.GOLD, 11)
+		hint.name = "LadyHint"
+		container.add_child(hint)
 
 	var breakdown := UI.vbox(2)
 	breakdown.name = "Breakdown"
 	breakdown.add_child(_row(NEED_ROW if wanted > 0 else RESALE_ROW, _percent(float(terms["base"]) - 1.0)))
 	breakdown.add_child(_row(RELATION_ROW, _percent(terms["relation"])))
 	breakdown.add_child(_row(SALES_ROW % int(terms["salesLevel"]), _percent(terms["sales"])))
-	breakdown.add_child(_row(MOOD_ROW, MOOD_VALUE % roundi(float(terms["moodRange"]) * 100.0)))
+	breakdown.add_child(_row(MOOD_ROW, _percent(terms["mood"]) if exact else MOOD_VALUE % roundi(float(terms["moodRange"]) * 100.0)))
+	breakdown.add_child(_row(_item_name(ActiveEffects.LADY), _percent(terms["lady"]) if float(terms["lady"]) > 0.0 else INACTIVE))
+	breakdown.add_child(_row(_item_name(ActiveEffects.PROPHETS_BREATH), BREATH_ON if exact else INACTIVE))
 	breakdown.add_child(HSeparator.new())
 	var pay := Market.line_total(kind, price, qty)
 	breakdown.add_child(_row(PER_WEEK_ROW if weeks > 1 else TOTAL_ROW, MONEY_TEXT % pay))
@@ -219,6 +233,10 @@ static func _row(label: String, value: String) -> HBoxContainer:
 	row.add_child(UI.expand_fill(_text(label, MUTED, 12)))
 	row.add_child(_text(value, PAPER, 12))
 	return row
+
+
+static func _item_name(recipe_key: String) -> String:
+	return GameData.RECIPES[recipe_key]["name"]
 
 
 static func _percent(value: float) -> String:
