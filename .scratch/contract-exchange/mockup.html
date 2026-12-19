@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BizBrief Sales: Exchange mockup</title>
+<style>
+:root{--navy:#101923;--header:#172431;--card:#1b2a38;--line:#354454;--paper:#fbfaf6;--muted:#a9b5bd;--signal:#e9353c;--green:#4caf6a;--amber:#e0a030;--red:#d9453f;--gold:#f2c14e}
+*{box-sizing:border-box}
+body{margin:0;background:#05080b;color:var(--paper);font:13px/1.4 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:20px;justify-content:center;padding:12px}
+.phone{width:390px;max-width:100%;height:780px;background:var(--navy);border:1px solid var(--line);border-radius:22px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+header{background:var(--header);padding:12px 14px 0}
+.brand{display:flex;justify-content:space-between;align-items:baseline}
+.brand b,h2,h3{font-family:Georgia,serif}
+.brand b{font-size:20px}
+.small{font-size:11px;color:var(--muted)}
+.tabs,.sub{display:flex}
+.tabs span{flex:1;text-align:center;padding:9px 0 7px;font-size:11px;color:var(--muted);border-bottom:3px solid transparent}
+.tabs span.on{color:var(--paper);border-color:var(--signal)}
+.sub{padding:8px 12px;gap:8px}
+.sub button{flex:1}
+main{overflow:auto;padding:0 12px 20px;flex:1}
+h2{font-size:15px;margin:14px 0 6px}
+h3{font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+button{background:var(--card);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;min-height:36px;cursor:pointer}
+button.pri,button.on{background:var(--signal);border-color:var(--signal)}
+button:disabled{opacity:.35;cursor:default}
+.arrows{display:flex;flex-direction:column;gap:4px}
+.arrows button{width:40px;padding:0}
+.tag{font-size:10px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--muted);white-space:nowrap}
+.tag.want{color:var(--gold);border-color:var(--gold)}
+.tag.mine{color:var(--green);border-color:var(--green)}
+.tag.bad{color:var(--red);border-color:var(--red)}
+.bar{height:6px;background:var(--navy);border-radius:3px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--green)}
+.good{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+#sheet{position:absolute;inset:0;background:#000a;display:none;align-items:flex-end}
+#sheet>div{background:var(--navy);border-top:3px solid var(--signal);border-radius:14px 14px 0 0;width:100%;max-height:94%;overflow:auto;padding:12px}
+select{background:var(--card);color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;width:100%}
+.step{display:flex;gap:4px;align-items:center}
+.step b{min-width:72px;text-align:center;font-size:15px}
+.field{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.meter{position:relative;height:30px;background:var(--navy);border:1px solid var(--line);border-radius:6px;margin:22px 0 4px}
+.zone{position:absolute;top:0;bottom:0}
+.pin{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1px;background:var(--paper)}
+.pin span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap}
+.ghost{background:repeating-linear-gradient(45deg,#f2c14e66 0 4px,transparent 4px 8px);border:1px dashed var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td{padding:2px 0}td:last-child{text-align:right}
+aside{width:250px;font-size:12px}
+aside label{display:block;margin:8px 0}
+.chips{display:flex;gap:4px;margin-top:8px}
+.chips button{flex:1;padding:6px 0;font-size:11px;min-width:0}
+</style>
+</head>
+<body>
+<div class="phone">
+<header>
+  <div class="brand"><b>BizBrief</b><span class="small">Day 23 · Afternoon</span></div>
+  <div class="tabs"><span>Brief</span><span class="on">Manage</span><span>Staff</span><span>Stats</span></div>
+</header>
+<div class="sub"><button id="tMine" onclick="go('mine')">My contracts</button><button id="tEx" onclick="go('ex')">Exchange</button></div>
+<main id="main"></main>
+<div id="sheet" onclick="if(event.target===this)close_()"><div id="sheetBody"></div></div>
+</div>
+
+<aside>
+  <h2>Mock controls (not in game)</h2>
+  <label>Sales level <select id="lvl" onchange="render()"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+  <label><input type="checkbox" id="lady" onchange="render()"> Be a Lady active (tier 3)</label>
+  <label><input type="checkbox" id="breath" onchange="render()"> Prophet's Breath active</label>
+  <p class="small">All names' numbers, prices and percentages are placeholders.</p>
+</aside>
+
+<script>
+const F={
+ col:{n:'The Collective',rel:22,mood:-.02,goods:[['Life ore','ore',180,60],['Healing Salve','item',40,6]]},
+ gui:{n:'The Guild',rel:35,mood:.04,goods:[['Time ore','ore',220,40],['Time Pearl','item',90,4]]},
+ fir:{n:'The Firm',rel:-8,mood:0,goods:[['Physics ore','ore',200,50]]},
+ con:{n:'The Conclave',rel:-55,mood:0,goods:[['Fate ore','ore',260,30]],hostile:true}
+};
+const GOODS={'Time ore':['ore',220,['time']],'Physics ore':['ore',200,['physics']],'Life ore':['ore',180,['life']],'Fate ore':['ore',260,['fate']],'Emotion ore':['ore',190,['emotion']]};
+const ITEMS=[["Time Pearl",["time"]],["Enhancement Powder",["life"]],["Rewind",["time"]],["Healing Salve",["life"]],["Blast",["physics"]],["Shield",["physics"]],["Black Hole",["physics"]],["Prophet's Breath",["time"]],["Be a Lady",["fate"]],["Panic",["emotion"]],["Panger",["emotion"]],["Pandemonium",["emotion"]],["Pan's Rapture",["emotion"]],["Healing Burst",["time","life"]],["Failsafe",["time","life"]],["Rejuvenation",["time","life"]],["Wormhole",["time","physics"]],["Near Miss",["fate"]],["Sod's Law",["fate"]],["Happy Accident",["fate"]],["Introduction",["fate"]],["Smelling Salts",["life"]],["Root Feed",["life"]],["Bloom",["life"]],["Borrowed Time",["time"]],["Patina",["time"]],["Ricochet",["physics"]],["Deadweight",["physics"]],["Signal Failure",["physics"]],["True Level",["physics"]],["Déjà Vu",["fate","time"]],["Skeleton Key",["fate","physics"]],["Good Year",["fate","life"]],["Second Impression",["fate","emotion"]],["Stutter",["time","physics"]],["Invisibility",["physics"]],["Stiff Upper Lip",["emotion","life"]],["Heavy Metal",["emotion","physics"]],["Cold Feet",["emotion","time"]],["Nostalgia",["emotion","time"]],["Navvy's Draught",["life","physics"]],["Clean Slate",["fate","time","emotion"]],["Keystone",["time","physics","life","fate","emotion"]]];
+const PRICES={'Healing Salve':40,'Time Pearl':90};
+ITEMS.forEach(([n,o],i)=>GOODS[n]=['item',PRICES[n]||40+(i*35)%160,o]);
+const ORES=['all','time','physics','life','fate','emotion'];
+let oreFilter='all';
+const matches=g=>oreFilter==='all'||GOODS[g][2].includes(oreFilter);
+function setFilter(o){oreFilter=o;if(!matches(pitch.g))open_(pitch.f,Object.keys(GOODS).find(matches));else render()}
+function goodOptions(){
+ const group=(label,kind)=>'<optgroup label="'+label+'">'+Object.keys(GOODS).filter(g=>GOODS[g][0]===kind&&matches(g)).map(g=>'<option value="'+g.replace(/'/g,'&#39;')+'"'+(g===pitch.g?' selected':'')+'>'+g+(need(pitch.f,g)?' · wanted':'')+'</option>').join('')+'</optgroup>';
+ return group('Ore','ore')+group('Items','item');
+}
+let view='ex', refused={}, pitch=null;
+let mine=[
+ {n:'Time ore × 30 / week',f:'The Guild',pay:'£825',done:60,term:'Term ends day 43',own:true},
+ {n:'Life ore × 20 / week',f:'The Collective',pay:'£450',done:100,term:'Paid. Renews Monday'},
+ {n:'Time Pearl × 3',f:'The Guild',pay:'£340',done:33,term:'Due day 26'}
+];
+let offers=[
+ {n:'Physics ore × 80',f:'The Firm',pay:'£2,000',t:'One-off · expires in 2 days'},
+ {n:'Healing Salve × 25 / week',f:'The Collective',pay:'£1,250',t:'4 weeks · expires in 1 day'}
+];
+const $=id=>document.getElementById(id);
+const money=v=>'£'+Math.round(v).toLocaleString('en-GB');
+const unit=k=>k==='ore'?'per 10':'each';
+const need=(f,g)=>{const x=F[f].goods.find(a=>a[0]===g);return x?x[3]:0};
+
+function go(v){view=v;render()}
+function move(i,d){[mine[i],mine[i+d]]=[mine[i+d],mine[i]];render()}
+function take(i){const o=offers.splice(i,1)[0];mine.push({n:o.n,f:o.f,pay:o.pay,done:0,term:o.t.split(' · ')[0]});render()}
+function drop(i){offers.splice(i,1);render()}
+
+function renderMine(){
+ return '<h2>Active, in delivery order</h2>'+mine.map((c,i)=>`<div class="card"><div class="row">
+ <div style="flex:1"><div class="row"><h3>${c.n}</h3><span>${c.pay}</span></div>
+ <div class="small">${c.f} · ${c.term} ${c.own?'<span class="tag mine">Your proposal</span>':''}</div>
+ <div class="bar"><i style="width:${c.done}%"></i></div>
+ <div class="row small"><label><input type="checkbox"> Buy calc from pot</label><button>Cancel</button></div></div>
+ <div class="arrows"><button aria-label="Move up" ${i?'':'disabled'} onclick="move(${i},-1)">▲</button><button aria-label="Move down" ${i<mine.length-1?'':'disabled'} onclick="move(${i},1)">▼</button></div>
+ </div></div>`).join('');
+}
+function renderEx(){
+ let h='<h2>Offers to you</h2>'+(offers.length?offers.map((o,i)=>`<div class="card"><div class="row"><h3>${o.n}</h3><span>${o.pay}</span></div>
+ <div class="small">${o.f} · ${o.t}</div><div class="row" style="margin-top:6px"><button class="pri" style="flex:1" onclick="take(${i})">Accept</button><button onclick="drop(${i})">Decline</button></div></div>`).join(''):'<div class="small">Nothing waiting.</div>');
+ h+='<h2>Who wants what</h2>';
+ for(const k in F){const f=F[k];
+  h+=`<div class="card"><div class="row"><h3>${f.n}</h3><span class="tag ${f.hostile?'bad':''}">${f.hostile?'Hostile':'Relation '+(f.rel>0?'+':'')+f.rel}</span></div>`;
+  if(f.hostile){h+='<div class="small">Not taking proposals.</div></div>';continue}
+  h+=f.goods.map(g=>`<div class="good"><div>${g[0]} <span class="tag want">Wanted ${g[3]}</span><div class="small">London ${money(g[2])} ${unit(g[1])}</div></div><button onclick="open_('${k}','${g[0]}')">Propose</button></div>`).join('');
+  h+='</div>';
+ }
+ return h+`<button class="pri" style="width:100%" onclick="open_('col','Emotion ore')">Propose something else</button>`;
+}
+
+function open_(f,g){
+ if(!pitch)oreFilter='all';
+ const [kind,q]=GOODS[g];
+ pitch={f,g,qty:need(f,g)||(kind==='ore'?20:3),price:Math.round(q*1.1),weeks:4};
+ $('sheet').style.display='flex';render();
+}
+function close_(){pitch=null;$('sheet').style.display='none';render()}
+function set(k,v){pitch[k]=v;if(k==='f'||k==='g'){open_(pitch.f,pitch.g);return}render()}
+function adj(k,d,min,max){pitch[k]=Math.max(min,Math.min(max,pitch[k]+d));render()}
+
+function calc(){
+ const p=pitch,f=F[p.f],[kind,q]=GOODS[p.g];
+ const nd=need(p.f,p.g), share=Math.min(1,nd/p.qty);
+ const base=share*1.25+(1-share)*.85;
+ const rel=Math.max(-.1,Math.min(.1,f.rel/500));
+ const sales=($('lvl').value-1)*.03;
+ const lady=$('lady').checked?.06:0;
+ const sure=q*(base+rel+sales+lady-.05), top=sure+q*.10, exact=q*(base+rel+sales+lady+f.mood);
+ return{kind,q,nd,base,rel,sales,lady,sure,top,exact,see:$('breath').checked};
+}
+function sheetHTML(){
+ const p=pitch,c=calc(),f=F[p.f];
+ const lo=c.q*.6,hi=c.q*1.8,x=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+ let verdict,col;
+ if(c.see){verdict=p.price<=c.exact?'Will accept':'Too dear';col=p.price<=c.exact?'--green':'--red'}
+ else if(p.price<=c.sure){verdict='Will accept';col='--green'}
+ else if(p.price<=c.top){verdict='Touch and go';col='--amber'}
+ else{verdict='Too dear';col='--red'}
+ const zones=c.see
+  ?`<div class="zone" style="left:0;width:${x(c.exact)}%;background:#4caf6a55"></div><div class="zone" style="left:${x(c.exact)}%;right:0;background:#d9453f44"></div>`
+  :`<div class="zone" style="left:0;width:${x(c.sure)}%;background:#4caf6a55"></div><div class="zone" style="left:${x(c.sure)}%;width:${x(c.top)-x(c.sure)}%;background:#e0a03077"></div><div class="zone" style="left:${x(c.top)}%;right:0;background:#d9453f44"></div>`;
+ const edge=c.see?c.exact:c.top;
+ const ghost=c.lady?'':`<div class="zone ghost" title="Be a Lady" style="left:${x(edge)}%;width:${x(edge+c.q*.06)-x(edge)}%"></div>`;
+ const pc=v=>(v>=0?'+':'−')+Math.abs(Math.round(v*100))+'%';
+ const per=c.kind==='ore'?10:1, total=p.price*p.qty/per, step=c.kind==='ore'?10:1;
+ const relGain=c.nd?(p.price<=c.q*1.1?3:2):1;
+ const key=p.f+p.g, blocked=refused[key];
+ const dup=mine.some(m=>m.f===f.n&&m.n.startsWith(p.g));
+ return `<div class="row"><h2 style="margin:0">Propose a contract</h2><button onclick="close_()">✕</button></div>
+ <div class="field"><select aria-label="Faction" onchange="set('f',this.value)">${Object.keys(F).filter(k=>!F[k].hostile).map(k=>`<option value="${k}" ${k===p.f?'selected':''}>${F[k].n}</option>`).join('')}</select></div>
+ <div class="chips">${ORES.map(o=>`<button class="${o===oreFilter?'on':''}" onclick="setFilter('${o}')">${o[0].toUpperCase()+o.slice(1)}</button>`).join('')}</div>
+ <div class="field" style="margin-top:4px"><select aria-label="Good" onchange="set('g',this.value)">${goodOptions()}</select></div>
+ <div class="small" style="margin-top:4px">${c.nd?`They want ${c.nd} a week. Extra only counts as resale.`:'They don\'t need this. They\'ll only buy to sell on.'}</div>
+ <div class="field"><span>Volume ${p.weeks>1?'per week':''}</span><div class="step"><button onclick="adj('qty',${-step},${step},300)">−</button><b>${p.qty}</b><button onclick="adj('qty',${step},${step},300)">+</button></div></div>
+ <div class="field"><span>Price ${unit(c.kind)}</span><div class="step"><button onclick="adj('price',-5,5,999)">−</button><b>${money(p.price)}</b><button onclick="adj('price',5,5,999)">+</button></div></div>
+ <div class="field"><span>Length</span><div class="step"><button onclick="adj('weeks',-1,1,8)">−</button><b>${p.weeks===1?'One-off':p.weeks+' weeks'}</b><button onclick="adj('weeks',1,1,8)">+</button></div></div>
+ <div class="meter">${zones}${ghost}<div class="pin" style="left:${x(p.price)}%"><span>You ${money(p.price)}</span></div></div>
+ <div class="row small"><span>London ${money(c.q)}</span><b style="color:var(${col});font-size:15px">${verdict}</b><span>${c.see?'Ceiling '+money(c.exact):'Top '+money(c.top)}</span></div>
+ ${c.lady?'':`<div class="small" style="color:var(--gold)">▨ Be a Lady would stretch this by about ${money(c.q*.06)}.</div>`}
+ <div class="card" style="margin-top:8px"><table>
+ <tr><td>${c.nd?'Need':'Resale margin'}</td><td>${pc(c.base-1)}</td></tr>
+ <tr><td>Relation</td><td>${pc(c.rel)}</td></tr>
+ <tr><td>Sales level ${$('lvl').value}</td><td>${pc(c.sales)}</td></tr>
+ <tr><td>Their mood today</td><td>${c.see?pc(f.mood):'±5%'}</td></tr>
+ <tr><td>Be a Lady</td><td>${c.lady?pc(c.lady):'not active'}</td></tr>
+ <tr><td>Prophet's Breath</td><td>${c.see?'exact ceiling shown':'not active'}</td></tr></table></div>
+ <div class="card"><div class="row"><span>${p.weeks>1?'Per week':'On delivery'}</span><b>${money(total)}</b></div>
+ ${p.weeks>1?`<div class="row"><span>Over ${p.weeks} weeks</span><b>${money(total*p.weeks)}</b></div>`:''}
+ <div class="small">Filled ${p.weeks>1?'week':'order'}: relation +${relGain}. Short or missed: relation −2.</div></div>
+ <button class="pri" style="width:100%" ${blocked||dup?'disabled':''} onclick="send()">${dup?'Already supplying them this':blocked?'Refused. Try again tomorrow.':'Send proposal'}</button>`;
+}
+function send(){
+ const p=pitch,c=calc(),f=F[p.f];
+ if(p.price<=c.exact){
+  mine.push({n:`${p.g} × ${p.qty}${p.weeks>1?' / week':''}`,f:f.n,pay:money(p.price*p.qty/(c.kind==='ore'?10:1)),done:0,term:p.weeks>1?p.weeks+'-week term':'One-off',own:true});
+  view='mine';close_();
+ }else{refused[p.f+p.g]=true;render()}
+}
+function render(){
+ $('tMine').className=view==='mine'?'on':'';$('tEx').className=view==='ex'?'on':'';
+ $('main').innerHTML=view==='mine'?renderMine():renderEx();
+ if(pitch)$('sheetBody').innerHTML=sheetHTML();
+}
+render();
+</script>
+</body>
+</html>
