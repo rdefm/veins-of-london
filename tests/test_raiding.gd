@@ -2073,7 +2073,12 @@ func run() -> void:
 
 		var combat: Dictionary = GameState.state["combat"]
 		assert_eq([combat["context"], combat["enemies"].size(), combat["stockpileFactionId"]], [Combat.CONTEXT_EVENT_RAID, 2, "firm"])
-		assert_eq(combat["raiderKit"]["items"]["shield"].keys(), ["2"], "the defend kit, highest tier first")
+		# The kit is split between the free pool and the round plans' reserves.
+		var kit := {}
+		for pool in [combat["raiderKit"]["items"], combat["raiderKit"]["reserved"]]:
+			for tier_key in pool.get("shield", {}):
+				kit[tier_key] = int(kit.get(tier_key, 0)) + int(pool["shield"][tier_key])
+		assert_eq(kit, { "2": 2 }, "the defend kit, highest tier first")
 		for recipe_key in combat["raiderKit"]["reserved"]:
 			assert_eq([recipe_key, combat["raiderKit"]["reserved"][recipe_key].keys()], ["shield", ["2"]], "the round's plans reserve from that kit")
 		assert_eq(combat["locationKey"], GameState.state["factions"]["firm"]["stockpile"]["district"])

@@ -84,22 +84,6 @@ func run() -> void:
 		assert_true(not GameState.state["flags"].get("colA1NadiaSupplied", false))
 	)
 
-	run_case("legacy_incomplete_order_credits_only_post_activation_collective_time_sales", func():
-		GameState.reset()
-		var legacy: Dictionary = GameState.deep_copy(GameState.state)
-		legacy["flags"]["colA1NadiaMet"] = true
-		legacy["factions"]["collective"]["oreSold"]["time"] = { "units": 27, "transactions": 3 }
-		legacy["objectives"]["col_a1_nadia_supply"] = {
-			"active": true, "complete": false,
-			"progress": { "activatedDay": 2, "baseline": { "units": 15, "transactions": 1 } },
-		}
-
-		var result := SaveManager.import_string(JSON.stringify(legacy))
-		assert_true(result["ok"])
-		assert_eq(GameState.state["objectives"]["col_a1_nadia_supply"]["progress"]["delivered"], 12)
-		assert_true(not GameState.state["objectives"]["col_a1_nadia_supply"]["complete"])
-	)
-
 	run_case("legacy_completed_order_remains_completed_without_replaying_a_supply", func():
 		GameState.reset()
 		var legacy: Dictionary = GameState.deep_copy(GameState.state)

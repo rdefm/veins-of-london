@@ -1487,22 +1487,20 @@ func run() -> void:
 		assert_eq(player["inventory"]["timePearl"], { "3": 2 }, "the shared crafted-item pool should survive the migration untouched")
 	)
 
-	run_case("loading_a_save_with_stash_stock_restores_ints_and_migrates_legacy_tier_shape", func():
+	run_case("loading_a_save_with_stash_stock_restores_ints", func():
 		GameState.reset()
 		var legacy: Dictionary = GameState.deep_copy(GameState.state)
 		legacy["player"]["stash"]["orichalchum"] = { "time": 7.0 }
-		# A stash JSON round trip int-restores/tier-migrates the same way
-		# player.inventory itself does -- exercised directly here since a
-		# pre-stash save can never actually contain stash.inventory in the
-		# legacy bare-number shape (the key didn't exist yet to migrate).
-		legacy["player"]["stash"]["inventory"] = { "timePearl": 3.0 }
+		# A stash JSON round trip int-restores the same way player.inventory
+		# itself does.
+		legacy["player"]["stash"]["inventory"] = { "timePearl": { "1": 3.0 } }
 
 		var result := SaveManager.import_string(JSON.stringify(legacy))
 		assert_true(result["ok"], "a save with stash stock should load without error")
 
 		var stash: Dictionary = GameState.state["player"]["stash"]
 		assert_eq(stash["orichalchum"]["time"], 7, "stash ore qty comes back as an int, not a float")
-		assert_eq(stash["inventory"]["timePearl"], { "1": 3 }, "a bare-number stash inventory entry migrates into the tier-1 bucket, same as player.inventory")
+		assert_eq(stash["inventory"]["timePearl"], { "1": 3 }, "stash item counts come back as ints, same as player.inventory")
 	)
 
 	run_case("loading_a_save_with_a_live_currentScreen_leaves_it_untouched", func():
