@@ -5,6 +5,21 @@ extends RefCounted
 # having built a global class cache). Implement `run()` and call
 # `run_case(name, fn)` once per case inside it.
 
+# A SCRIPT ERROR only aborts the function it is raised in, so the engine's
+# log is the one place a crashed case shows. test_runner.gd registers a
+# recorder; a case that raises one fails.
+class ScriptErrorRecorder extends Logger:
+	var errors: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == Logger.ERROR_TYPE_SCRIPT:
+			errors.append("SCRIPT ERROR %s:%d %s" % [file, line, code if rationale.is_empty() else rationale])
+
+
+static var script_errors := ScriptErrorRecorder.new()
+# How many recorded errors have been charged to a case.
+static var script_errors_charged := 0
+
 var passed := 0
 var failed := 0
 var _case_failures: Array[String] = []
@@ -39,7 +54,11 @@ func run_case(case_name: String, fn: Callable) -> void:
 	var start_weekday: int = GameData.CALENDAR["startWeekday"]
 	if calendar_start_weekday >= 0:
 		GameData.CALENDAR["startWeekday"] = calendar_start_weekday
+	var errors_before := script_errors.errors.size()
 	await fn.call()
+	var raised := script_errors.errors.slice(errors_before)
+	_case_failures.append_array(raised)
+	script_errors_charged += raised.size()
 	GameData.CALENDAR["startWeekday"] = start_weekday
 	_disconnect_and_free_new_eventbus_connections(eventbus_before)
 	if _case_failures.is_empty():

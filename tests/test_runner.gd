@@ -51,6 +51,7 @@ func _initialize() -> void:
 	# calls on each discovered test file below.
 	var test_base_script: GDScript = load("res://tests/test_base.gd")
 	test_base_script.protect_autoloads(root.get_children())
+	OS.add_logger(test_base_script.script_errors)
 
 	var test_files := _discover_tests()
 	var requested := OS.get_cmdline_user_args()
@@ -78,6 +79,12 @@ func _initialize() -> void:
 		await instance.run()
 		total_passed += instance.passed
 		total_failed += instance.failed
+
+	# Errors raised between cases, e.g. in a file's run() itself, fail the run too.
+	var uncharged: int = test_base_script.script_errors.errors.size() - test_base_script.script_errors_charged
+	if uncharged > 0:
+		total_failed += uncharged
+		print("  FAIL: %d SCRIPT ERROR(s) outside any case" % uncharged)
 
 	print("")
 	print("TOTAL: %d passed, %d failed" % [total_passed, total_failed])
