@@ -88,6 +88,55 @@ func run() -> void:
 		assert_true(not Proposals.send(FACTION, "ore", "life", 20, 5)["ok"])
 	)
 
+	run_case("a_weekly_proposal_runs_as_a_recurring_contract", func():
+		_setup()
+		var contract: Dictionary = Proposals.send(FACTION, "ore", "life", 20, 5, 3)["contract"]
+		assert_eq(contract["contractType"], "recurring")
+		assert_eq(int(contract["termWeeks"]), 3)
+		assert_eq(int(contract["signedQuote"]["payment"]), Market.line_total("ore", 5, 20))
+		assert_true(Calendar.is_monday(int(contract["dueDay"])))
+		assert_eq(int(contract["expiryDay"]), int(contract["dueDay"]) + 14, "three paid periods")
+		assert_eq(int(Proposals.default_pitch(FACTION, "ore", "life")["weeks"]), 4)
+		assert_eq(Proposals.clamp_weeks(0), 1)
+		assert_eq(Proposals.clamp_weeks(20), 8)
+	)
+
+	run_case("a_proposal_renews_at_todays_ceiling_and_keeps_its_mark", func():
+		_setup()
+		var contract: Dictionary = Proposals.send(FACTION, "ore", "life", 20, 5, 3)["contract"]
+		Contracts.active_contracts().erase(contract)
+		GameState.state["world"]["day"] += 21
+		TickMemo.clear()
+		var offer := Offers.create_renewal_offer(contract)
+		assert_true(offer["proposal"])
+		assert_eq(int(offer["request"]["qty"]), 20)
+		assert_eq(int(offer["quote"]["payment"]), Proposals.ceiling_payment(FACTION, "ore", "life", 20))
+		offer["poach"] = { "factionId": "firm", "payment": 1 }
+		Offers.sign_favour_contract("favour", FACTION, { "kind": "ore", "type": "life", "qty": 5 }, 100, 3)
+		assert_true(not Offers.match_poach(offer["id"])["ok"], "good already contracted")
+		assert_true(offer.has("poach") and int(offer["quote"]["payment"]) > 1, "left as it was")
+		Contracts.active_contracts().clear()
+		offer.erase("poach")
+		var renewed: Dictionary = Offers.accept_offer(offer["id"])["contract"]
+		assert_true(renewed["proposal"])
+		assert_eq(int(renewed["termWeeks"]), 3)
+	)
+
+	run_case("no_proposal_renewal_when_unwanted_or_hostile", func():
+		_setup()
+		var contract: Dictionary = Proposals.send(FACTION, "ore", "life", 20, 5, 2)["contract"]
+		Contracts.active_contracts().erase(contract)
+		GameState.state["factionStances"]["player"][FACTION]["stance"] = FactionAI.HOSTILE
+		assert_true(Offers.create_renewal_offer(contract).is_empty())
+		GameState.state["factionStances"]["player"][FACTION]["stance"] = "neutral"
+		GameState.state["factions"][FACTION]["holdings"]["ore"]["life"] = 100000
+		TickMemo.clear()
+		assert_true(Offers.create_renewal_offer(contract).is_empty())
+		assert_true(Offers.pending_offers().is_empty())
+		contract.erase("proposal")
+		assert_true(not Offers.create_renewal_offer(contract).is_empty(), "passive contracts renew as before")
+	)
+
 	run_case("a_passive_contract_also_blocks_the_good", func():
 		_setup()
 		Offers.sign_favour_contract("favour", FACTION, { "kind": "ore", "type": "life", "qty": 5 }, 100, 3)
@@ -141,6 +190,7 @@ func run() -> void:
 		ModalRegistry.REGISTRY[Proposals.MODAL].build(box, data)
 		assert_true(box.find_child("PriceMeter", true, false) != null)
 		assert_true(box.find_child("GoodPicker", true, false) != null)
+		assert_true(box.find_child("LengthStepper", true, false) != null)
 		assert_true(not (box.find_child("SendProposal", true, false) as Button).disabled)
 		box.free()
 		Modal.close()

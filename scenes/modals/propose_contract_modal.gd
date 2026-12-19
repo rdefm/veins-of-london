@@ -1,6 +1,6 @@
-# The proposal sheet: faction, ore filter chips, good dropdown, volume and
-# price, with the acceptance meter and breakdown (R§3.10 "Proposals"). data:
-# { factionId, kind, type, filter, qty, price }. All maths is Proposals'.
+# The proposal sheet: faction, ore filter chips, good dropdown, volume, price
+# and length, with the acceptance meter and breakdown (R§3.10 "Proposals"). data:
+# { factionId, kind, type, filter, qty, price, weeks }. All maths is Proposals'.
 class_name ProposeContractModal
 extends RefCounted
 
@@ -30,6 +30,12 @@ const VERDICTS := {
 }
 const SEND_TEXT := "Send proposal"
 const QTY_TEXT := "Volume"
+const WEEKLY_QTY_TEXT := "Volume per week"
+const LENGTH_TEXT := "Length"
+const ONE_OFF_TEXT := "One-off"
+const WEEKS_TEXT := "%d weeks"
+const PER_WEEK_ROW := "Per week"
+const TERM_ROW := "Over %d weeks"
 const PRICE_LOT_TEXT := "Price per %d"
 const PRICE_EACH_TEXT := "Price each"
 const MONEY_TEXT := "£%d"
@@ -50,6 +56,7 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	var good_type: String = data["type"]
 	var qty: int = data["qty"]
 	var price: int = data["price"]
+	var weeks: int = data["weeks"]
 	var terms := Proposals.terms(faction_id, kind, good_type, qty)
 
 	var head := UI.hbox(8)
@@ -64,7 +71,7 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	container.add_child(_text(NEED_TEXT % wanted if wanted > 0 else NO_NEED_TEXT, MUTED, 11))
 
 	var qty_step := Proposals.qty_step(kind)
-	container.add_child(_stepper("Qty", QTY_TEXT, str(qty),
+	container.add_child(_stepper("Qty", WEEKLY_QTY_TEXT if weeks > 1 else QTY_TEXT, str(qty),
 		func(): Modal.set_data("qty", Proposals.clamp_qty(kind, qty - qty_step)),
 		func(): Modal.set_data("qty", Proposals.clamp_qty(kind, qty + qty_step))))
 	var lot := Market.price_lot(kind)
@@ -72,6 +79,9 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	container.add_child(_stepper("Price", PRICE_LOT_TEXT % lot if lot > 1 else PRICE_EACH_TEXT, MONEY_TEXT % price,
 		func(): Modal.set_data("price", Proposals.clamp_price(price - price_step)),
 		func(): Modal.set_data("price", Proposals.clamp_price(price + price_step))))
+	container.add_child(_stepper("Length", LENGTH_TEXT, WEEKS_TEXT % weeks if weeks > 1 else ONE_OFF_TEXT,
+		func(): Modal.set_data("weeks", Proposals.clamp_weeks(weeks - 1)),
+		func(): Modal.set_data("weeks", Proposals.clamp_weeks(weeks + 1))))
 
 	var quote: int = terms["quote"]
 	var meter := PriceMeter.new()
@@ -99,7 +109,10 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 	breakdown.add_child(_row(SALES_ROW % int(terms["salesLevel"]), _percent(terms["sales"])))
 	breakdown.add_child(_row(MOOD_ROW, MOOD_VALUE % roundi(float(terms["moodRange"]) * 100.0)))
 	breakdown.add_child(HSeparator.new())
-	breakdown.add_child(_row(TOTAL_ROW, MONEY_TEXT % Market.line_total(kind, price, qty)))
+	var pay := Market.line_total(kind, price, qty)
+	breakdown.add_child(_row(PER_WEEK_ROW if weeks > 1 else TOTAL_ROW, MONEY_TEXT % pay))
+	if weeks > 1:
+		breakdown.add_child(_row(TERM_ROW % weeks, MONEY_TEXT % (pay * weeks)))
 	container.add_child(breakdown)
 
 	var reason := Proposals.blocked_reason(faction_id, kind, good_type)
@@ -112,7 +125,7 @@ static func build(container: VBoxContainer, data: Dictionary) -> void:
 
 # An accepted proposal closes the sheet; a refusal re-renders it, locked.
 static func _send(data: Dictionary) -> void:
-	var result := Proposals.send(data["factionId"], data["kind"], data["type"], data["qty"], data["price"])
+	var result := Proposals.send(data["factionId"], data["kind"], data["type"], data["qty"], data["price"], data["weeks"])
 	if result.get("accepted", false):
 		Modal.close()
 		EventBus.proposal_accepted.emit(result["contract"]["id"])

@@ -34,6 +34,8 @@
     "moodRange": 0.05,
     "qtyMin": 1,
     "qtyMax": 300,
+    "weeksMax": 8,
+    "defaultWeeks": 4,
     "oreStep": 10,
     "priceStep": 5,
     "openingMult": 1.1,

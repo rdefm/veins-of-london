@@ -2118,6 +2118,13 @@ func _shrinkable(label: Label) -> Label:
 	return label
 
 
+func _proposal_mark() -> Label:
+	var mark := UI.muted_label(PROPOSAL_MARK_TEXT)
+	mark.name = "ProposalMark"
+	mark.add_theme_color_override("font_color", HEALTH_GREEN)
+	return mark
+
+
 func _on_proposal_accepted(_contract_id: String) -> void:
 	_sales_tab = SALES_MINE_TAB
 
@@ -2178,6 +2185,8 @@ func _build_exchange(section: VBoxContainer) -> void:
 		head.add_child(_build_contract_tags(offer))
 		head.add_child(UI.expand_fill(UI.muted_label(_counterparty_text(offer))))
 		c["content"].add_child(head)
+		if offer.get("proposal", false):
+			c["content"].add_child(_proposal_mark())
 		if offer.get("source", "") == "renewal":
 			c["content"].add_child(UI.muted_label("Renewal. Same order, today's price."))
 		elif offer.get("source", "") == OffersSystem.SOURCE_ASSAY:
@@ -2266,10 +2275,7 @@ func _build_my_contracts(section: VBoxContainer) -> void:
 		box.add_child(lead)
 		box.add_child(UI.muted_label("%s · due %s · ACTIVE" % [_contract_progress_summary(contract), Calendar.format_day(int(contract["dueDay"]))]))
 		if contract.get("proposal", false):
-			var mark := UI.muted_label(PROPOSAL_MARK_TEXT)
-			mark.name = "ProposalMark"
-			mark.add_theme_color_override("font_color", HEALTH_GREEN)
-			box.add_child(mark)
+			box.add_child(_proposal_mark())
 		var total := 0
 		var delivered := 0
 		for line in ContractsSystem.request_lines(contract["request"]):

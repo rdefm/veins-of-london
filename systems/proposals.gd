@@ -1,8 +1,8 @@
 class_name Proposals
 extends RefCounted
 
-# Player-proposed one-off contracts: price ceiling, daily faction mood,
-# refusal lock and signing (R§3.10 "Proposals"). Tunables: offers.json proposal.
+# Player-proposed contracts, one-off or weekly: price ceiling, daily faction
+# mood, refusal lock and signing (R§3.10 "Proposals"). Tunables: offers.json proposal.
 
 const VERDICT_ACCEPT := "accept"
 const VERDICT_TOUCH := "touch"
@@ -62,6 +62,11 @@ static func clamp_qty(kind: String, qty: int) -> int:
 	return clampi(snapped_qty, maxi(step, int(_cfg()["qtyMin"])), int(_cfg()["qtyMax"]))
 
 
+# 1 is a one-off; more is that many weekly periods.
+static func clamp_weeks(weeks: int) -> int:
+	return clampi(weeks, 1, int(_cfg()["weeksMax"]))
+
+
 static func clamp_price(price: int) -> int:
 	return maxi(int(_cfg()["priceStep"]), price)
 
@@ -72,7 +77,7 @@ static func default_pitch(faction_id: String, kind: String, good_type: String) -
 	var qty: int = wanted if wanted > 0 else int(_cfg()["defaultQty"][kind])
 	var step := int(_cfg()["priceStep"])
 	var price := roundi(Market.quote(kind, good_type) * float(_cfg()["openingMult"]) / step) * step
-	return { "qty": clamp_qty(kind, qty), "price": clamp_price(price) }
+	return { "qty": clamp_qty(kind, qty), "price": clamp_price(price), "weeks": clamp_weeks(int(_cfg()["defaultWeeks"])) }
 
 
 # Today's mood toward the player, within ±moodRange: stable for a game seed,
@@ -119,6 +124,18 @@ static func _refusal_key(faction_id: String, kind: String, good_type: String) ->
 	return "%s|%s:%s" % [faction_id, kind, good_type]
 
 
+# A renewal is only offered while the faction still wants the good and is not
+# Hostile (R§3.10 "Renewal offer").
+static func would_renew(faction_id: String, kind: String, good_type: String) -> bool:
+	return Exchange.wanted_qty(faction_id, kind, good_type) > 0 and FactionAI.player_stance(faction_id) != FactionAI.HOSTILE
+
+
+# Today's ceiling for the whole volume, in whole £ per lot.
+static func ceiling_payment(faction_id: String, kind: String, good_type: String, qty: int) -> int:
+	var price := floori(float(terms(faction_id, kind, good_type, qty)["ceiling"]) + EPSILON)
+	return Market.line_total(kind, price, qty)
+
+
 # A live contract of any source for this faction and good.
 static func has_live_contract(faction_id: String, kind: String, good_type: String) -> bool:
 	for contract in Contracts.active_contracts():
@@ -159,7 +176,9 @@ static func open_sheet(faction_id: String = "", kind: String = "ore", good_type:
 # Changes the open sheet's faction or good, resetting volume and price.
 static func select(faction_id: String, kind: String, good_type: String) -> void:
 	var data: Dictionary = GameState.state["modal"]["data"]
+	var weeks: int = data["weeks"]
 	data.merge(_sheet_data(faction_id, kind, good_type, data["filter"]), true)
+	data["weeks"] = weeks
 	EventBus.mark_changed()
 
 
@@ -182,7 +201,7 @@ static func _sheet_data(faction_id: String, kind: String, good_type: String, ore
 
 # Puts the proposal to the faction. At or under the ceiling it signs at once;
 # over it, that faction and good are shut until tomorrow.
-static func send(faction_id: String, kind: String, good_type: String, qty: int, price: int) -> Dictionary:
+static func send(faction_id: String, kind: String, good_type: String, qty: int, price: int, weeks: int = 1) -> Dictionary:
 	var reason := blocked_reason(faction_id, kind, good_type)
 	if reason != "":
 		return { "ok": false, "reason": reason }
@@ -192,7 +211,7 @@ static func send(faction_id: String, kind: String, good_type: String, qty: int, 
 		EventBus.mark_changed()
 		return { "ok": true, "accepted": false }
 	var request := { "kind": kind, "type": good_type, "qty": amount }
-	var result := Offers.sign_proposal_contract(faction_id, request, Market.line_total(kind, price, amount))
+	var result := Offers.sign_proposal_contract(faction_id, request, Market.line_total(kind, price, amount), clamp_weeks(weeks))
 	if not result["ok"]:
 		return result
 	return { "ok": true, "accepted": true, "contract": result["contract"] }

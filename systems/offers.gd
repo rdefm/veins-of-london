@@ -246,9 +246,20 @@ static func create_offer(template: Dictionary, bypass_cap: bool = false) -> Dict
 
 
 # R§3.10 "Renewal offer": an expired recurring contract's request and
-# counterparty, quoted fresh today. Bypasses PENDING_CAP.
+# counterparty, quoted fresh today. Bypasses PENDING_CAP. A player proposal
+# keeps its term and mark, is priced at today's ceiling, and returns {} when
+# the faction won't renew.
 static func create_renewal_offer(contract: Dictionary) -> Dictionary:
-	var offer := _issue_offer(contract.get("templateId", ""), "renewal", "recurring", contract["request"].duplicate(true), 0, ensure_counterparty(contract))
+	var counterparty := ensure_counterparty(contract)
+	var request: Dictionary = contract["request"].duplicate(true)
+	var proposal: bool = contract.get("proposal", false)
+	if proposal and not Proposals.would_renew(counterparty, request["kind"], request["type"]):
+		return {}
+	var offer := _issue_offer(contract.get("templateId", ""), "renewal", "recurring", request, 0, counterparty)
+	if proposal:
+		offer["proposal"] = true
+		offer["termWeeks"] = int(contract["termWeeks"])
+		offer["quote"]["payment"] = Proposals.ceiling_payment(counterparty, request["kind"], request["type"], int(request["qty"]))
 	EventBus.mark_changed()
 	return offer
 
@@ -259,15 +270,17 @@ static func sign_favour_contract(favour_id: String, faction_id: String, request:
 	return _sign_at_once(favour_id, SOURCE_FAVOUR, faction_id, request, payment, days)
 
 
-# R§3.10 "Proposals": an accepted player proposal signs at once as a one-off
-# contract at the player's price.
-static func sign_proposal_contract(faction_id: String, request: Dictionary, payment: int) -> Dictionary:
-	return _sign_at_once("", SOURCE_PROPOSAL, faction_id, request, payment, 0)
+# R§3.10 "Proposals": an accepted player proposal signs at once at the
+# player's price (per week when weeks > 1), one-off or recurring.
+static func sign_proposal_contract(faction_id: String, request: Dictionary, payment: int, weeks: int = 1) -> Dictionary:
+	return _sign_at_once("", SOURCE_PROPOSAL, faction_id, request, payment, 0, weeks)
 
 
-static func _sign_at_once(template_id: String, source: String, faction_id: String, request: Dictionary, payment: int, days: int) -> Dictionary:
-	var offer := _issue_offer(template_id, source, "oneOff", request, days, faction_id)
+static func _sign_at_once(template_id: String, source: String, faction_id: String, request: Dictionary, payment: int, days: int, weeks: int = 1) -> Dictionary:
+	var offer := _issue_offer(template_id, source, "recurring" if weeks > 1 else "oneOff", request, days, faction_id)
 	offer["quote"]["payment"] = payment
+	if weeks > 1:
+		offer["termWeeks"] = weeks
 	return accept_offer(offer["id"])
 
 
@@ -407,6 +420,9 @@ static func accept_offer(offer_id: String) -> Dictionary:
 			return { "ok": false, "reason": "Offer expired." }
 		if offer.has("poach"):
 			return { "ok": false, "reason": "A rival has undercut this renewal. Match it or let it go." }
+		if _duplicates_live_proposal(offer):
+			return { "ok": false, "reason": Proposals.REASON_DUPLICATE }
+		var proposal: bool = offer.get("proposal", false) or offer["source"] == SOURCE_PROPOSAL
 		var sales: Dictionary = GameState.state["sales"]
 		var accepted_day: int = GameState.state["world"]["day"]
 		var due_day := accepted_day + Rng.randi_range(RANDOM_ONE_OFF_DEADLINE_MIN_DAYS, RANDOM_ONE_OFF_DEADLINE_MAX_DAYS)
@@ -418,11 +434,14 @@ static func accept_offer(offer_id: String) -> Dictionary:
 		# deadline bonus applies on top of whichever base above was picked.
 		due_day += int(offer.get("extraTypeDeadlineDays", 0))
 		var contract := { "id": "contract-%d" % sales["nextContractId"], "periodId": "period-%d" % sales["nextPeriodId"], "offerId": offer_id, "templateId": offer["templateId"], "contractType": offer["contractType"], "request": offer["request"].duplicate(true), "signedQuote": offer["quote"].duplicate(true), "acceptedDay": accepted_day, "dueDay": due_day, "weekday": offer["weekday"], "delivered": {}, "status": "active", "counterparty": ensure_counterparty(offer) }
-		if offer["source"] == SOURCE_PROPOSAL:
+		if proposal:
 			contract["proposal"] = true
 		Contracts.start_period(contract)
 		if contract["contractType"] == "recurring":
 			Contracts.start_term(contract, accepted_day, int(offer.get("termWeeks", 0)))
+			# A proposal's term is exactly termWeeks paid periods.
+			if proposal:
+				contract["expiryDay"] = due_day + (int(contract["termWeeks"]) - 1) * Calendar.days_per_week()
 		sales["nextContractId"] += 1
 		sales["nextPeriodId"] += 1
 		pending.remove_at(index)
@@ -441,11 +460,18 @@ static func match_poach(offer_id: String) -> Dictionary:
 			continue
 		if not offer.has("poach"):
 			return { "ok": false, "reason": "No rival offer to match." }
+		if _duplicates_live_proposal(offer):
+			return { "ok": false, "reason": Proposals.REASON_DUPLICATE }
 		if not is_expired(offer):
 			offer["quote"]["payment"] = int(offer["poach"]["payment"])
 			offer.erase("poach")
 		return accept_offer(offer_id)
 	return { "ok": false, "reason": "Offer not found." }
+
+
+# A proposal renewal can't sign while its faction and good are already contracted.
+static func _duplicates_live_proposal(offer: Dictionary) -> bool:
+	return offer.get("proposal", false) and Proposals.has_live_contract(offer["counterparty"], offer["request"]["kind"], offer["request"]["type"])
 
 
 # A poached renewal leaving the pending list unmatched goes to the rival.
