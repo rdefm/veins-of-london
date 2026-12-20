@@ -239,11 +239,11 @@ static func button(text: String, callback: Callable) -> Button:
 
 # Minimum width a clip_text button needs to show `text` whole inside `style`'s
 # padding, capped at MAX_BUTTON_TEXT_WIDTH.
-static func text_button_width(text: String, style: StyleBox) -> float:
+static func text_button_width(text: String, style: StyleBox, font_size: int = _THEME.default_font_size) -> float:
 	var font: Font = _THEME.get_font("font", "Button")
 	if font == null:
 		font = ThemeDB.fallback_font
-	var text_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _THEME.default_font_size).x
+	var text_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	return minf(text_width + style.get_minimum_size().x, MAX_BUTTON_TEXT_WIDTH)
 
 

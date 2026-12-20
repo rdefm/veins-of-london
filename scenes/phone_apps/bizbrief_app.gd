@@ -52,6 +52,15 @@ const EXCHANGE_PROPOSE_TEXT := "Propose"
 const EXCHANGE_PROPOSE_OTHER_TEXT := "Propose something else"
 const PROPOSAL_MARK_TEXT := "Your proposal"
 
+# BizBrief type scale, set by the Brief tab's rows. No Manage text is larger.
+const TYPE_TITLE := 13
+const TYPE_BODY := 12
+const TYPE_LABEL := 11
+# Separation of stacked lines inside a card.
+const CARD_STACK_SEP := 2
+# Narrowest a refitted Manage button may get.
+const MIN_TAP_WIDTH := 40.0
+
 const STOCK_TEXT := "%d in stock"
 const MOOD_BUTTON_HEIGHT := 40.0
 const AUTO_SELL_LOCKED_TEXT := "Locked. Put someone on Sales to set this."
@@ -61,7 +70,6 @@ const MASTER_SUMMARY_NONE := "Today: would sell nothing"
 const PROJECTION_SELL := "Today: would sell %d, about £%d"
 const PROJECTION_SELL_PRIVATE := "Today: would sell %d, +%d placed privately, about £%d"
 const MAKE_TO_TEXT := "Make to %d"
-const RECIPE_ROW_FONT := 11
 const RECIPE_SIDE_WIDTH := 92.0
 const SELL_ABOVE_TEXT := "Sell above %s"
 const CONTRACTS_HOLD_TEXT := "Contracts hold %d"
@@ -215,6 +223,8 @@ func build(content: VBoxContainer) -> void:
 	else:
 		_build_brief(page)
 	_style_page(page)
+	if _tab == MANAGE_TAB:
+		_apply_manage_scale(page, false)
 
 
 func teardown() -> void:
@@ -368,6 +378,31 @@ func _style_page_nodes(node: Node) -> void:
 		_style_page_nodes(child)
 
 
+# Fits a built Manage page to the Brief's type scale. Runs after _style_page, so
+# headings keep their serif and button widths use the final padding. Sizes set
+# below TYPE_TITLE are kept.
+func _apply_manage_scale(node: Node, in_card: bool) -> void:
+	if node is Label:
+		var label := node as Label
+		var size := TYPE_BODY
+		if label.has_theme_font_size_override("font_size"):
+			size = mini(label.get_theme_font_size("font_size"), TYPE_TITLE)
+		label.add_theme_font_size_override("font_size", size)
+		# UI.label reserves its width at the theme's default size.
+		label.custom_minimum_size.x *= float(size) / UI._THEME.default_font_size
+	elif node is Button:
+		var button := node as Button
+		button.add_theme_font_size_override("font_size", TYPE_LABEL)
+		if button.text != "" and button.custom_minimum_size.x > 0.0:
+			var style := button.get_theme_stylebox("normal") if button.has_theme_stylebox_override("normal") else UI._THEME.get_stylebox("normal", "Button")
+			button.custom_minimum_size.x = maxf(UI.text_button_width(button.text, style, TYPE_LABEL), MIN_TAP_WIDTH)
+	elif node is VBoxContainer and in_card:
+		var box := node as VBoxContainer
+		box.add_theme_constant_override("separation", mini(box.get_theme_constant("separation"), CARD_STACK_SEP))
+	for child in node.get_children():
+		_apply_manage_scale(child, in_card or node is PanelContainer)
+
+
 func _build_tabs() -> Control:
 	var tabs := UI.hbox(0)
 	tabs.name = "BizBriefTabs"
@@ -389,7 +424,7 @@ func _build_tab(tabs: HBoxContainer, title: String, tab_id: String) -> void:
 	button.disabled = selected and _brief_page == "" and _manage_page == "" and _staff_person == ""
 	button.custom_minimum_size = Vector2(0, 46)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 11)
+	button.add_theme_font_size_override("font_size", TYPE_LABEL)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = HEADER
 	normal.border_color = SIGNAL if selected else LINE
@@ -587,12 +622,12 @@ func _today_row(row: Dictionary, revealed: bool = false, button_label: String = 
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var title := UI.muted_label("%s %s" % [GameData.DAILY_BRIEF["doneMark"], row["label"]]) if row["done"] else UI.label(row["label"])
 	title.custom_minimum_size.x = 0
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", TYPE_TITLE)
 	text.add_child(title)
 	if row["consequence"] != "":
 		var consequence := UI.muted_label(row["consequence"])
 		consequence.custom_minimum_size.x = 0
-		consequence.add_theme_font_size_override("font_size", 12)
+		consequence.add_theme_font_size_override("font_size", TYPE_BODY)
 		text.add_child(consequence)
 	line.add_child(UI.expand_fill(text))
 	if on_press.is_null():
@@ -1335,10 +1370,10 @@ func _group_header(title: String, count: int) -> Control:
 	box.name = "RecipeGroup_%s" % title.replace(" ", "")
 	var row := UI.hbox(6)
 	var label := UI.muted_label(title.to_upper())
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_size_override("font_size", TYPE_LABEL)
 	row.add_child(label)
 	var count_label := UI.muted_label(str(count))
-	count_label.add_theme_font_size_override("font_size", 11)
+	count_label.add_theme_font_size_override("font_size", TYPE_LABEL)
 	row.add_child(count_label)
 	box.add_child(row)
 	box.add_child(HSeparator.new())
@@ -1593,7 +1628,7 @@ func _defaults_tag() -> Control:
 	style.border_color = HEALTH_RED
 	tag.add_theme_stylebox_override("panel", style)
 	var text := UI.label(DEFAULTS_TAG_TEXT)
-	text.add_theme_font_size_override("font_size", 11)
+	text.add_theme_font_size_override("font_size", TYPE_LABEL)
 	text.add_theme_color_override("font_color", HEALTH_RED)
 	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_child(text)
@@ -1659,13 +1694,13 @@ func _build_production_recipe_row(recipe_key: String) -> Control:
 	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.custom_minimum_size.x = 0
-	var name_label := UI.heading(recipe["name"], RECIPE_ROW_FONT)
+	var name_label := UI.heading(recipe["name"], TYPE_TITLE)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.clip_text = true
 	names.add_child(name_label)
 	var ore_name: String = GameData.ORE_TYPES[ore_type]["name"] if ore_type != "" else "no ore"
 	var sub := UI.muted_label("%s · %s" % [ore_name, MAKE_TO_TEXT % production])
-	sub.add_theme_font_size_override("font_size", RECIPE_ROW_FONT)
+	sub.add_theme_font_size_override("font_size", TYPE_BODY)
 	sub.custom_minimum_size.x = 0
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	names.add_child(sub)
@@ -1675,7 +1710,7 @@ func _build_production_recipe_row(recipe_key: String) -> Control:
 	side.custom_minimum_size.x = RECIPE_SIDE_WIDTH
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stock_label := UI.muted_label(STOCK_TEXT % stock)
-	stock_label.add_theme_font_size_override("font_size", RECIPE_ROW_FONT)
+	stock_label.add_theme_font_size_override("font_size", TYPE_BODY)
 	stock_label.custom_minimum_size.x = 0
 	stock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1848,7 +1883,7 @@ func _recipe_status_chip(recipe_key: String, custom: bool, short_ore: Array = []
 	if warn:
 		chip_text = ATTENTION_CHIP_TEXT % ", ".join(short_ore.map(func(t: String) -> String: return GameData.ORE_TYPES[t]["name"]))
 	var text := UI.label(chip_text)
-	text.add_theme_font_size_override("font_size", RECIPE_ROW_FONT)
+	text.add_theme_font_size_override("font_size", TYPE_LABEL)
 	text.custom_minimum_size.x = 0
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.add_theme_color_override("font_color", HEALTH_AMBER if warn else (CUSTOM_BORDER if custom else MUTED))

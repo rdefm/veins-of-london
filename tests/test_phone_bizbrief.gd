@@ -101,6 +101,16 @@ static func _brief_vein() -> Dictionary:
 	return Fixtures.player_vein_with({ "location": "Vallance Rd, by the bus stop", "siteId": null })
 
 
+# Every label and button on the BizBrief page stays inside the Brief's type scale.
+func _assert_type_scale(root: Node, where: String) -> void:
+	var page := root.find_child("BizBriefPage", true, false)
+	for label: Label in page.find_children("", "Label", true, false):
+		assert_true(label.get_theme_font_size("font_size") <= BizBriefApp.TYPE_TITLE, "%s label: %s" % [where, label.text])
+	for button: Button in page.find_children("", "Button", true, false):
+		if button.text != "":
+			assert_eq(button.get_theme_font_size("font_size"), BizBriefApp.TYPE_LABEL, "%s button: %s" % [where, button.text])
+
+
 func run() -> void:
 	calendar_start_weekday = 0  # fixtures count days from a Monday day 1
 	run_case("bizbrief_chrome_keeps_device_and_live_header", func():
@@ -2023,5 +2033,29 @@ func run() -> void:
 		_button_with_text(phone.find_child("TodayRow_%s" % ("contract:%s" % contract["id"]).validate_node_name(), true, false), "Check order").pressed.emit()
 		var card := phone.find_child("ContractCard_%s" % String(contract["id"]).validate_node_name(), true, false) as PanelContainer
 		assert_eq((card.get_theme_stylebox("panel") as StyleBoxFlat).border_color, BizBriefApp.SIGNAL, "the named contract is marked")
+		phone.free()
+	)
+
+	run_case("manage_text_fits_the_brief_type_scale", func():
+		GameState.reset()
+		var created: Dictionary = Offers.create_offer({ "id": "t_scale_a", "source": "random", "contractType": "oneOff", "request": { "kind": "ore", "type": "physics", "qty": 5 } })
+		Offers.create_offer({ "id": "t_scale_b", "source": "random", "contractType": "oneOff", "request": { "kind": "ore", "type": "life", "qty": 5 } })
+		Offers.accept_offer(created["offer"]["id"])
+		EventBus.flush_now()
+		GameState.state["phoneNav"]["app"] = "bizbrief"
+		var phone := PhoneScreen.new()
+		phone._ready()
+		_button_with_text(phone, "Manage").pressed.emit()
+		EventBus.flush_now()
+		_assert_type_scale(phone, "index")
+		_open_manage_page(phone, "sales")
+		_assert_type_scale(phone, "contracts")
+		_open_sales_tab(phone, "exchange")
+		_assert_type_scale(phone, "exchange")
+		for page in ["production", "procurement"]:
+			_button_with_text(phone, "‹ Manage").pressed.emit()
+			EventBus.flush_now()
+			_open_manage_page(phone, page)
+			_assert_type_scale(phone, page)
 		phone.free()
 	)
