@@ -39,6 +39,34 @@ static func wanted_goods(faction_id: String) -> Array:
 	return wanted
 
 
+# Sales filter match for an offer or contract (both carry request and
+# counterparty). "" matches any faction or ore. An item counts as each of its
+# recipe's ingredient ores.
+static func entry_matches(entry: Dictionary, faction_id: String, ore_type: String) -> bool:
+	if faction_id != "" and entry.get("counterparty", "") != faction_id:
+		return false
+	return ore_type == "" or Contracts.request_ore_types(entry["request"]).has(ore_type)
+
+
+# who_wants_what() rows under the same filter. With an ore filter, rows keep
+# only matching goods and a row left with none is dropped.
+static func filtered_wants(rows: Array, faction_id: String, ore_type: String) -> Array:
+	var filtered: Array = []
+	for row in rows:
+		if faction_id != "" and row["factionId"] != faction_id:
+			continue
+		if ore_type == "":
+			filtered.append(row)
+			continue
+		var goods: Array = row["goods"].filter(func(good: Dictionary) -> bool: return Contracts.request_ore_types(good).has(ore_type))
+		if goods.is_empty():
+			continue
+		var narrowed: Dictionary = row.duplicate()
+		narrowed["goods"] = goods
+		filtered.append(narrowed)
+	return filtered
+
+
 # Met factions in data order: [{ factionId, relation, hostile, goods }].
 # A Hostile faction takes no proposals, so its goods are empty.
 static func who_wants_what() -> Array:

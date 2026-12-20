@@ -27,6 +27,42 @@ static func _deliver(kind: String, good_type: String, qty: int) -> void:
 
 
 func run() -> void:
+	run_case("entry_matches_faction_and_every_ingredient_ore", func():
+		var ore := { "counterparty": "firm", "request": { "kind": "ore", "type": "life", "qty": 10 } }
+		assert_true(Exchange.entry_matches(ore, "", ""))
+		assert_true(Exchange.entry_matches(ore, "firm", "life"))
+		assert_true(not Exchange.entry_matches(ore, "collective", "life"))
+		assert_true(not Exchange.entry_matches(ore, "firm", "time"))
+		var multi := ""
+		for recipe_key in GameData.RECIPES:
+			if GameData.RECIPES[recipe_key]["ingredients"].size() > 1:
+				multi = recipe_key
+				break
+		assert_true(multi != "", "a multi-ore recipe exists")
+		var item := { "counterparty": "firm", "request": { "kind": "consumable", "type": multi, "qty": 1 } }
+		for ore_type in GameData.CANONICAL_ORE_TYPES:
+			assert_eq(Exchange.entry_matches(item, "", ore_type), GameData.RECIPES[multi]["ingredients"].has(ore_type), ore_type)
+		var mixed := { "counterparty": "firm", "request": { "types": [ore["request"], { "kind": "ore", "type": "fate", "qty": 2 }] } }
+		assert_true(Exchange.entry_matches(mixed, "", "fate"))
+	)
+
+	run_case("filtered_wants_narrows_rows_and_goods", func():
+		var life := { "kind": "ore", "type": "life", "qty": 1 }
+		var time := { "kind": "ore", "type": "time", "qty": 1 }
+		var rows: Array = [
+			{ "factionId": "collective", "goods": [life, time] },
+			{ "factionId": "firm", "goods": [time] },
+			{ "factionId": "guild", "goods": [] },
+		]
+		assert_eq(Exchange.filtered_wants(rows, "", "").size(), 3)
+		assert_eq(Exchange.filtered_wants(rows, "guild", "").size(), 1)
+		var by_ore: Array = Exchange.filtered_wants(rows, "", "life")
+		assert_eq(by_ore.size(), 1)
+		assert_eq(by_ore[0]["goods"], [life])
+		assert_eq(rows[0]["goods"].size(), 2, "input untouched")
+		assert_true(Exchange.filtered_wants(rows, "firm", "life").is_empty())
+	)
+
 	run_case("only_met_factions_are_listed", func():
 		_meet_only("collective")
 		var rows: Array = Exchange.who_wants_what()

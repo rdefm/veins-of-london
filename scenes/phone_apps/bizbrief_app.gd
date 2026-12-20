@@ -38,6 +38,10 @@ const SALES_ACTIVE_HEADING := "Active, in delivery order"
 const EXCHANGE_OFFERS_HEADING := "Offers to you"
 const EXCHANGE_EMPTY_TEXT := "Nothing waiting."
 const EXCHANGE_WANTS_HEADING := "Who wants what"
+# PROSE-REVIEW: Sales filter picker labels and the no-match line.
+const SALES_FILTER_ALL_FACTIONS := "All factions"
+const SALES_FILTER_ALL_ORES := "All ores"
+const SALES_NO_MATCH_TEXT := "Nothing matches that filter."
 const EXCHANGE_HOSTILE_TAG := "Hostile"
 const EXCHANGE_RELATION_TAG := "Relation %s"
 const EXCHANGE_HOSTILE_TEXT := "Not taking proposals."
@@ -174,6 +178,10 @@ var _open_recipes := {}
 var _defaults_collapsed := false
 # Sales sub-tab shown (view state).
 var _sales_tab := SALES_MINE_TAB
+# Sales filters shared by both sub-tabs ("" = all). View state, static so it
+# lasts the session across phone instances.
+static var _sales_faction := ""
+static var _sales_ore := ""
 var _sales_history_open := false
 var _sales_details_id := ""
 # Today card view state: rows past the cap shown, Routine and demand
@@ -467,7 +475,21 @@ func _open_manage_page(page: String, focus_id: String = "") -> void:
 	_staff_person = ""
 	if focus_id != "" and ContractsSystem.active_contracts().any(func(c: Dictionary) -> bool: return c["id"] == focus_id):
 		_sales_details_id = focus_id
+	if page == SALES_PAGE:
+		_reveal_sales_entry(focus_id)
 	refresh()
+
+
+# Drops the Sales filters if they would hide the offer or contract landed on.
+func _reveal_sales_entry(entry_id: String) -> void:
+	for entry in OffersSystem.pending_offers() + ContractsSystem.active_contracts():
+		if entry["id"] == entry_id and not _passes_sales_filter(entry):
+			_sales_faction = ""
+			_sales_ore = ""
+
+
+func _passes_sales_filter(entry: Dictionary) -> bool:
+	return Exchange.entry_matches(entry, _sales_faction, _sales_ore)
 
 
 func _build_brief(content: VBoxContainer) -> void:
@@ -2172,6 +2194,7 @@ func _on_proposal_accepted(_contract_id: String) -> void:
 # The sub-tab strip over whichever Sales view is selected.
 func _build_sales() -> Control:
 	var section := UI.vbox(9)
+	section.add_child(_build_sales_filters())
 	var tabs := UI.hbox(8)
 	tabs.name = "SalesTabs"
 	for tab_id in SALES_TAB_TITLES:
@@ -2184,6 +2207,38 @@ func _build_sales() -> Control:
 	else:
 		_build_my_contracts(section)
 	return section
+
+
+func _build_sales_filters() -> Control:
+	var factions := { "": SALES_FILTER_ALL_FACTIONS }
+	for faction_id in GameData.FACTIONS:
+		if Exchange.has_met(faction_id):
+			factions[faction_id] = GameData.FACTIONS[faction_id]["shortName"]
+	if not factions.has(_sales_faction):
+		_sales_faction = ""
+	var ores := { "": SALES_FILTER_ALL_ORES }
+	for ore_type in GameData.CANONICAL_ORE_TYPES:
+		ores[ore_type] = GameData.ORE_TYPES[ore_type]["name"]
+	var bar := UI.hbox(8)
+	bar.name = "SalesFilters"
+	bar.add_child(_build_sales_filter("SalesFactionFilter", factions, _sales_faction, func(id: String): _sales_faction = id))
+	bar.add_child(_build_sales_filter("SalesOreFilter", ores, _sales_ore, func(id: String): _sales_ore = id))
+	return bar
+
+
+# One picker over choices (id -> label); picking stores the id and rebuilds.
+func _build_sales_filter(node_name: String, choices: Dictionary, selected: String, store: Callable) -> OptionButton:
+	var ids: Array = choices.keys()
+	var picker := UI.option_button(choices.values())
+	picker.name = node_name
+	picker.selected = ids.find(selected)
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.custom_minimum_size.y = 40
+	picker.clip_text = true
+	picker.item_selected.connect(func(index: int):
+		store.call(ids[index])
+		refresh())
+	return picker
 
 
 func _build_sales_tab(tab_id: String) -> Button:
@@ -2213,9 +2268,10 @@ func _set_sales_tab(tab_id: String) -> void:
 func _build_exchange(section: VBoxContainer) -> void:
 	var offers: Array = OffersSystem.pending_offers()
 	section.add_child(UI.heading(EXCHANGE_OFFERS_HEADING, 14))
-	if offers.is_empty():
-		section.add_child(UI.muted_label(EXCHANGE_EMPTY_TEXT))
-	for offer in offers:
+	var shown := offers.filter(_passes_sales_filter)
+	if shown.is_empty():
+		section.add_child(UI.muted_label(EXCHANGE_EMPTY_TEXT if offers.is_empty() else SALES_NO_MATCH_TEXT))
+	for offer in shown:
 		var c := UI.card()
 		c["panel"].name = "OfferCard_%s" % String(offer["id"]).validate_node_name()
 		_offer_anchors[offer["id"]] = c["panel"]
@@ -2253,7 +2309,10 @@ func _build_wants(section: VBoxContainer) -> void:
 	if rows.is_empty():
 		return
 	section.add_child(UI.heading(EXCHANGE_WANTS_HEADING, 14))
-	for row in rows:
+	var shown := Exchange.filtered_wants(rows, _sales_faction, _sales_ore)
+	if shown.is_empty():
+		section.add_child(UI.muted_label(SALES_NO_MATCH_TEXT))
+	for row in shown:
 		var c := UI.card()
 		c["panel"].name = "WantsCard_%s" % row["factionId"]
 		var head := UI.hbox(6)
@@ -2302,12 +2361,17 @@ func _build_my_contracts(section: VBoxContainer) -> void:
 	section.add_child(status)
 	if not contracts.is_empty():
 		section.add_child(UI.heading(SALES_ACTIVE_HEADING, 14))
-	for index in contracts.size():
+	# Filtered cards keep their real delivery position; arrows step over hidden ones.
+	var shown: Array = range(contracts.size()).filter(func(i: int) -> bool: return _passes_sales_filter(contracts[i]))
+	if shown.is_empty() and not contracts.is_empty():
+		section.add_child(UI.muted_label(SALES_NO_MATCH_TEXT))
+	for slot in shown.size():
+		var index: int = shown[slot]
 		var contract: Dictionary = contracts[index]
 		var card := ContractCard.new()
 		card.name = "ContractCard_%s" % String(contract["id"]).validate_node_name()
 		_contract_anchors[contract["id"]] = card
-		card.configure(contract["id"], index, contracts.size())
+		card.configure(contract["id"], shown[slot - 1] if slot > 0 else -1, shown[slot + 1] if slot < shown.size() - 1 else -1)
 		var box := card.body
 		var buyer := _shrinkable(UI.muted_label(_buyer_name(contract)))
 		buyer.name = "ContractBuyer"
@@ -2355,9 +2419,10 @@ func _build_my_contracts(section: VBoxContainer) -> void:
 		section.add_child(card)
 	if _sales_history_open:
 		section.add_child(UI.heading("History", 14))
-		if history.is_empty():
-			section.add_child(UI.muted_label("No contract history."))
-		for entry in history:
+		var closed := history.filter(func(e: Dictionary) -> bool: return _passes_sales_filter(e["contract"]))
+		if closed.is_empty():
+			section.add_child(UI.muted_label("No contract history." if history.is_empty() else SALES_NO_MATCH_TEXT))
+		for entry in closed:
 			if ContractsSystem.is_cancelled(entry):
 				section.add_child(UI.muted_label("%s · cancelled %s" % [entry["contract"]["id"], Calendar.format_day(int(entry["cancelledDay"]))]))
 				continue

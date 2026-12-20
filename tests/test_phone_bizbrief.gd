@@ -586,6 +586,45 @@ func run() -> void:
 		phone.free()
 	)
 
+	run_case("sales_filters_narrow_both_sub_tabs_and_stay_out_of_state", func():
+		GameState.reset()
+		GameState.state["contacts"][KeyMembers.members("collective")[0]["contactId"]]["unlocked"] = true
+		var first: Dictionary = Offers.accept_offer(Offers.create_scripted_offer("scripted_life_order")["offer"]["id"])["contract"]
+		var hidden: Dictionary = Offers.accept_offer(Offers.create_scripted_offer("scripted_life_order")["offer"]["id"])["contract"]
+		var last: Dictionary = Offers.accept_offer(Offers.create_scripted_offer("scripted_life_order")["offer"]["id"])["contract"]
+		hidden["counterparty"] = "firm"
+		var offer: Dictionary = Offers.create_scripted_offer("scripted_life_order")["offer"]
+		GameState.state["phoneNav"]["app"] = "bizbrief"
+		var phone := PhoneScreen.new()
+		phone._ready()
+		_open_manage_page(phone, "sales")
+		var factions := phone.find_child("SalesFactionFilter", true, false) as OptionButton
+		assert_eq(factions.item_count, 2, "All plus the one met faction")
+		assert_eq((phone.find_child("SalesOreFilter", true, false) as OptionButton).item_count, GameData.CANONICAL_ORE_TYPES.size() + 1)
+		var before := JSON.stringify(GameState.state)
+		factions.item_selected.emit(1)
+		EventBus.flush_now()
+		assert_eq(JSON.stringify(GameState.state), before, "view state only")
+		var cards: Array = phone.find_children("", "ContractCard", true, false)
+		assert_eq(cards.size(), 2)
+		(cards[1].find_child("MoveUp", true, false) as Button).pressed.emit()
+		EventBus.flush_now()
+		assert_eq(Contracts.active_contracts()[0]["id"], last["id"], "arrow steps over the hidden contract")
+		assert_eq(Contracts.active_contracts()[1]["id"], first["id"])
+		_open_sales_tab(phone, "exchange")
+		assert_eq((phone.find_child("SalesFactionFilter", true, false) as OptionButton).selected, 1, "kept across sub-tabs")
+		(phone.find_child("SalesOreFilter", true, false) as OptionButton).item_selected.emit(GameData.CANONICAL_ORE_TYPES.find("physics") + 1)
+		EventBus.flush_now()
+		assert_true(phone.find_child("OfferCard_%s" % String(offer["id"]).validate_node_name(), true, false) == null)
+		assert_true(NodeQuery.label_texts(phone).has(BizBriefApp.SALES_NO_MATCH_TEXT))
+		(phone.find_child("SalesOreFilter", true, false) as OptionButton).item_selected.emit(0)
+		EventBus.flush_now()
+		(phone.find_child("SalesFactionFilter", true, false) as OptionButton).item_selected.emit(0)
+		EventBus.flush_now()
+		assert_true(phone.find_child("OfferCard_%s" % String(offer["id"]).validate_node_name(), true, false) != null)
+		phone.free()
+	)
+
 	run_case("exchange_who_wants_what_cards", func():
 		GameState.reset()
 		GameState.state["contacts"][KeyMembers.members("collective")[0]["contactId"]]["unlocked"] = true
