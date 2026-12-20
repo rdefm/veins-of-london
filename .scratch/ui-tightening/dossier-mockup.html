@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register · Faction Dossier condense mockup</title>
+<style>
+  :root {
+    --oxide:#e47a50; --graphite:#2b2724; --edge:#4a423c; --ink:#d9d3cc;
+    --on-oxide:#1d1612; --top:#2d2422; --muted:#b4aaa5; --line:#4a423c;
+    --page:#161311;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:14px/1.35 system-ui, sans-serif; }
+  header.doc { max-width:1100px; margin:0 auto; padding:24px 20px 8px; }
+  header.doc h1 { font-size:20px; margin:0 0 6px; }
+  header.doc p { color:var(--muted); margin:0 0 6px; max-width:760px; }
+  .wrap { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; padding:16px 12px 40px; }
+  .col h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 8px 4px; }
+  .phone { width:360px; background:var(--graphite); border:1px solid var(--edge); border-radius:22px; overflow:hidden; }
+  .mast { background:var(--top); border-bottom:2px solid var(--oxide); padding:10px 16px; font-size:12px; letter-spacing:.14em; font-weight:700; }
+  .mast small { display:block; letter-spacing:0; font-weight:400; color:var(--muted); font-size:11px; }
+  .body { padding:6px 16px 18px; }
+  .back { color:var(--oxide); padding:12px 0; font-size:14px; }
+  .kicker { font-size:11px; color:var(--oxide); letter-spacing:.06em; text-transform:uppercase; margin-bottom:4px; }
+  .h { font-size:23px; }
+  .t12 { font-size:12px; } .t13 { font-size:13px; } .t15 { font-size:15px; } .t11 { font-size:11px; }
+  .muted { color:var(--muted); } .ox { color:var(--oxide); }
+  .row { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .sec { margin-top:14px; }
+  .div { height:1px; background:var(--line); margin:8px 0; }
+  .meter { position:relative; height:12px; background:#3a3430; border:1px solid var(--edge); flex:1; }
+  .meter i { position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:var(--muted); }
+  .meter b { position:absolute; top:-4px; width:4px; height:18px; background:var(--oxide); left:62%; }
+  .btn { display:block; border:1px solid var(--oxide); background:color-mix(in srgb, var(--graphite) 86%, var(--oxide)); color:var(--oxide);
+         font-size:13px; padding:10px 12px; margin-top:4px; }
+  .btn.p { background:var(--oxide); color:var(--on-oxide); }
+  .btn.dis { background:transparent; border-color:var(--line); color:var(--muted); }
+  .lever { margin-top:9px; }
+  .grid { display:grid; grid-template-columns:67px 1fr 1fr; gap:4px; align-items:center; }
+  .cell { position:relative; height:36px; background:#403a36; display:flex; align-items:center; justify-content:center; font-size:13px; color:#fff; }
+  .cell span { position:absolute; left:0; top:0; bottom:0; background:var(--oxide); z-index:0; }
+  .cell em { position:relative; font-style:normal; z-index:1; text-shadow:0 0 3px #000; }
+  .gl { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  .life { background:#7fbf6a; } .emotion { background:#d06aa8; }
+  .coll { border-top:1px solid var(--line); padding:12px 0; font-size:14px; display:flex; justify-content:space-between; }
+  .coll:last-child { border-bottom:1px solid var(--line); }
+  .bar { height:10px; background:#403a36; margin:4px 0 8px; } .bar span { display:block; height:100%; background:var(--oxide); }
+  .dupe { outline:2px dashed #e0c040; outline-offset:2px; }
+  .new { outline:2px solid #6fb3e0; outline-offset:2px; }
+  .tag { display:inline-block; min-width:18px; height:18px; border-radius:9px; background:#e0c040; color:#1d1612; font:700 11px/18px system-ui;
+         text-align:center; margin-right:6px; vertical-align:1px; }
+  .new .tag, .tag.b { background:#6fb3e0; }
+  .arow { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:8px 0 8px 8px; border-top:1px solid var(--line); border-left:2px solid transparent; }
+  .arow:last-of-type { border-bottom:1px solid var(--line); }
+  .arow.pri { border-left-color:var(--oxide); }
+  .arow.dis { color:var(--muted); }
+  .chip { flex:none; border:1px solid var(--oxide); color:var(--oxide); font-size:12px; padding:6px 9px; white-space:nowrap; }
+  .chip.p { background:var(--oxide); color:var(--on-oxide); }
+  .chip.d { border-color:var(--line); color:var(--muted); }
+  .notes { max-width:1100px; margin:0 auto; padding:0 20px 40px; }
+  .notes h2 { font-size:15px; }
+  .notes li { margin:6px 0; color:var(--ink); }
+  .notes li b { color:var(--oxide); }
+  .legend span { margin-right:16px; font-size:12px; color:var(--muted); }
+  .legend .k1 { outline:2px dashed #e0c040; padding:0 4px; } .legend .k2 { outline:2px solid #6fb3e0; padding:0 4px; }
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>Register › Faction Dossier: condense mockup</h1>
+  <p><b class="ox">APPROVED: build "Proposed B" (changes 1–11).</b> Proposed A is kept only to show the intermediate step.</p>
+  <p>Left: the dossier as it is built today (<code>factions_app.gd _build_dossier</code>). Right: the proposed version. Sample state: The Collective, Wary, relation +24, holding dirt on Des, Nadia's gift likes known, one backable contender, no war.</p>
+  <p class="legend"><span class="k1">dashed = duplicated / removed</span><span class="k2">solid = merged / moved here</span> Numbers match the notes under the phones.</p>
+</header>
+
+<div class="wrap">
+  <!-- ================= CURRENT ================= -->
+  <div class="col">
+    <h2>Current</h2>
+    <div class="phone">
+      <div class="mast">THE REGISTER<small>Who stands where in London</small></div>
+      <div class="body">
+        <div class="back">‹ The Register</div>
+
+        <div class="kicker dupe"><span class="tag">3</span>Faction dossier</div>
+        <div class="h">The Collective</div>
+        <div class="t12 muted">Community-run. Loosely organised. Surprisingly effective.</div>
+        <div style="margin-top:10px">
+          <div class="dupe"><span class="tag">5</span>
+            <div class="row t15"><span>Stance: Wary</span><span class="dupe"><span class="tag">4</span>Relation +24</span></div>
+          </div>
+          <div class="row" style="margin:8px 0 4px"><div class="meter"><i></i><b></b></div></div>
+          <div class="row t11 muted dupe"><span>−100</span><span>0</span><span>+100</span></div>
+          <div class="t12 muted dupe" style="margin-top:6px">Pressure: Rising</div>
+        </div>
+        <div class="div"></div>
+
+        <div class="sec dupe"><span class="tag">7</span>
+          <div class="kicker">What's moving your relation</div>
+          <div class="row t12 muted"><span>Your share of Life calc</span><span style="color:var(--ink)">−2</span></div>
+          <div class="row t12 muted"><span>Contracts filled</span><span style="color:var(--ink)">+3</span></div>
+          <div class="row t12 muted"><span>Gift</span><span style="color:var(--ink)">+1</span></div>
+          <div class="div"></div>
+          <div class="row t12"><span>Yesterday's change</span><span>+2</span></div>
+        </div>
+
+        <div class="sec">
+          <div class="kicker">How to improve</div>
+          <div class="lever"><div class="t12">Nadia: 2 steps left in Hackney Roots. Each one helps them.</div><div class="btn">Open ToDo →</div></div>
+          <div class="lever dupe"><span class="tag">1</span><div class="t12">Nadia, in charge, likes: Time Pearl, Enhancement Powder.</div><div class="btn">Send a gift →</div></div>
+          <div class="lever dupe"><span class="tag">1</span><div class="t12">Back Des: +12 standing for them. Your relation stays put.</div><div class="btn">Put up £400 →</div></div>
+          <div class="lever dupe"><span class="tag">1</span><div class="t12">You hold dirt on Nadia. Leaking it hurts their standing. It may be traced.</div><div class="btn">Leak it →</div></div>
+          <div class="lever"><div class="t12">You have 31% of Life calc. Harvest less of it.</div><div class="btn">See market shares →</div></div>
+        </div>
+
+        <div class="sec">
+          <div class="kicker">Available now</div>
+          <div class="btn p dupe"><span class="tag">1</span>Gift →</div>
+          <div class="btn p dupe"><span class="tag">1</span>Back Des — £400</div>
+          <div class="btn dupe"><span class="tag">1</span>Leak dirt on Nadia</div>
+          <div class="btn p">Move against →</div>
+          <div class="btn">Ask to join</div>
+        </div>
+
+        <div class="sec">
+          <div class="kicker">Key members</div>
+          <div class="t13">Nadia runs it.</div>
+        </div>
+
+        <div class="sec t13 dupe"><span class="tag">6</span>Grew out of Hackney allotments and squats. They share everything, including grudges. Nobody is in charge, which is why Nadia is.</div>
+
+        <div class="sec">
+          <div class="kicker dupe"><span class="tag">3</span>Dossier</div>
+          <div class="row"><span class="t12 muted">Archetype</span><span class="t13">Producer</span></div>
+          <div class="dupe"><span class="tag">2</span>
+            <div class="row t12"><span class="muted">Primary ore:</span><span class="t13"><span class="gl life"></span>Life</span></div>
+            <div class="row t12"><span class="muted">Secondary ore:</span><span class="t13"><span class="gl emotion"></span>Emotion</span></div>
+          </div>
+          <div class="t12 muted">Crafts: Healing Salve, Root Feed</div>
+        </div>
+
+        <div class="sec">
+          <div class="t12 muted" style="margin-bottom:8px">Market footprint</div>
+          <div class="grid">
+            <div></div>
+            <div class="t13" style="text-align:center"><span class="gl life"></span>Life</div>
+            <div class="t13" style="text-align:center"><span class="gl emotion"></span>Emotion</div>
+            <div class="t12 muted">Ore</div><div class="cell"><span style="width:42%"></span><em>42%</em></div><div class="cell"><span style="width:18%"></span><em>18%</em></div>
+            <div class="t12 muted">Crafting</div><div class="cell"><span style="width:35%"></span><em>35%</em></div><div class="cell"><span style="width:9%"></span><em>9%</em></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="coll"><span>Benefits</span><span>▸</span></div>
+          <div class="coll"><span>Intel</span><span>▸</span></div>
+          <div class="coll"><span>Activity</span><span>▸</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PROPOSED ================= -->
+  <div class="col">
+    <h2>Proposed</h2>
+    <div class="phone">
+      <div class="mast">THE REGISTER<small>Who stands where in London</small></div>
+      <div class="body">
+        <div class="back">‹ The Register</div>
+
+        <div class="kicker">Faction dossier</div>
+        <div class="h">The Collective</div>
+        <div class="t12 muted">Community-run. Loosely organised. Surprisingly effective.</div>
+        <div class="t12 muted new" style="margin-top:4px"><span class="tag">2</span>Producer · Crafts: Healing Salve, Root Feed</div>
+
+        <div style="margin-top:10px">
+          <div class="t13 new"><span class="tag">5</span>Stance: Wary · Pressure: Rising</div>
+          <div class="row new" style="margin-top:8px"><span class="tag">4</span>
+            <span class="t11 muted">−100</span><div class="meter"><i></i><b></b></div><span class="t11 muted">+100</span>
+            <span class="t15" style="min-width:34px;text-align:right">+24</span>
+          </div>
+        </div>
+        <div class="div"></div>
+
+        <div class="sec new"><span class="tag">7</span>
+          <div class="row"><span class="kicker" style="margin:0">What's moving your relation</span><span class="t12">Yesterday +2 ▸</span></div>
+        </div>
+
+        <div class="sec new"><span class="tag">1</span>
+          <div class="kicker">Actions</div>
+          <div class="lever"><div class="t12">Nadia: 2 steps left in Hackney Roots. Each one helps them.</div><div class="btn">Open ToDo →</div></div>
+          <div class="lever"><div class="t12">Nadia, in charge, likes: Time Pearl, Enhancement Powder.</div><div class="btn p">Send a gift →</div></div>
+          <div class="lever"><div class="t12">Back Des: +12 standing for them. Your relation stays put.</div><div class="btn p">Put up £400 →</div></div>
+          <div class="lever"><div class="t12">You hold dirt on Nadia. Leaking it hurts their standing. It may be traced.</div><div class="btn">Leak it →</div></div>
+          <div class="lever"><div class="t12">You have 31% of Life calc. Harvest less of it.</div><div class="btn">See market shares →</div></div>
+          <div class="div" style="margin-top:12px"></div>
+          <div class="btn p">Move against →</div>
+          <div class="btn">Ask to join</div>
+        </div>
+
+        <div class="sec">
+          <div class="kicker">Key members</div>
+          <div class="t13">Nadia runs it.</div>
+        </div>
+
+        <div class="sec new"><span class="tag">2</span>
+          <div class="t12 muted" style="margin-bottom:8px">Market footprint</div>
+          <div class="grid">
+            <div></div>
+            <div style="text-align:center"><div class="t11 muted">Primary</div><div class="t13"><span class="gl life"></span>Life</div></div>
+            <div style="text-align:center"><div class="t11 muted">Secondary</div><div class="t13"><span class="gl emotion"></span>Emotion</div></div>
+            <div class="t12 muted">Ore</div><div class="cell"><span style="width:42%"></span><em>42%</em></div><div class="cell"><span style="width:18%"></span><em>18%</em></div>
+            <div class="t12 muted">Crafting</div><div class="cell"><span style="width:35%"></span><em>35%</em></div><div class="cell"><span style="width:9%"></span><em>9%</em></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="coll new"><span><span class="tag">6</span>About</span><span>▸</span></div>
+          <div class="coll"><span>Benefits</span><span>▸</span></div>
+          <div class="coll"><span>Intel</span><span>▸</span></div>
+          <div class="coll"><span>Activity</span><span>▸</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ================= PROPOSED B ================= -->
+  <div class="col">
+    <h2>Proposed B · compact Actions</h2>
+    <div class="phone">
+      <div class="mast">THE REGISTER<small>Who stands where in London</small></div>
+      <div class="body">
+        <div class="back">‹ The Register</div>
+        <div class="kicker">Faction dossier</div>
+        <div class="h">The Collective</div>
+        <div class="t12 muted">Community-run. Loosely organised. Surprisingly effective.</div>
+        <div class="t12 muted" style="margin-top:4px">Producer · Crafts: Healing Salve, Root Feed</div>
+        <div style="margin-top:10px">
+          <div class="t13">Stance: Wary · Pressure: Rising</div>
+          <div class="row" style="margin-top:8px">
+            <span class="t11 muted">−100</span><div class="meter"><i></i><b></b></div><span class="t11 muted">+100</span>
+            <span class="t15" style="min-width:34px;text-align:right">+24</span>
+          </div>
+        </div>
+        <div class="div"></div>
+        <div class="sec"><div class="row"><span class="kicker" style="margin:0">What's moving your relation</span><span class="t12">Yesterday +2 ▸</span></div></div>
+
+        <div class="sec new"><span class="tag b">8</span>
+          <div class="kicker">Actions</div>
+          <div class="arow"><span class="t12">Nadia: 2 steps left in Hackney Roots. Each one helps them.</span><span class="chip">ToDo →</span></div>
+          <div class="arow pri new"><span class="tag">11</span><span class="t12">Gift a key member. Nadia (in charge) likes Time Pearl, Enhancement Powder; Des likes Prophet's Breath, Healing Salve.</span><span class="chip p">Gift →</span></div>
+          <div class="arow pri"><span class="t12">Back Des: +12 standing for them. Your relation stays put.</span><span class="chip p">£400 →</span></div>
+          <div class="arow"><span class="t12">You hold dirt on Nadia. Leaking it hurts their standing. It may be traced.</span><span class="chip">Leak →</span></div>
+          <div class="arow"><span class="t12">You have 31% of Life calc. Harvest less of it.</span><span class="chip">Shares →</span></div>
+          <div class="arow dis"><span class="t12">The Handler sells dirt on Nadia: £300.<br><span class="t11">Need £300.</span></span><span class="chip d">Handler →</span></div>
+          <div class="row" style="gap:6px;margin-top:10px">
+            <div class="btn p" style="flex:1;margin:0;text-align:center">Move against →</div>
+            <div class="btn" style="flex:1;margin:0;text-align:center">Ask to join</div>
+          </div>
+        </div>
+
+        <div class="sec"><div class="kicker">Key members</div><div class="t13">Nadia runs it.</div></div>
+        <div class="sec">
+          <div class="t12 muted" style="margin-bottom:8px">Market footprint</div>
+          <div class="grid">
+            <div></div>
+            <div style="text-align:center"><div class="t11 muted">Primary</div><div class="t13"><span class="gl life"></span>Life</div></div>
+            <div style="text-align:center"><div class="t11 muted">Secondary</div><div class="t13"><span class="gl emotion"></span>Emotion</div></div>
+            <div class="t12 muted">Ore</div><div class="cell"><span style="width:42%"></span><em>42%</em></div><div class="cell"><span style="width:18%"></span><em>18%</em></div>
+            <div class="t12 muted">Crafting</div><div class="cell"><span style="width:35%"></span><em>35%</em></div><div class="cell"><span style="width:9%"></span><em>9%</em></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="coll"><span>About</span><span>▸</span></div>
+          <div class="coll"><span>Benefits</span><span>▸</span></div>
+          <div class="coll"><span>Intel</span><span>▸</span></div>
+          <div class="coll"><span>Activity</span><span>▸</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="notes">
+  <h2>Changes</h2>
+  <ol>
+    <li><b>One "Actions" block.</b> "How to improve" and "Available now" merge. Each lever keeps its hint line and its one button. Today's duplicate Gift / Back / Leak buttons in Available now go. Rule: a generic button (e.g. plain "Gift →") shows only when no lever already covers that action, so nothing is lost when a lever is absent. Favour, partner and aid panels, peace talks, Move against and membership actions stay at the top/bottom of this block. Primary/secondary button styling stays as it is today.</li>
+    <li><b>Ore lines folded into the footprint grid.</b> The "Primary ore / Secondary ore" rows go. The grid's column heads get a small "Primary" / "Secondary" label above the glyph. Archetype + Crafts become one muted line under the tagline. The second "DOSSIER" sub-header goes (see 3).</li>
+    <li><b>One header.</b> "FACTION DOSSIER" stays as the kicker. The second "DOSSIER" label goes.</li>
+    <li><b>Relation on one row.</b> −100 · meter · +100 · value. Replaces the "Relation +N" text, the meter and the separate −100/0/+100 row.</li>
+    <li><b>Stance + Pressure on one line.</b> The war/truce alert stays in oxide right under it, only when it applies.</li>
+    <li><b>Description in an "About" collapsible</b> with Benefits / Intel / Activity (closed by default, view state like the others).</li>
+    <li><b>Breakdown collapsed to its total.</b> Shows "Yesterday ±N ▸". Tap to show the named terms. Shows the empty text when nothing moved.</li>
+  </ol>
+  <h2>Variant B: compact Actions (applies on top of 1–7)</h2>
+  <ol start="8">
+    <li><b>One row per lever.</b> The hint text on the left (12px, wraps), a short chip button on the right, rows split by hairlines. Roughly half the height of A. Chips use short labels (ToDo → / Gift → / £cost → / Leak → / Shares → / Handler → / Messages →); the full labels "Open ToDo →", "Send a gift →" etc. become these short ones (new copy in constants.json <code>factionPressure.levers</code>, PROSE-REVIEW). Primary actions (gift, backing) get an oxide left edge and a filled chip. A disabled lever's row is muted, with its reason as a second line under the hint, and its chip is greyed out.</li>
+    <li><b>Non-lever actions as a two-up button row</b> under the list: Move against → / membership action (Ask to join, Leave…). Peace talks / Negotiate peace joins this row when it applies (wraps to a second row if there are 3+). Favour / partner / aid request panels stay full-width above the lever rows; they're asks the player answers, not levers.</li>
+    <li>Tap target: the chip only, not the whole row. Keeps rows short without risking mis-taps while scrolling.</li>
+    <li><b>One gift row for the faction's key members.</b> It replaces one gift lever per contact. The hint names each key member whose likes you know (leader marked "in charge"); a member whose likes are unknown is listed without them. Gift → opens a member picker: one row per key member of this faction (name, seat, known likes); picking one opens the existing gift menu for that contact. Revising the gift menu itself is out of scope here (separate ticket). The generic "Gift →" with no member goes away; the picker covers it.</li>
+  </ol>
+  <div style="margin-top:10px;max-width:360px" class="phone">
+    <div class="body">
+      <div class="back">‹ The Collective</div>
+      <div class="kicker">Gift a key member</div>
+      <div class="arow pri"><span class="t12">Nadia · in charge<br><span class="t11 muted">Likes Time Pearl, Enhancement Powder</span></span><span class="chip p">Choose →</span></div>
+      <div class="arow"><span class="t12">Des · lieutenant<br><span class="t11 muted">Likes Prophet's Breath, Healing Salve</span></span><span class="chip">Choose →</span></div>
+      <div class="arow"><span class="t12">Hakim · member<br><span class="t11 muted">Likes unknown</span></span><span class="chip">Choose →</span></div>
+      <div class="t11 muted" style="margin-top:6px">Choose → opens the current gift menu for that person.</div>
+    </div>
+  </div>
+  <p class="muted">Not changed: masthead, back link, Key members race, footprint values, Benefits/Intel/Activity contents, all button actions and disabled reasons.</p>
+</section>
+</body>
+</html>
