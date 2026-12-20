@@ -2110,6 +2110,11 @@ func _counterparty_text(entry: Dictionary) -> String:
 	return "Buyer: %s" % faction.get("shortName", "unknown")
 
 
+func _buyer_name(entry: Dictionary) -> String:
+	var faction: Dictionary = GameData.FACTIONS.get(entry.get("counterparty", ""), {})
+	return faction.get("name", "unknown")
+
+
 # A label that wraps and may shrink below its text width, so a long name
 # can't widen the card past the phone width.
 func _shrinkable(label: Label) -> Label:
@@ -2269,6 +2274,9 @@ func _build_my_contracts(section: VBoxContainer) -> void:
 		_contract_anchors[contract["id"]] = card
 		card.configure(contract["id"], index, contracts.size())
 		var box := card.body
+		var buyer := _shrinkable(UI.muted_label(_buyer_name(contract)))
+		buyer.name = "ContractBuyer"
+		box.add_child(buyer)
 		var lead := UI.hbox(6)
 		lead.add_child(UI.expand_fill(_shrinkable(UI.heading("%02d · %s" % [index + 1, _request_summary(contract["request"])], 13))))
 		lead.add_child(UI.button("Details →" if _sales_details_id != contract["id"] else "Details ▾", func(): _toggle_sales_details(contract["id"])))
@@ -2301,7 +2309,6 @@ func _build_my_contracts(section: VBoxContainer) -> void:
 			box.add_child(UI.muted_label(str(contract["id"])))
 			box.add_child(UI.button("Buy missing calc: on" if buying else "Buy missing calc: off", func(): ContractsSystem.set_buy_calc(contract["id"], not buying)))
 			box.add_child(_build_contract_tags(contract))
-			box.add_child(UI.muted_label(_counterparty_text(contract)))
 			box.add_child(UI.label("£%d per delivery" % int(contract["signedQuote"]["payment"])))
 			if contract.has("expiryDay"):
 				box.add_child(UI.muted_label("Term ends %s" % Calendar.format_day(int(contract["expiryDay"]))))

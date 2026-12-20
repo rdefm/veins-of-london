@@ -397,6 +397,15 @@ func _register_assay_cases() -> void:
 		assert_eq(GameState.state["factions"]["guild"]["relation"], relation_before + int(GameData.OFFER_ASSAY["relation"]) + int(GameData.OFFER_RELATION["otherGain"]), "assay bonus plus filled contract")
 	)
 
+	run_case("assay_contract_buyer_is_the_guild_and_cancel_hits_it", func():
+		_assay_setup()
+		var contract: Dictionary = OffersSystem.accept_offer(_assay_pearl_offer()["id"])["contract"]
+		assert_eq(contract["counterparty"], "guild")
+		var relation_before: int = GameState.state["factions"]["guild"]["relation"]
+		Contracts.cancel(contract["id"])
+		assert_eq(GameState.state["factions"]["guild"]["relation"], relation_before - int(GameData.OFFER_COUNTERPARTY["cancelRelationHit"]))
+	)
+
 	run_case("assay_partial_settlement_pays_no_relation", func():
 		_assay_setup()
 		GameState.state["contacts"]["archie"]["recruited"] = true

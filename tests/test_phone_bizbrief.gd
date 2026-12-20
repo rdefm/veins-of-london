@@ -619,6 +619,8 @@ func run() -> void:
 		assert_true(not (cards[0].find_child("MoveDown", true, false) as Button).disabled)
 		assert_true(not (cards[1].find_child("MoveUp", true, false) as Button).disabled)
 		for card in cards:
+			var buyer := card.find_child("ContractBuyer", true, false) as Label
+			assert_eq(buyer.text, GameData.FACTIONS["collective"]["name"], "buyer named while collapsed")
 			assert_eq(card.mouse_filter, Control.MOUSE_FILTER_PASS, "a swipe over a card scrolls")
 			assert_eq(card.mouse_default_cursor_shape, Control.CURSOR_ARROW)
 		(cards[1].find_child("MoveUp", true, false) as Button).pressed.emit()
