@@ -13,6 +13,13 @@ static func _node(phone: Node, node_name: String) -> Node:
 	return phone.find_child(node_name, true, false)
 
 
+static func _finish_tutorial() -> void:
+	GameState.state["flags"]["prologueDone"] = true
+	for id in GameData.OBJECTIVES.keys():
+		if GameData.OBJECTIVES[id]["questline"] == "tutorial":
+			GameState.state["objectives"][id] = { "active": true, "complete": true }
+
+
 func run() -> void:
 	run_case("opens_on_default_page_and_pages_without_wrap", func():
 		GameState.reset()
@@ -51,6 +58,7 @@ func run() -> void:
 	run_case("finished_page_is_stamped", func():
 		GameState.reset()
 		GameState.state["flags"]["prologueDone"] = true
+		ToDoApp._show_completed = true
 		var phone := _open()
 		var pages := Todo.get_pages()
 		var app: ToDoApp = phone.app_instance("todo")
@@ -59,6 +67,30 @@ func run() -> void:
 				app._go(pages, i)
 		phone._refresh()
 		assert_true(_node(phone, "BannerStamp") != null or Todo.get_pages().filter(func(p): return p["status"] == "done").is_empty(), "done page carries the stamp")
+		phone.free()
+		ToDoApp._show_completed = false
+	)
+
+	run_case("show_completed_toggle_is_off_by_default_and_reveals_finished_pages", func():
+		GameState.reset()
+		_finish_tutorial()
+		ToDoApp._show_completed = false
+		var phone := _open()
+		var app: ToDoApp = phone.app_instance("todo")
+		var hidden := Todo.visible_pages(false)
+		assert_eq(_node(phone, "TodoDots").get_child_count(), hidden.size(), "finished page has no dot")
+		assert_true(app._page_id != "tutorial")
+		_node(phone, "TodoShowCompleted").pressed.emit()
+		phone._refresh()
+		assert_eq(_node(phone, "TodoDots").get_child_count(), hidden.size() + 1, "toggle on shows it")
+		app._go(Todo.visible_pages(true), Todo.visible_pages(true).size() - 1)
+		phone._refresh()
+		assert_eq(app._page_id, "tutorial", "in its usual finished position")
+		_node(phone, "TodoShowCompleted").pressed.emit()
+		phone._refresh()
+		assert_eq(_node(phone, "TodoDots").get_child_count(), hidden.size(), "toggle off hides it again")
+		assert_eq(app._page_id, hidden[Todo.first_in_progress_index(hidden)]["id"], "hidden page falls back")
+		assert_true(not JSON.stringify(GameState.state).contains("showCompleted"), "not saved")
 		phone.free()
 	)
 

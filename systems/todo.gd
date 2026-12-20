@@ -135,19 +135,41 @@ static func _page_style(id: String) -> Dictionary:
 	return pages.get(id, {})
 
 
-# Index (into get_pages()) of the page to open on: the most recently changed
-# one, else the first.
-static func default_page_index() -> int:
+# get_pages() minus finished pages unless asked for. The Board page is never
+# finished: it gets new targets each week.
+static func visible_pages(show_completed: bool) -> Array[Dictionary]:
+	return get_pages().filter(func(page: Dictionary) -> bool:
+		return show_completed or page["id"] == "board" or page["status"] != "done")
+
+
+# Index (into `pages`) of the page to open on: the most recently changed one
+# (the first page if none has), or first_in_progress_index() if that one is
+# not among `pages`.
+static func default_page_index(pages: Array[Dictionary] = get_pages()) -> int:
 	var marks: Dictionary = GameState.state.get("todo", new_state())
-	var best := 0
+	var all := get_pages()
+	var best_id := ""
 	var best_mark := -1
-	var pages := get_pages()
-	for i in pages.size():
-		var mark: int = marks["changed"].get(pages[i]["id"], 0)
+	for page in all:
+		var mark: int = marks["changed"].get(page["id"], 0)
 		if mark > best_mark:
-			best = i
+			best_id = page["id"]
 			best_mark = mark
-	return best
+	for i in pages.size():
+		if pages[i]["id"] == best_id:
+			return i
+	return first_in_progress_index(pages)
+
+
+# First questline still in progress, else the Board, else 0.
+static func first_in_progress_index(pages: Array[Dictionary]) -> int:
+	for i in pages.size():
+		if pages[i]["status"] == "active" and pages[i]["id"] != "board":
+			return i
+	for i in pages.size():
+		if pages[i]["id"] == "board":
+			return i
+	return 0
 
 
 # Base/target/stretch rungs of the active board goal: reached once the

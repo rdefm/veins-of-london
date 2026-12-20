@@ -25,6 +25,9 @@ void fragment() {
 
 # Page id currently shown; "" until the first build picks the default page.
 var _page_id: String = ""
+# Whether finished pages are in the carousel. View state, static so it lasts
+# the session across phone instances.
+static var _show_completed := false
 # Section ids ("ledger:<page>", "done:<page>") whose collapsible is open.
 var _open: Dictionary = {}
 var _drag_from: float = 0.0
@@ -45,17 +48,19 @@ func build(content: VBoxContainer) -> void:
 	if not goal.is_empty():
 		content.add_child(UI.label("%s — %s" % [Home.deposit_goal_text(goal), goal["name"]]))
 
-	var pages := Todo.get_pages()
+	var pages := Todo.visible_pages(_show_completed)
 	if pages.is_empty():
+		content.add_child(_build_completed_toggle())
 		return
 	var index := _index_of(pages, _page_id)
 	if index < 0:
-		index = Todo.default_page_index()
+		index = Todo.default_page_index(pages) if _page_id == "" else Todo.first_in_progress_index(pages)
 	_page_id = pages[index]["id"]
 	var page: Dictionary = pages[index]
 
 	content.add_child(_build_banner(pages, index))
 	content.add_child(_build_dots(pages, index))
+	content.add_child(_build_completed_toggle())
 	content.add_child(_build_goals(page))
 	if page["pip"]:
 		Todo.mark_seen.bind(page["id"]).call_deferred()
@@ -73,6 +78,14 @@ func _go(pages: Array[Dictionary], index: int) -> void:
 		return
 	_page_id = pages[index]["id"]
 	refresh()
+
+
+func _build_completed_toggle() -> Control:
+	var row := UI.switch_row(GameData.TODO_PAGES["copy"]["showCompleted"], _show_completed, func(on: bool):
+		_show_completed = on
+		refresh())
+	row.name = "TodoShowCompleted"
+	return row
 
 
 # --- Banner ---

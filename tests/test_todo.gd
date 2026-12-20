@@ -359,6 +359,37 @@ func run() -> void:
 		assert_eq(Todo.get_pages()[Todo.default_page_index()]["id"], "board", "seen does not move the choice")
 	)
 
+	run_case("finished_pages_including_act2_are_hidden_unless_shown", func():
+		GameState.reset()
+		_activate_board_goal()
+		GameState.state["flags"]["prologueDone"] = true
+		for beat in GameData.BOARD_SPINE["beats"]:
+			GameState.state["boardMeetings"]["spine"][beat["id"]] = "done"
+		for id in GameData.OBJECTIVES.keys():
+			if GameData.OBJECTIVES[id]["questline"] == "tutorial":
+				GameState.state["objectives"][id] = { "active": true, "complete": true }
+		var all := Todo.visible_pages(true)
+		assert_eq(_page(all, "tutorial")["status"], "done")
+		assert_eq(_page(all, "act2")["status"], "done")
+		var shown := Todo.visible_pages(false)
+		assert_eq(_page(shown, "tutorial"), null)
+		assert_eq(_page(shown, "act2"), null)
+		assert_true(_page(shown, "board") != null, "board is never hidden")
+	)
+
+	run_case("hidden_default_page_falls_to_first_in_progress_then_board", func():
+		GameState.reset()
+		_activate_board_goal()
+		Objectives.refresh()
+		GameState.state["todo"]["changed"]["tutorial"] = 999
+		var pages := Todo.get_pages()
+		var without_tutorial := pages.filter(func(p): return p["id"] != "tutorial")
+		var index := Todo.default_page_index(without_tutorial)
+		assert_eq(index, Todo.first_in_progress_index(without_tutorial))
+		var board_only := pages.filter(func(p): return p["id"] == "board" or p["status"] == "placeholder")
+		assert_eq(board_only[Todo.default_page_index(board_only)]["id"], "board")
+	)
+
 	run_case("old_saves_backfill_todo_state", func():
 		GameState.reset()
 		var old_save: Dictionary = GameState.deep_copy(GameState.state)
