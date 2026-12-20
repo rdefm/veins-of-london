@@ -1,7 +1,7 @@
 class_name RelationLevers
 extends RefCounted
 
-# The Register's "How to improve" list: what the player can pull on one
+# The Register's lever rows: what the player can pull on one
 # faction, with a live hint each (R§3.10 "Key members", R§3.1 pressure).
 # Pure reads over GameState.state; the screen routes each lever's `kind`.
 # Lever: { kind, text, button ("" = hint only), disabled, reason, contactId,

@@ -3,10 +3,10 @@
 # live war/truce or request alert); each row opens that faction's dossier page
 # on the Register canvas: kicker, name, tagline, archetype and crafts, stance
 # with pressure, war/truce and the relation meter row first, then the collapsed
-# relation breakdown and "How to improve" levers (RelationLevers), then
-# Available now (favour request or owed favour R§3.10 "Favours", partner price
-# ask and trouble asks R§3.10 "Partners", Negotiate while at war, Gift R§3.10
-# "Gifts", Guild Marketplace and Join), then the succession race (leader only
+# relation breakdown and one Actions block (favour request or owed favour R§3.10
+# "Favours", partner price ask and trouble asks R§3.10 "Partners", a row per
+# lever (RelationLevers), then Negotiate while at war, Gift R§3.10 "Gifts",
+# Move against, Guild Marketplace and Join), then the succession race (leader only
 # without an inside man), the Market footprint grid (columns labelled primary
 # and secondary ore), and collapsible About, Benefits, Intel and Activity
 # (newest first). The
@@ -113,8 +113,7 @@ func _build_dossier(content: VBoxContainer, faction_id: String) -> void:
 	var box := UI.vbox(14)
 	box.add_child(_build_dossier_top(faction_id))
 	box.add_child(_build_breakdown(faction_id))
-	box.add_child(_build_levers(faction_id))
-	box.add_child(_build_available(faction_id))
+	box.add_child(_build_actions(faction_id))
 	box.add_child(_build_race(faction_id))
 	box.add_child(_build_footprint(faction_id))
 	var disclosures := UI.vbox(0)
@@ -858,23 +857,66 @@ static func _signed(value: float) -> String:
 	return "%+.1f" % value
 
 
-# The levers on this faction (RelationLevers), each with its button to the
-# existing action.
-func _build_levers(faction_id: String) -> Control:
+# One Actions block: request panels, a row per lever (RelationLevers), then
+# the actions no lever covers as a two-up button row.
+func _build_actions(faction_id: String) -> Control:
 	var text: Dictionary = GameData.FACTION_PRESSURE["levers"]
 	var box := UI.vbox(7)
 	box.set_meta(LEVERS_META, faction_id)
 	box.add_child(_text(String(text["title"]).to_upper(), 11, _oxide()))
+	for requests in [_build_favour(faction_id), _build_partner(faction_id)]:
+		if requests.get_child_count() > 0:
+			box.add_child(requests)
+		else:
+			requests.free()
 	var levers := RelationLevers.for_faction(faction_id)
 	if levers.is_empty():
 		box.add_child(_wrap(text["empty"], 12, _muted()))
-	for lever in levers:
-		var row := UI.vbox(3)
-		row.add_child(_wrap(lever["text"], 12, _ink()))
-		if lever["button"] != "":
-			row.add_child(_action(lever["button"], _pull_lever.bind(faction_id, lever), false, lever["disabled"], lever["reason"]))
-		box.add_child(row)
+	else:
+		var rows := UI.vbox(0)
+		for i in levers.size():
+			rows.add_child(_lever_row(faction_id, levers[i], i == levers.size() - 1))
+		box.add_child(rows)
+	box.add_child(_build_other_actions(faction_id, levers))
 	return box
+
+
+# Hint on the left, chip on the right; only the chip taps. Gift and backing
+# rows carry an oxide edge and a filled chip; a disabled row is muted with its
+# reason under the hint.
+func _lever_row(faction_id: String, lever: Dictionary, last: bool) -> Control:
+	var disabled: bool = lever["disabled"]
+	var primary: bool = not disabled and lever["kind"] in [RelationLevers.KIND_GIFT, RelationLevers.KIND_BACK]
+	var row := PanelContainer.new()
+	row.set_meta(ContactCards.OWN_STYLE_META, true)
+	var style := _flat_style(true, last, 0.0, 0, 8)
+	row.add_theme_stylebox_override("panel", style)
+	var line := UI.hbox(8)
+	# A StyleBoxFlat has one border colour, so the primary edge is its own strip.
+	var edge := ColorRect.new()
+	edge.color = _oxide() if primary else Color(0, 0, 0, 0)
+	edge.custom_minimum_size.x = 2
+	line.add_child(edge)
+	var words := UI.vbox(3)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(_wrap(lever["text"], 12, _muted() if disabled else _ink()))
+	if disabled and lever["reason"] != "":
+		words.add_child(_wrap(lever["reason"], 11, _muted()))
+	line.add_child(words)
+	if lever["button"] != "":
+		var chip := UI.button(lever["button"], _pull_lever.bind(faction_id, lever))
+		chip.disabled = disabled
+		_style_action(chip, primary)
+		chip.add_theme_font_size_override("font_size", 12)
+		chip.clip_text = false
+		chip.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chip.custom_minimum_size = Vector2(0, 36)
+		chip.size_flags_horizontal = Control.SIZE_SHRINK_END
+		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(chip)
+	row.add_child(line)
+	return row
 
 
 func _pull_lever(faction_id: String, lever: Dictionary) -> void:
@@ -895,39 +937,33 @@ func _pull_lever(faction_id: String, lever: Dictionary) -> void:
 			_open_shares_at(lever["tally"], lever["oreType"])
 
 
-# Existing gated actions and current pending or owed requests, before the
-# archival detail.
-func _build_available(faction_id: String) -> Control:
-	var box := UI.vbox(7)
-	box.add_child(_text("AVAILABLE NOW", 11, _oxide()))
-	box.add_child(_build_favour(faction_id))
-	box.add_child(_build_partner(faction_id))
+# Actions no lever covers, two to a row: peace talks, a gift when no gift
+# lever is open, Move against and membership. Backing and leaking are always levers.
+func _build_other_actions(faction_id: String, levers: Array[Dictionary]) -> Control:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	var cells: Array[Control] = []
 	var talks := FactionAI.negotiation()
 	if talks.get("factionId", "") == faction_id:
-		box.add_child(_action("Peace talks →", func(): Modal.open("negotiation"), false))
+		cells.append(_action("Peace talks →", func(): Modal.open("negotiation"), false))
 	elif FactionAI.at_war(Shares.PLAYER, faction_id):
 		var check := FactionAI.can_open_talks(faction_id)
-		box.add_child(_action("Negotiate peace", func(): ContactCards.open_talks(faction_id), false, not check["ok"], check.get("reason", "")))
-	box.add_child(_action("Gift →", func(): Modal.open("gift", { "factionId": faction_id }), true))
-	for m in KeyMembers.contenders(faction_id):
-		if KeyMembers.backable(m["contactId"]):
-			box.add_child(_build_back_action(m["contactId"]))
-	for contact_id in NetworkHandler.held_dirt(faction_id):
-		box.add_child(_action(NetworkHandler.dirt_button_text(contact_id), func(): NetworkHandler.leak_dirt(contact_id), false))
-	box.add_child(_action("Move against →", func(): Modal.open("player_moves", { "factionId": faction_id }), true))
+		cells.append(_action("Negotiate peace", func(): ContactCards.open_talks(faction_id), false, not check["ok"], check.get("reason", "")))
+	if not levers.any(func(l): return l["kind"] == RelationLevers.KIND_GIFT and not l["disabled"]):
+		cells.append(_action("Gift →", func(): Modal.open("gift", { "factionId": faction_id }), true))
+	cells.append(_action("Move against →", func(): Modal.open("player_moves", { "factionId": faction_id }), true))
 	for action in ContactCards.build_membership_actions(faction_id):
 		_restyle_buttons(action)
-		box.add_child(action)
-	return box
-
-
-# Funds a trailing contender's campaign (R§3.10 "Key members"); disabled with
-# its reason while cooling down or unaffordable.
-func _build_back_action(contact_id: String) -> Control:
-	var cfg: Dictionary = GameData.FACTION_INCIDENTS["succession"]["backing"]
-	var check := KeyMembers.can_back(contact_id)
-	var label := String(cfg["button"]).format({ "name": Contacts.display_name(contact_id), "cost": int(cfg["cost"]) })
-	return _action(label, func(): KeyMembers.back_challenger(contact_id), true, not check["ok"], check["reason"])
+		cells.append(action)
+	for cell in cells:
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for node in cell.find_children("", "Button", true, false) + [cell]:
+			if node is Button:
+				(node as Button).alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(cell)
+	return grid
 
 
 # With an inside man (R§3.10 "Key members"): a standing bar per contender and

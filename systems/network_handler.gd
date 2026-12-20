@@ -385,10 +385,6 @@ static func buy_dirt(faction_id: String) -> Dictionary:
 	return result
 
 
-static func dirt_button_text(contact_id: String) -> String:
-	return _line("dirtButton") % Contacts.display_name(contact_id)
-
-
 # Uses up the dirt on contact_id and lowers their standing; a traced leak
 # also costs relation with their faction. { ok, traced } or { ok: false }.
 static func leak_dirt(contact_id: String) -> Dictionary:

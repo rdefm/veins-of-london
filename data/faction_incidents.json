@@ -1,6 +1,6 @@
 {
   "queueCap": 6,
-  "succession": { "margin": 15, "days": 5, "weights": { "favourKept": 6, "favourFailed": -6, "questStep": 8, "hostileAct": 2, "peaceDeal": 4, "warLoss": -10 }, "backing": { "cost": 500, "standingGain": 10, "cooldownDays": 7, "button": "Back {name}'s campaign · £{cost}", "cooldown": "Your money is still at work. Again {date}.", "noCash": "Not enough cash.", "bankLabel": "Backed {name}'s campaign" }, "display": {
+  "succession": { "margin": 15, "days": 5, "weights": { "favourKept": 6, "favourFailed": -6, "questStep": 8, "hostileAct": 2, "peaceDeal": 4, "warLoss": -10 }, "backing": { "cost": 500, "standingGain": 10, "cooldownDays": 7, "cooldown": "Your money is still at work. Again {date}.", "noCash": "Not enough cash.", "bankLabel": "Backed {name}'s campaign" }, "display": {
     "title": "Who runs it",
     "leaderOnly": "{leader} is in charge.",
     "inCharge": "{name} · in charge",

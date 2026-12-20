@@ -8,8 +8,8 @@
 
 **Status:** ready-for-agent
 
-- [ ] Single Actions block; no action appears twice; every action reachable before is still reachable.
-- [ ] Lever rows: hint left, chip right, chip-only tap, primary/disabled styling as in mockup B.
-- [ ] Request panels above the rows; non-lever actions as a two-up row below.
-- [ ] Short chip labels live in `factionPressure.levers` copy; PROSE-REVIEW flagged.
-- [ ] Lever and phone tests updated; full suite green.
+- [x] Single Actions block; no action appears twice; every action reachable before is still reachable.
+- [x] Lever rows: hint left, chip right, chip-only tap, primary/disabled styling as in mockup B.
+- [x] Request panels above the rows; non-lever actions as a two-up row below.
+- [x] Short chip labels live in `factionPressure.levers` copy; PROSE-REVIEW flagged.
+- [x] Lever and phone tests updated; full suite green.

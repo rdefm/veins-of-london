@@ -138,7 +138,7 @@ func run() -> void:
 	run_case("dossier_backs_a_met_challenger_and_shows_the_cooldown", func():
 		GameState.reset()
 		var cfg: Dictionary = GameData.FACTION_INCIDENTS["succession"]["backing"]
-		var label := String(cfg["button"]).format({ "name": "Mercer", "cost": int(cfg["cost"]) })
+		var label := String(GameData.FACTION_PRESSURE["levers"]["backButton"]).format({ "cost": int(cfg["cost"]) })
 		var phone := _open_dossier("firm")
 		assert_true(_button_with_text(phone, label) == null, "hidden until met")
 		phone.free()
@@ -175,7 +175,7 @@ func run() -> void:
 		assert_true(texts.has("FACTION DOSSIER") and not texts.has("DOSSIER"), "one dossier header")
 		assert_true(texts.has("−100") and texts.has("+100"), "meter endpoint labels")
 		assert_true(_button_with_text(phone, "About ▸") != null, "description collapsed")
-		assert_true(desc_at > texts.find("AVAILABLE NOW"), "Available now precedes description")
+		assert_true(desc_at > texts.find("ACTIONS"), "Actions precede description")
 		assert_true(texts.has("%+d" % int(GameState.state["factions"]["guild"]["relation"])), "signed relation")
 		_button_with_text(phone, "About ▸").pressed.emit()
 		phone._refresh()
@@ -193,6 +193,42 @@ func run() -> void:
 		assert_true(texts.has("Veins scouted: 0 of %d" % Sites.sites_with_faction_vein("guild").size()), "scouted vein line")
 		_button_with_text(phone, "Intel ▸").pressed.emit()
 		assert_true(_button_with_text(phone, "Intel ▾") != null, "intel opens in one tap")
+		phone.free()
+	)
+
+	run_case("actions_block_lists_each_action_once_with_covered_generics_hidden", func():
+		GameState.reset()
+		GameState.state["contacts"]["mercer"]["unlocked"] = true
+		GameState.state["player"]["cash"] = 100000
+		GameState.state["factions"]["firm"]["dirt"] = ["lusk"]
+		var phone := _open_dossier("firm")
+		var copy: Dictionary = GameData.FACTION_PRESSURE["levers"]
+		var texts := phone.find_children("", "Button", true, false).map(func(b): return b.text)
+		var cost := int(GameData.FACTION_INCIDENTS["succession"]["backing"]["cost"])
+		assert_eq(texts.count(copy["leakButton"]), 1, "one leak chip")
+		assert_eq(texts.count(String(copy["backButton"]).format({ "cost": cost })), 1, "one backing chip")
+		assert_eq(texts.count(copy["giftButton"]), RelationLevers.for_faction("firm").filter(func(l): return l["kind"] == RelationLevers.KIND_GIFT).size(), "no generic gift beside the levers")
+		assert_eq(texts.count("Move against →"), 1)
+		assert_true(not texts.any(func(t): return t.begins_with("Leak dirt") or t.contains("campaign")), "no duplicate generic buttons")
+		phone.free()
+	)
+
+	run_case("generic_gift_shows_without_a_gift_lever", func():
+		GameState.reset()
+		assert_true(RelationLevers.for_faction("collective").all(func(l): return l["kind"] != RelationLevers.KIND_GIFT))
+		var phone := _open_dossier("collective")
+		assert_eq(phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →").size(), 1)
+		phone.free()
+	)
+
+	run_case("generic_gift_returns_when_every_gift_lever_is_disabled", func():
+		GameState.reset()
+		var day := int(GameState.state["world"]["day"])
+		for lever in RelationLevers.for_faction("firm").filter(func(l): return l["kind"] == RelationLevers.KIND_GIFT):
+			GameState.state["gifts"][lever["contactId"]] = { "lastDay": day, "count": 1 }
+		var phone := _open_dossier("firm")
+		var open := phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →" and not b.disabled)
+		assert_eq(open.size(), 1, "the sheet stays reachable for other members")
 		phone.free()
 	)
 
@@ -441,9 +477,10 @@ func run() -> void:
 		assert_eq(app.selected_faction, "guild", "dossier selected")
 		assert_true(_row_button(phone, "guild") == null, "directory rows gone")
 		assert_true(_button_with_text(phone, "Gift →") != null, "card actions intact")
+		var gifts := phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →").size()
 		phone._refresh()
 		phone._refresh()
-		assert_eq(phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →").size(), 1, "refresh keeps one Gift button")
+		assert_eq(phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →").size(), gifts, "refresh adds no Gift buttons")
 		_button_with_text(phone, "‹ The Register").pressed.emit()
 		EventBus.flush_now()
 		assert_eq(app.selected_faction, "", "back from dossier")
