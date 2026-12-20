@@ -91,24 +91,43 @@ static func _offer_waiting(contact_id: String) -> bool:
 	return false
 
 
-# The leader and contenders the player knows, with what each likes.
+# One lever for every key member the player can reach; the picker it opens
+# (gift_rows) says who can take a gift now.
 static func _gift_levers(faction_id: String, levers: Array[Dictionary]) -> void:
 	var leader := KeyMembers.leader_of(faction_id)
-	for m in KeyMembers.contenders(faction_id):
+	var lines: PackedStringArray = []
+	for row in gift_rows(faction_id):
+		var key := "giftLeader" if row["contactId"] == leader else "gift"
+		if row["likes"] == "":
+			key += "Unknown"
+		lines.append(String(_copy()[key]).format({ "name": row["name"], "items": row["likes"] }))
+	if not lines.is_empty():
+		levers.append(_lever(KIND_GIFT, " ".join(lines), _copy()["giftButton"]))
+
+
+# Reachable key members in data order: { contactId, name, seat (display),
+# likes ("" = unknown), ok, reason (why they can't take a gift now) }.
+static func gift_rows(faction_id: String) -> Array[Dictionary]:
+	var leader := KeyMembers.leader_of(faction_id)
+	var picker: Dictionary = _copy()["giftPicker"]
+	var rows: Array[Dictionary] = []
+	for m in KeyMembers.members(faction_id):
 		var contact_id: String = m["contactId"]
 		if not KeyMembers.reachable(contact_id):
 			continue
 		var liked: PackedStringArray = []
 		for recipe_key in m.get("giftPrefs", []):
 			liked.append(GameData.RECIPES[recipe_key]["name"])
-		var text := String(_copy()["giftLeader" if contact_id == leader else "gift"]).format({
-			"name": Contacts.display_name(contact_id),
-			"items": ", ".join(liked),
-		})
 		var check := Diplomacy.can_gift(contact_id)
-		levers.append(_lever(KIND_GIFT, text, _copy()["giftButton"], {
-			"contactId": contact_id, "disabled": not check["ok"], "reason": check.get("reason", ""),
-		}))
+		rows.append({
+			"contactId": contact_id,
+			"name": Contacts.display_name(contact_id),
+			"seat": picker["inCharge"] if contact_id == leader else picker["seats"][m["seat"]],
+			"likes": ", ".join(liked),
+			"ok": check["ok"],
+			"reason": check.get("reason", ""),
+		})
+	return rows
 
 
 static func _back_levers(faction_id: String, levers: Array[Dictionary]) -> void:

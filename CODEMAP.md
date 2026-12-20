@@ -80,7 +80,7 @@ Data file per system: see `data/*.json` below.
 | hiring.gd | LodedInnit roster + `state.hiring` status, rollover market flips; profile level/cap/wage; `hire()` (or poach: ×premium, relation cost) into a free role-room seat, first week prepaid pot→float or float top-up ask; wage refresh; `let_go()`; weekly faction poach offers on hires (`daily_poach_tick`, `match_poach`, `decline_poach`) (R§3.10 "Hiring") |
 | jobs.gd | James's jobs, trust bands |
 | james_dial.gd | James's Dial chain summons (`daily_tick`): evaluation → repair → offer → player Dial creation, once each; holds the repair calc quote and re-prices the repair payload. Data: dial.json `jamesQuest` |
-| relation_levers.gd | Register lever rows: `for_faction` = read-only lever list (questline steps, offer/job, gift likes, back, dirt, threat terms) with hint, button label and disabled reason; copy in constants.json `factionPressure.levers` |
+| relation_levers.gd | Register lever rows: `for_faction` = read-only lever list (questline steps, offer/job, one gift lever + `gift_rows` for the picker, back, dirt, threat terms) with hint, button label and disabled reason; copy in constants.json `factionPressure.levers` |
 | key_members.gd | Key members (R§3.10): lookup, `leader_of`, `send`; standing + `daily_tick` succession, `race_summary`, `aggression_scale`; `inside_man`; secret offers (`can_offer`/`accept_offer`), quest offers (`job_offer`/`complete_job`/`roll_found_out`); `back_challenger` |
 | faction_incidents.gd | FactionIncidents (R§3.1f): daily tick runs data-driven triggers (`raidedByFaction`, `warBetween`, `truceExpiring`, `turfFlip`, `succession`, `secretOffer`) with cooldowns/conditions; a hit queues its event + key-member pending message; `send_job` queues a quest offer on request; `start_pending` plays it. Data: faction_incidents.json. |
 | grudges.gd | Grudges: `state.grudges`, `state.grudgeEffects` (soft marks, revenge windows), `record`, `answer`/`answer_district` hooks, `use_clean_slate` (Bag item clears one grudge + revenge window), `raid_odds_bonus`, `daily_tick` expiry, `soft_pressure` (read by `FactionAI.threat`), `days_left`, district rows. Data: constants.json `factionGrudge`. |
@@ -217,7 +217,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | map_palette.gd | MapPalette: resolves Map palette tokens (data/map_palette.json) for the current light/dark mode (`meta.mapDarkMode`), plus faction/ore colours and district zone-tint strength (`zoneTint`) with optional dark-only overrides; every Map-tab and card-family colour reads through it |
 | map_legend.gd | Persistent faction-colour key; restyles in place on a dark-mode toggle |
 | map_zoom_buttons.gd | Floating +/- zoom control; restyles in place on a dark-mode toggle |
-| modal_layer.gd | Dim background + map_card_style.gd card (follows the dark toggle), with navy/red chrome for BizBrief contract cancellation and proposal sheet; mounts full-screen sheets for sell_menu (Trade) and guard_kit, and dispatches other content through modal_registry.gd; tap-outside dismiss |
+| modal_layer.gd | Dim background + map_card_style.gd card (follows the dark toggle), with navy/red chrome for BizBrief contract cancellation and proposal sheet (and Register chrome for gift_picker); mounts full-screen sheets for sell_menu (Trade) and guard_kit, and dispatches other content through modal_registry.gd; tap-outside dismiss |
 | price_meter.gd | Drawn accept / touch-and-go / too-dear bar with the price pin and Be a Lady hatching (proposal sheet) |
 | notification_ticker.gd | Top board's one-message notice row: presentation-only queue, roll-up from below, marquee for overflow, 4s hold; latest stays when empty; keyed (notification id) queued entries droppable |
 | nav_bar.gd | Bottom nav dock (Phone·Map·HQ); swaps to MapPalette dark chrome tokens while the Map tab shows with Map dark mode on |
@@ -281,6 +281,7 @@ overlays; hides the top board on title/intro/combat and the nav dock per screen.
 | active_effects_modal.gd | Sheet listing each running timed effect with level and blocks left (from the top bar chips) |
 | player_moves_modal.gd | "Move against" sheet for one faction: vein picker plus the three `PlayerMoves` rows with cost and block reason |
 | gift_modal.gd | Gift sheet for one faction: key members with relation, likes and cooldown; pick a member, give a cash option or one held consumable via `Diplomacy`; a landed gift opens the member's thread |
+| gift_picker_modal.gd | Register-palette picker before the gift sheet: a row per reachable key member (name, seat, likes, refusal reason); Choose opens `gift` with them preselected. Reads only |
 | negotiation_modal.gd | Peace talks sheet: the faction's standing terms + Accept, the player's draft (truce days, cash/weekly each way, vein toggles), Propose / Walk away (not when binding); all via FactionAI |
 
 ## scenes/phone_apps/*.gd — phone app views, one script per app

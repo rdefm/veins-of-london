@@ -5,7 +5,7 @@
 # with pressure, war/truce and the relation meter row first, then the collapsed
 # relation breakdown and one Actions block (favour request or owed favour R§3.10
 # "Favours", partner price ask and trouble asks R§3.10 "Partners", a row per
-# lever (RelationLevers), then Negotiate while at war, Gift R§3.10 "Gifts",
+# lever (RelationLevers), then Negotiate while at war,
 # Move against, Guild Marketplace and Join), then the succession race (leader only
 # without an inside man), the Market footprint grid (columns labelled primary
 # and secondary ore), and collapsible About, Benefits, Intel and Activity
@@ -877,7 +877,7 @@ func _build_actions(faction_id: String) -> Control:
 		for i in levers.size():
 			rows.add_child(_lever_row(faction_id, levers[i], i == levers.size() - 1))
 		box.add_child(rows)
-	box.add_child(_build_other_actions(faction_id, levers))
+	box.add_child(_build_other_actions(faction_id))
 	return box
 
 
@@ -924,7 +924,7 @@ func _pull_lever(faction_id: String, lever: Dictionary) -> void:
 		RelationLevers.KIND_QUEST:
 			PhoneNav.open_app("todo")
 		RelationLevers.KIND_GIFT:
-			Modal.open("gift", { "factionId": faction_id, "contactId": lever["contactId"] })
+			Modal.open("gift_picker", { "factionId": faction_id })
 		RelationLevers.KIND_OFFER, RelationLevers.KIND_JOB:
 			PhoneNav.select_conversation(lever["contactId"])
 		RelationLevers.KIND_BACK:
@@ -937,9 +937,9 @@ func _pull_lever(faction_id: String, lever: Dictionary) -> void:
 			_open_shares_at(lever["tally"], lever["oreType"])
 
 
-# Actions no lever covers, two to a row: peace talks, a gift when no gift
-# lever is open, Move against and membership. Backing and leaking are always levers.
-func _build_other_actions(faction_id: String, levers: Array[Dictionary]) -> Control:
+# Actions no lever covers, two to a row: peace talks, Move against and
+# membership. Gifting, backing and leaking are always levers.
+func _build_other_actions(faction_id: String) -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
@@ -951,8 +951,6 @@ func _build_other_actions(faction_id: String, levers: Array[Dictionary]) -> Cont
 	elif FactionAI.at_war(Shares.PLAYER, faction_id):
 		var check := FactionAI.can_open_talks(faction_id)
 		cells.append(_action("Negotiate peace", func(): ContactCards.open_talks(faction_id), false, not check["ok"], check.get("reason", "")))
-	if not levers.any(func(l): return l["kind"] == RelationLevers.KIND_GIFT and not l["disabled"]):
-		cells.append(_action("Gift →", func(): Modal.open("gift", { "factionId": faction_id }), true))
 	cells.append(_action("Move against →", func(): Modal.open("player_moves", { "factionId": faction_id }), true))
 	for action in ContactCards.build_membership_actions(faction_id):
 		_restyle_buttons(action)

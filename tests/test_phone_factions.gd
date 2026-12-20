@@ -207,28 +207,41 @@ func run() -> void:
 		var cost := int(GameData.FACTION_INCIDENTS["succession"]["backing"]["cost"])
 		assert_eq(texts.count(copy["leakButton"]), 1, "one leak chip")
 		assert_eq(texts.count(String(copy["backButton"]).format({ "cost": cost })), 1, "one backing chip")
-		assert_eq(texts.count(copy["giftButton"]), RelationLevers.for_faction("firm").filter(func(l): return l["kind"] == RelationLevers.KIND_GIFT).size(), "no generic gift beside the levers")
+		assert_eq(texts.count(copy["giftButton"]), 1, "one gift chip, no generic gift")
 		assert_eq(texts.count("Move against →"), 1)
 		assert_true(not texts.any(func(t): return t.begins_with("Leak dirt") or t.contains("campaign")), "no duplicate generic buttons")
 		phone.free()
 	)
 
-	run_case("generic_gift_shows_without_a_gift_lever", func():
+	run_case("no_gift_button_without_a_reachable_member", func():
 		GameState.reset()
-		assert_true(RelationLevers.for_faction("collective").all(func(l): return l["kind"] != RelationLevers.KIND_GIFT))
 		var phone := _open_dossier("collective")
-		assert_eq(phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →").size(), 1)
+		assert_true(_button_with_text(phone, "Gift →") == null)
 		phone.free()
 	)
 
-	run_case("generic_gift_returns_when_every_gift_lever_is_disabled", func():
+	run_case("gift_picker_disables_unavailable_members_and_preselects_the_chosen_one", func():
 		GameState.reset()
-		var day := int(GameState.state["world"]["day"])
-		for lever in RelationLevers.for_faction("firm").filter(func(l): return l["kind"] == RelationLevers.KIND_GIFT):
-			GameState.state["gifts"][lever["contactId"]] = { "lastDay": day, "count": 1 }
+		GameState.state["gifts"]["lusk"] = { "lastDay": int(GameState.state["world"]["day"]), "count": 1 }
+		GameState.state["player"]["cash"] = 100000
 		var phone := _open_dossier("firm")
-		var open := phone.find_children("", "Button", true, false).filter(func(b): return b.text == "Gift →" and not b.disabled)
-		assert_eq(open.size(), 1, "the sheet stays reachable for other members")
+		_button_with_text(phone, "Gift →").pressed.emit()
+		assert_eq(GameState.state["modal"]["type"], "gift_picker")
+		var box := VBoxContainer.new()
+		GiftPickerModal.build(box, GameState.state["modal"]["data"])
+		var copy: Dictionary = GameData.FACTION_PRESSURE["levers"]["giftPicker"]
+		var chips := box.find_children("", "Button", true, false).filter(func(b): return b.text == copy["choose"])
+		assert_eq(chips.map(func(b): return b.disabled), [true, false])
+		chips[1].pressed.emit()
+		assert_eq(GameState.state["modal"]["type"], "gift")
+		assert_eq(GameState.state["modal"]["data"]["contactId"], "mercer")
+		var sheet := VBoxContainer.new()
+		GiftModal.build(sheet, GameState.state["modal"]["data"])
+		var cash := "Give £%d" % int(GameData.FACTION_GIFTS["cashOptions"][-1])
+		_button_with_text(sheet, cash).pressed.emit()
+		assert_true(GameState.state["gifts"].has("mercer"), "gift landed on the chosen member")
+		box.free()
+		sheet.free()
 		phone.free()
 	)
 

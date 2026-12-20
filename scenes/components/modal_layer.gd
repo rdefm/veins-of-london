@@ -105,6 +105,8 @@ func _refresh() -> void:
 		bizbrief_style.set_corner_radius_all(6)
 		bizbrief_style.set_content_margin_all(18)
 		_card.add_theme_stylebox_override("panel", bizbrief_style)
+	elif type_id == "gift_picker":
+		_card.add_theme_stylebox_override("panel", GiftPickerModal.panel_style())
 	else:
 		MapCardStyle.style_panel(_card, 18, 0.16)
 

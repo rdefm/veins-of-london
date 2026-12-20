@@ -28,17 +28,29 @@ func run() -> void:
 		assert_true(_of_kind("collective", RelationLevers.KIND_QUEST).is_empty(), "nothing once all done")
 	)
 
-	run_case("gift_levers_name_known_leader_and_contenders_only", func():
+	run_case("one_gift_lever_names_every_reachable_member_and_their_likes", func():
 		GameState.reset()
 		assert_true(_of_kind("collective", RelationLevers.KIND_GIFT).is_empty(), "quest members unknown")
 		var levers := _of_kind("firm", RelationLevers.KIND_GIFT)
-		assert_eq(_contacts(levers), ["lusk", "mercer"])
-		assert_true(levers[0]["text"].contains(GameData.RECIPES["rejuvenation"]["name"]), "names a liked item")
-		assert_true(not levers[0]["disabled"])
+		assert_eq(levers.size(), 1, "one lever per faction")
+		var text: String = levers[0]["text"]
+		assert_true(text.contains("Lusk, in charge") and text.contains("Mercer"), "names both")
+		assert_true(text.contains(GameData.RECIPES["rejuvenation"]["name"]), "names a liked item")
 
+		GameState.state["contacts"]["hakim"]["unlocked"] = true
+		assert_true(_of_kind("collective", RelationLevers.KIND_GIFT)[0]["text"].contains("Hakim"), "a non-contender counts")
+	)
+
+	run_case("gift_rows_carry_seat_likes_and_cooldown_reason", func():
+		GameState.reset()
 		GameState.state["gifts"]["lusk"] = { "lastDay": int(GameState.state["world"]["day"]), "count": 1 }
-		var after := _of_kind("firm", RelationLevers.KIND_GIFT)
-		assert_true(after[0]["disabled"] and after[0]["reason"] != "", "cooldown shown")
+		var rows := RelationLevers.gift_rows("firm")
+		assert_eq(_contacts(rows), ["lusk", "mercer"])
+		assert_eq(rows[0]["seat"], "in charge")
+		assert_eq(rows[1]["seat"], "lieutenant")
+		assert_true(not rows[0]["ok"] and rows[0]["reason"] != "", "cooldown shown")
+		assert_true(rows[1]["ok"] and rows[1]["likes"] != "")
+		assert_true(not _of_kind("firm", RelationLevers.KIND_GIFT)[0]["disabled"], "picker stays reachable")
 	)
 
 	run_case("offer_and_job_levers_follow_the_pending_offer_and_taken_job", func():
