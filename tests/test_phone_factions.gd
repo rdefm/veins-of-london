@@ -66,8 +66,9 @@ func run() -> void:
 	run_case("cards_show_archetype_ores_crafts", func():
 		GameState.reset()
 		var texts := _all_dossier_texts()
-		for expected in ["Producer", "Crafter", "Information broker", "Manipulator", "Crafts: Healing Salve, Enhancement Powder, Bloom, Smelling Salts, Stiff Upper Lip, Good Year, Root Feed", "Primary ore:", "Secondary ore:", "Life", "Emotion"]:
-			assert_true(texts.has(expected), "missing %s" % expected)
+		for expected in ["Producer", "Crafter", "Information broker", "Manipulator", "Primary", "Secondary", "Life", "Emotion"]:
+			assert_true(texts.any(func(t): return t == expected or t.begins_with(expected + " · Crafts: ")), "missing %s" % expected)
+		assert_true(texts.any(func(t): return t.ends_with("Crafts: Healing Salve, Enhancement Powder, Bloom, Smelling Salts, Stiff Upper Lip, Good Year, Root Feed")), "crafts listed")
 	)
 
 	run_case("footprint_grid_shows_four_live_shares_with_proportional_fill", func():
@@ -98,14 +99,19 @@ func run() -> void:
 		GameState.reset()
 		var phone := _open_dossier("guild")
 		var copy: Dictionary = GameData.FACTION_PRESSURE["breakdown"]
+		assert_true(not NodeQuery.label_texts(phone).has(copy["empty"]), "closed by default")
+		_button_with_text(phone, "Yesterday +0 ▸").pressed.emit()
 		assert_true(NodeQuery.label_texts(phone).has(copy["empty"]), "empty before a rollover")
 		phone.free()
 		GameState.state["factionPressure"]["snapshots"]["guild"] = { "player": { "delta": 0.0, "breakdown": {
 			"lines": [{ "key": "primaryOre", "value": -1.5 }, { "key": "claim", "value": -40 }, { "key": "limit", "value": 0.5 }], "total": -41 } } }
 		phone = _open_dossier("guild")
+		_button_with_text(phone, "Yesterday -41 ▸").pressed.emit()
+		phone._refresh()
+		assert_true(_button_with_text(phone, "Yesterday -41 ▾") != null, "open state survives refresh")
 		var texts := NodeQuery.label_texts(phone)
 		var ore := String(GameData.FACTIONS["guild"]["primaryOre"]).capitalize()
-		for expected in [String(copy["title"]).to_upper(), "Your share of %s calc" % ore, "-1.5", copy["labels"]["claim"], "-40", "+0.5", copy["total"], "-41"]:
+		for expected in [String(copy["title"]).to_upper(), "Your share of %s calc" % ore, "-1.5", copy["labels"]["claim"], "-40", "+0.5"]:
 			assert_true(texts.has(expected), "missing %s" % expected)
 		phone.free()
 	)
@@ -166,10 +172,14 @@ func run() -> void:
 		var phone := _open_dossier("guild")
 		var texts := NodeQuery.label_texts(phone)
 		var desc_at := texts.find(GameData.FACTIONS["guild"]["description"])
-		assert_true(texts.has("FACTION DOSSIER") and texts.has("DOSSIER"), "dossier kicker and section")
-		assert_true(texts.has("−100") and texts.has("0") and texts.has("+100"), "meter endpoint labels")
+		assert_true(texts.has("FACTION DOSSIER") and not texts.has("DOSSIER"), "one dossier header")
+		assert_true(texts.has("−100") and texts.has("+100"), "meter endpoint labels")
+		assert_true(_button_with_text(phone, "About ▸") != null, "description collapsed")
 		assert_true(desc_at > texts.find("AVAILABLE NOW"), "Available now precedes description")
-		assert_true(texts.has("Relation %+d" % int(GameState.state["factions"]["guild"]["relation"])), "signed relation")
+		assert_true(texts.has("%+d" % int(GameState.state["factions"]["guild"]["relation"])), "signed relation")
+		_button_with_text(phone, "About ▸").pressed.emit()
+		phone._refresh()
+		assert_true(_button_with_text(phone, "About ▾") != null, "About stays open over refresh")
 		assert_true(_button_with_text(phone, "Gift →") != null, "gift reachable")
 		assert_true(_button_with_text(phone, "Intel ▸") != null and _button_with_text(phone, "Activity ▸") != null, "collapsed sections")
 		for text in texts:
@@ -339,8 +349,7 @@ func run() -> void:
 		GameState.reset()
 		var phone := _open_dossier("guild")
 		var texts := NodeQuery.label_texts(phone)
-		assert_true(texts.has("Stance: Neutral"), "stance shown")
-		assert_true(texts.has("Pressure: Calm"), "pressure label shown")
+		assert_true(texts.has("Stance: Neutral · Pressure: Calm"), "stance and pressure on one line")
 		assert_true(texts.has("Nothing yet."), "empty log")
 		phone.free()
 		FactionAI.log_activity("firm", "Now Partner with The Guild.")

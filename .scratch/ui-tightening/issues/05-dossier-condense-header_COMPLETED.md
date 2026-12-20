@@ -8,6 +8,6 @@
 
 **Status:** ready-for-agent
 
-- [ ] Layout matches mockup B changes 2–7; no info lost (archetype, crafts, primary/secondary ore, stance, pressure, war/truce, relation value, breakdown terms, description all still reachable).
-- [ ] About and breakdown open state are view state (survive refresh, not saved).
-- [ ] Phone tests updated for the new structure; full suite green.
+- [x] Layout matches mockup B changes 2–7; no info lost (archetype, crafts, primary/secondary ore, stance, pressure, war/truce, relation value, breakdown terms, description all still reachable).
+- [x] About and breakdown open state are view state (survive refresh, not saved).
+- [x] Phone tests updated for the new structure; full suite green.

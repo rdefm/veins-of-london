@@ -257,7 +257,7 @@
     },
     "breakdown": {
       "title": "What's moving your relation",
-      "total": "Yesterday's change",
+      "toggle": "Yesterday {value}",
       "empty": "Nothing moved it yesterday.",
       "labels": {
         "primaryOre": "Your share of {primary} calc",

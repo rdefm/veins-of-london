@@ -1,19 +1,20 @@
 # The Register (app id "factions"): a five-row directory of the player's
 # standing with each faction (stored stance, signed relation, centred meter,
 # live war/truce or request alert); each row opens that faction's dossier page
-# on the Register canvas: kicker, name, tagline, stance, relation, labelled
-# meter, pressure and war/truce first, then the relation breakdown and "How to
-# improve" levers (RelationLevers), then
+# on the Register canvas: kicker, name, tagline, archetype and crafts, stance
+# with pressure, war/truce and the relation meter row first, then the collapsed
+# relation breakdown and "How to improve" levers (RelationLevers), then
 # Available now (favour request or owed favour R§3.10 "Favours", partner price
 # ask and trouble asks R§3.10 "Partners", Negotiate while at war, Gift R§3.10
 # "Gifts", Guild Marketplace and Join), then the succession race (leader only
-# without an inside man), description, identity, the Market
-# footprint grid, and collapsible Intel and Activity (newest first). The
+# without an inside man), the Market footprint grid (columns labelled primary
+# and secondary ore), and collapsible About, Benefits, Intel and Activity
+# (newest first). The
 # directory page also routes to Market shares (Ore/Crafting toggle, ore choice,
 # one percentage bar per producer) and London politics: a 5x5 upper-triangle
 # faction-pair stance grid with a selected-pair detail. Holdings, vein security and the stockpile
 # show only past your intel level on that faction (R§3.1 "Intel"). The tally
-# toggle and the selected dossier are view state.
+# toggle, open sections and the selected dossier are view state.
 class_name FactionsApp
 extends PhoneApp
 
@@ -43,6 +44,8 @@ var politics_open := false
 var shares_open := false
 var _share_ore: String = GameData.CANONICAL_ORE_TYPES[0]
 var selected_pair := ""
+var _breakdown_open := false
+var _about_open := false
 var _benefits_open := true
 var _intel_open := false
 var _activity_open := false
@@ -113,10 +116,9 @@ func _build_dossier(content: VBoxContainer, faction_id: String) -> void:
 	box.add_child(_build_levers(faction_id))
 	box.add_child(_build_available(faction_id))
 	box.add_child(_build_race(faction_id))
-	box.add_child(_wrap(f["description"], 13, _ink()))
-	box.add_child(_build_identity(faction_id))
 	box.add_child(_build_footprint(faction_id))
 	var disclosures := UI.vbox(0)
+	disclosures.add_child(_collapsible("About", _about_open, func(open: bool): _about_open = open, _wrap(f["description"], 13, _ink())))
 	disclosures.add_child(_collapsible("Benefits", _benefits_open, func(open: bool): _benefits_open = open, _build_benefits(faction_id)))
 	disclosures.add_child(_collapsible("Intel", _intel_open, func(open: bool): _intel_open = open, _build_intel(faction_id)))
 	disclosures.add_child(_collapsible("Activity", _activity_open, func(open: bool): _activity_open = open, _build_activity(faction_id)))
@@ -746,8 +748,8 @@ func _set_tally(tally: String) -> void:
 	refresh()
 
 
-# Full name, tagline, signed relation with its centred meter, stored stance,
-# pressure and any live war or truce.
+# Full name, tagline, archetype and crafts, stored stance with pressure, any
+# live war or truce, and the signed relation beside its centred meter.
 func _build_dossier_top(faction_id: String) -> Control:
 	var f: Dictionary = GameData.FACTIONS[faction_id]
 	var relation := int(GameState.state["factions"][faction_id]["relation"])
@@ -756,32 +758,41 @@ func _build_dossier_top(faction_id: String) -> Control:
 	box.add_child(_text("FACTION DOSSIER", 11, _oxide()))
 	box.add_child(_wrap(f["name"] + (" — Member" if joined else ""), 23, _ink()))
 	box.add_child(_wrap(f["tagline"], 12, _muted()))
-	var standing := UI.vbox(6)
-	standing.add_theme_constant_override("separation", 6)
-	var line := UI.hbox(8)
-	line.add_child(UI.expand_fill(_wrap("Stance: %s" % FactionAI.stance_name(FactionAI.player_stance(faction_id)), 15, _ink())))
-	line.add_child(_wrap("Relation %+d" % relation, 15, _ink()))
-	standing.add_child(line)
-	var meter := RelationMeter.large()
-	meter.value = relation
-	meter.ink = _ink()
-	standing.add_child(meter)
-	var ends := UI.hbox(0)
-	for end in [["−100", HORIZONTAL_ALIGNMENT_LEFT], ["0", HORIZONTAL_ALIGNMENT_CENTER], ["+100", HORIZONTAL_ALIGNMENT_RIGHT]]:
-		var l := _wrap(end[0], 11, _muted())
-		l.horizontal_alignment = end[1]
-		ends.add_child(l)
-	standing.add_child(ends)
-	standing.add_child(_wrap("Pressure: %s" % FactionAI.pressure_label(faction_id), 12, _muted()))
+	box.add_child(_wrap(_identity_text(faction_id), 12, _muted()))
+	var standing := UI.vbox(8)
+	standing.add_child(_wrap("Stance: %s · Pressure: %s" % [FactionAI.stance_name(FactionAI.player_stance(faction_id)), FactionAI.pressure_label(faction_id)], 13, _ink()))
 	var alert := _war_truce_text(faction_id)
 	if alert != "":
 		standing.add_child(_wrap(alert, 12, _oxide()))
+	var line := UI.hbox(8)
+	line.add_child(_text("−100", 11, _muted()))
+	var meter := RelationMeter.large()
+	meter.value = relation
+	meter.ink = _ink()
+	meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(meter)
+	line.add_child(_text("+100", 11, _muted()))
+	var value := _text("%+d" % relation, 15, _ink())
+	value.custom_minimum_size.x = 34
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.add_child(value)
+	standing.add_child(line)
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_top", 10)
 	pad.add_child(standing)
 	box.add_child(pad)
 	box.add_child(_divider())
 	return box
+
+
+static func _identity_text(faction_id: String) -> String:
+	var f: Dictionary = GameData.FACTIONS[faction_id]
+	var items: Array[String] = []
+	for recipe_key in f["crafts"]:
+		items.append(GameData.RECIPES[recipe_key]["name"])
+	var archetype: String = ARCHETYPE_NAMES.get(f["archetype"], String(f["archetype"]).capitalize())
+	return "%s · Crafts: %s" % [archetype, ", ".join(items) if not items.is_empty() else "nothing"]
 
 
 # Live war or truce note; "" when neither applies.
@@ -794,25 +805,43 @@ static func _war_truce_text(faction_id: String) -> String:
 	return ""
 
 
-# Yesterday's relation change as named signed terms and their total.
+# Yesterday's relation change: the total as a toggle, the named signed terms
+# (or the empty text) beneath once opened.
 func _build_breakdown(faction_id: String) -> Control:
 	var text: Dictionary = GameData.FACTION_PRESSURE["breakdown"]
-	var box := UI.vbox(4)
-	box.set_meta(BREAKDOWN_META, faction_id)
-	box.add_child(_text(String(text["title"]).to_upper(), 11, _oxide()))
 	var data := FactionAI.relation_breakdown(faction_id)
 	var lines: Array = data.get("lines", [])
+	var box := UI.vbox(4)
+	box.set_meta(BREAKDOWN_META, faction_id)
+	var head := UI.hbox(8)
+	var title := _wrap(String(text["title"]).to_upper(), 11, _oxide())
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	var label := String(text["toggle"]).format({ "value": _signed(float(data.get("total", 0.0))) })
+	var toggle := UI.button("%s %s" % [label, "▾" if _breakdown_open else "▸"], _toggle_breakdown)
+	_apply_flat(toggle, false, false, 0, 0)
+	toggle.custom_minimum_size.y = 44
+	toggle.add_theme_font_size_override("font_size", 12)
+	for state_color in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		toggle.add_theme_color_override(state_color, _ink())
+	head.add_child(toggle)
+	box.add_child(head)
+	if not _breakdown_open:
+		return box
 	if lines.is_empty():
 		box.add_child(_wrap(text["empty"], 12, _muted()))
 		return box
 	var f: Dictionary = GameData.FACTIONS[faction_id]
 	var names := { "primary": _ore_name(f["primaryOre"]), "secondary": _ore_name(f["secondaryOre"]) }
 	for line in lines:
-		var label: String = text["labels"].get(line["key"], text["labels"]["other"])
-		box.add_child(_breakdown_line(label.format(names), _signed(float(line["value"])), _muted()))
-	box.add_child(_divider())
-	box.add_child(_breakdown_line(text["total"], _signed(float(data["total"])), _ink()))
+		var term: String = text["labels"].get(line["key"], text["labels"]["other"])
+		box.add_child(_breakdown_line(term.format(names), _signed(float(line["value"])), _muted()))
 	return box
+
+
+func _toggle_breakdown() -> void:
+	_breakdown_open = not _breakdown_open
+	refresh()
 
 
 static func _breakdown_line(label: String, value: String, colour: Color) -> Control:
@@ -934,33 +963,6 @@ func _build_race(faction_id: String) -> Control:
 	return box
 
 
-# Archetype, primary and secondary ore with glyphs, and crafts.
-func _build_identity(faction_id: String) -> Control:
-	var f: Dictionary = GameData.FACTIONS[faction_id]
-	var box := UI.vbox(8)
-	box.add_child(_text("DOSSIER", 11, _oxide()))
-	var archetype := _wrap(ARCHETYPE_NAMES.get(f["archetype"], String(f["archetype"]).capitalize()), 13, _ink())
-	archetype.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var kind := UI.hbox(8)
-	kind.add_child(_text("Archetype", 12, _muted()))
-	kind.add_child(archetype)
-	box.add_child(kind)
-	box.add_child(_ore_line("Primary ore", f["primaryOre"]))
-	box.add_child(_ore_line("Secondary ore", f["secondaryOre"]))
-	var items: Array[String] = []
-	for recipe_key in f["crafts"]:
-		items.append(GameData.RECIPES[recipe_key]["name"])
-	box.add_child(_wrap("Crafts: %s" % (", ".join(items) if not items.is_empty() else "nothing"), 12, _muted()))
-	return box
-
-
-func _ore_line(title: String, ore_type: String) -> Control:
-	var row := UI.hbox(8)
-	row.add_child(UI.expand_fill(_wrap("%s:" % title, 12, _muted())))
-	row.add_child(_ore_tag(ore_type))
-	return row
-
-
 # Canonical glyph beside the short ore name.
 func _ore_tag(ore_type: String) -> Control:
 	var row := UI.hbox(4)
@@ -969,8 +971,8 @@ func _ore_tag(ore_type: String) -> Control:
 	return row
 
 
-# Two-column grid: primary and secondary ore as columns, Ore and Crafting
-# as the only rows; each cell is the exact share with a proportional fill.
+# Two-column grid: primary and secondary ore as labelled columns, Ore and
+# Crafting as the only rows; each cell is the exact share with a proportional fill.
 func _build_footprint(faction_id: String) -> Control:
 	var f: Dictionary = GameData.FACTIONS[faction_id]
 	var box := UI.vbox(8)
@@ -983,9 +985,14 @@ func _build_footprint(faction_id: String) -> Control:
 	corner.custom_minimum_size.x = 67
 	grid.add_child(corner)
 	var ores: Array = [f["primaryOre"], f["secondaryOre"]]
-	for ore_type in ores:
-		var head := _ore_tag(ore_type)
-		(head as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in ores.size():
+		var head := UI.vbox(2)
+		var rank := _text(["Primary", "Secondary"][i], 11, _muted())
+		rank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.add_child(rank)
+		var tag := _ore_tag(ores[i])
+		(tag as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+		head.add_child(tag)
 		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(head)
 	grid.add_child(_grid_row_name(TALLY_NAMES["ore"]))
